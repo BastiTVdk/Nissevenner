@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -52,6 +52,10 @@
       </nav>
 
       <div class="header-right-tools">
+        <button id="headerMusicBtn" type="button" class="music-header-pill" title="Tænd eller sluk Julemusik">
+          <span id="headerMusicIcon">🎵</span>
+          <span id="headerMusicText" class="music-header-label">Julemusik</span>
+        </button>
         <button id="headerProfileChip" type="button" class="user-header-chip" title="Min Nisseprofil">
           <span id="headerAvatarDot" class="mini-avatar-dot">N</span>
           <span id="headerUserName" style="font-size: 0.84rem; font-weight: 700;">Profil</span>
@@ -84,6 +88,23 @@
           <button type="button" class="drawer-item-btn" data-drawer-nav="calendar"><span>📅 Klassens Julekalender</span></button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="detective"><span>🎄 Mistænkte & Julekugler</span></button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="arcade"><span>🎮 3D Minigames & Stratego</span></button>
+        </div>
+
+        <div class="drawer-section-label">🎵 Julemusik & Lyd</div>
+        <div class="drawer-music-controls">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
+            <button type="button" id="drawerMusicPlayBtn" class="btn btn-gold btn-sm" style="flex: 1;">
+              ▶ Afspil Julemusik
+            </button>
+          </div>
+          <select id="drawerMusicStationSelect" class="select-input" style="padding: 8px 10px; font-size: 0.8rem; margin-bottom: 10px;"></select>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+            <span style="font-size: 0.78rem; color: var(--text-muted);">🔉 Lydstyrke</span>
+            <input id="drawerMusicVolumeSlider" type="range" min="0" max="100" value="38" class="music-vol-slider" />
+          </div>
+          <div id="drawerMusicStatusText" style="font-size: 0.74rem; color: var(--gold-light); margin-bottom: 10px;">
+            🔇 Julemusik er sat på pause
+          </div>
         </div>
 
         <div class="drawer-section-label">Din Konto</div>
@@ -1057,6 +1078,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=8"></script>
+  <script type="module" src="./app.js?v=9"></script>
 </body>
 </html>

@@ -1,6 +1,17 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=7";
-import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js?v=7";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=9";
+import {
+  playSound,
+  isSoundMuted,
+  toggleSoundMute,
+  MUSIC_STATIONS,
+  getCurrentMusicStation,
+  getChristmasMusicVolume,
+  setChristmasMusicVolume,
+  setChristmasMusicStation,
+  toggleChristmasMusic,
+  onMusicStateChange
+} from "./sound.js?v=9";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -1119,7 +1130,7 @@ function setupJulehusInteractiveProps() {
 
   if (moonBtn && sleighEl) {
     moonBtn.addEventListener("click", () => {
-      playSound("reveal");
+      playSound("sleigh");
       sleighEl.classList.remove("soaring");
       void sleighEl.offsetWidth;
       sleighEl.classList.add("soaring");
@@ -1167,7 +1178,7 @@ function setupJulehusInteractiveProps() {
 
   if (bellBtn) {
     bellBtn.addEventListener("click", () => {
-      playSound("reveal");
+      playSound("bell");
       const door24 = document.querySelector(".cal-door-frame.door-24");
       if (door24) {
         door24.style.transform = "scale(1.06)";
@@ -2568,8 +2579,64 @@ function updateSoundButtonLabel() {
   if (lbl) lbl.textContent = isSoundMuted() ? "🔇 Lydeffekter: Fra" : "🔊 Lydeffekter: Til";
 }
 
+function setupChristmasMusicControls() {
+  const headerBtn = document.getElementById("headerMusicBtn");
+  const headerIcon = document.getElementById("headerMusicIcon");
+  const headerText = document.getElementById("headerMusicText");
+  const drawerPlayBtn = document.getElementById("drawerMusicPlayBtn");
+  const stationSelect = document.getElementById("drawerMusicStationSelect");
+  const volSlider = document.getElementById("drawerMusicVolumeSlider");
+  const statusEl = document.getElementById("drawerMusicStatusText");
+
+  if (stationSelect) {
+    stationSelect.innerHTML = MUSIC_STATIONS.map(
+      (st) => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)}</option>`
+    ).join("");
+    stationSelect.value = getCurrentMusicStation().id;
+    stationSelect.addEventListener("change", () => {
+      playSound("pop");
+      setChristmasMusicStation(stationSelect.value);
+    });
+  }
+
+  if (volSlider) {
+    volSlider.value = String(Math.round(getChristmasMusicVolume() * 100));
+    volSlider.addEventListener("input", () => {
+      setChristmasMusicVolume(Number(volSlider.value) / 100);
+    });
+  }
+
+  if (headerBtn) {
+    headerBtn.addEventListener("click", () => {
+      toggleChristmasMusic();
+    });
+  }
+
+  if (drawerPlayBtn) {
+    drawerPlayBtn.addEventListener("click", () => {
+      toggleChristmasMusic();
+    });
+  }
+
+  onMusicStateChange(({ playing, station, statusText }) => {
+    if (headerBtn) headerBtn.classList.toggle("playing", playing);
+    if (headerIcon) headerIcon.textContent = playing ? "🎶" : "🎵";
+    if (headerText) headerText.textContent = playing ? "Spiller" : "Julemusik";
+    if (drawerPlayBtn) {
+      drawerPlayBtn.textContent = playing ? "⏸ Pause Julemusik" : "▶ Afspil Julemusik";
+    }
+    if (stationSelect && station) {
+      stationSelect.value = station.id;
+    }
+    if (statusEl) {
+      statusEl.textContent = statusText;
+    }
+  });
+}
+
 function attachEventListeners() {
   updateSoundButtonLabel();
+  setupChristmasMusicControls();
 
   document.getElementById("loginForm").addEventListener("submit", handleLogin);
   document.getElementById("logoutBtn").addEventListener("click", handleLogout);

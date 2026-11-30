@@ -1465,3 +1465,57 @@ h1, h2, .serif-title {
     padding: 14px 10px;
   }
 }
+
+
+/* ============================================================================
+   🎵 JULEMUSIK AFSPILNINGSKNAP & DRAWER-KONTROL
+   ============================================================================ */
+.music-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.22s var(--spring);
+}
+.music-header-pill:hover {
+  border-color: var(--gold);
+  color: var(--gold-light);
+  background: rgba(232, 194, 107, 0.12);
+}
+.music-header-pill.playing {
+  background: linear-gradient(135deg, rgba(232, 194, 107, 0.24), rgba(200, 35, 60, 0.24));
+  border-color: var(--gold);
+  color: var(--gold-light);
+  box-shadow: 0 0 18px rgba(232, 194, 107, 0.28);
+  animation: musicPulseGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes musicPulseGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(232, 194, 107, 0.22); }
+  50% { box-shadow: 0 0 22px rgba(232, 194, 107, 0.5); }
+}
+
+.drawer-music-controls {
+  padding: 6px 0 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 6px;
+}
+
+.music-vol-slider {
+  flex: 1;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .music-header-label { display: none; }
+  .music-header-pill { padding: 7px 10px; }
+}
