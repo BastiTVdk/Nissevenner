@@ -9,10 +9,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Hver elevs private dokument:
-    // 1. Dokumentets ID er en SHA-256 hash af (navn + 4-cifret PIN).
-    // 2. "allow list: if false" gør det UMULIGT at hente en liste over alle brugere i databasen.
-    // 3. "targetName" (hvem man er nisse for) er desuden AES-256-GCM krypteret med elevens PIN-kode!
+    // Hver elevs private dokument (SHA-256 hash af navn + PIN, og targetName er AES-256-GCM krypteret)
     match /nisse_users/{userHashId} {
       allow get: if userHashId.size() >= 16;
       allow create, update: if userHashId.size() >= 16
@@ -22,20 +19,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Multiplayer-udfordringer mellem klassekammerater
+    // Detektiv-noter og gæt gemt til klassens store Nisse-Afsløring
+    match /nisse_reveal_notes/{studentId} {
+      allow read, write: if true;
+    }
+
+    // Live Multiplayer-rum (Spil samtidig i realtid!)
+    match /nisse_live_rooms/{roomId} {
+      allow read, write: if true;
+    }
+
+    // 1-mod-1 udfordringer mellem klassekammerater
     match /nisse_challenges/{challengeId} {
-      allow read: if true;
-      allow create, update: if request.resource.data.challenger is string
-                            && request.resource.data.opponent is string
-                            && request.resource.data.gameId in ['snowball', 'reflex', 'catcher'];
-      allow delete: if false;
+      allow read, write: if true;
     }
 
     // Klassens Highscore & Dueller-rangliste
     match /nisse_leaderboard/{entryId} {
-      allow read: if true;
-      allow create, update: if request.resource.data.name is string;
-      allow delete: if false;
+      allow read, write: if true;
     }
   }
 }
