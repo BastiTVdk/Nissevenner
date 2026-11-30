@@ -19,6 +19,7 @@ const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
 const OPENED_DOORS_KEY_PREFIX = "nisse_opened_doors_";
+const LOCAL_GEO_KEY = "nisse_saved_geo_v1";
 
 let db = null;
 let firestoreApi = null;
@@ -845,6 +846,7 @@ function handleLogout() {
   sessionStorage.removeItem(SESSION_USER_KEY);
   hideTargetName();
   document.getElementById("appNavbar").classList.add("hidden");
+  document.getElementById("mobileBottomNav")?.classList.add("hidden");
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("onboardingModal").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -856,6 +858,7 @@ function handleLogout() {
 function enterAuthenticatedApp() {
   document.getElementById("loginView").classList.add("hidden");
   document.getElementById("appNavbar").classList.remove("hidden");
+  document.getElementById("mobileBottomNav")?.classList.remove("hidden");
   document.getElementById("appShell").classList.remove("hidden");
 
   hideTargetName();
@@ -867,6 +870,7 @@ function enterAuthenticatedApp() {
   populateProfileForm();
   navigateToPage("home");
   refreshArcadeData();
+  restoreSavedLocationIfAvailable();
 
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
@@ -891,6 +895,10 @@ export function navigateToPage(pageId) {
   });
 
   document.querySelectorAll(".header-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-page") === pageId);
+  });
+
+  document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-page") === pageId);
   });
 
@@ -995,10 +1003,44 @@ function renderHomeCalendarIntro() {
   }
 }
 
+function buildSingleCalendarDoorHtml(day, openedSet, specialDays) {
+  const unlockable = isCalendarDoorUnlockable(day);
+  const isOpened = openedSet.has(day) && unlockable;
+  const entry = calendarDays[String(day)];
+  const isSpecial = specialDays.has(day);
+  const isReadyUnopened = unlockable && !isOpened;
+  const isFrontDoor = day === 24;
+
+  return `
+    <div
+      class="cal-door-frame ${unlockable ? "" : "locked"} ${isSpecial ? "special-day" : ""} ${isFrontDoor ? "door-24" : ""} ${isOpened ? "is-open" : ""} ${isReadyUnopened ? "ready-pulse" : ""}"
+      data-cal-day="${day}"
+    >
+      <div class="cal-door-inside">
+        <div style="font-size: ${isFrontDoor ? "2rem" : "1.55rem"}; margin-bottom: 4px;">${isFrontDoor ? "🌟🎄" : "✨📖"}</div>
+        <div style="font-size: 0.75rem; font-weight: 800; color: var(--gold-light); line-height: 1.25;">
+          ${entry ? escapeHtml(entry.title.slice(0, 32)) : `Låge ${day}`}
+        </div>
+        <div style="font-size: 0.66rem; color: var(--text-muted); margin-top: 4px;">Klik for at læse</div>
+      </div>
+
+      <div class="cal-door-front">
+        <div class="cal-door-number">${isFrontDoor ? "🎁 24" : day}</div>
+        <div class="cal-door-sub">
+          ${unlockable ? (isOpened ? "Åbnet ✨" : isFrontDoor ? "✨ Juleaften!" : "✨ Åbn låge!") : `🔒 ${day}. dec`}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderAdventCalendarGrid() {
-  const grid = document.getElementById("adventCalendarGrid");
+  const atticEl = document.getElementById("houseFloorAttic");
+  const floor2El = document.getElementById("houseFloor2");
+  const floor1El = document.getElementById("houseFloor1");
+  const groundEl = document.getElementById("houseFloorGround");
   const todayBadge = document.getElementById("calendarTodayBadge");
-  if (!grid) return;
+  if (!atticEl || !floor2El || !floor1El || !groundEl) return;
 
   const now = new Date();
   if (todayBadge) {
@@ -1008,38 +1050,145 @@ function renderAdventCalendarGrid() {
   const openedSet = getOpenedDoorsSet();
   const specialDays = new Set([1, 6, 12, 18, 24]);
 
-  const html = [];
-  for (let day = 1; day <= 24; day++) {
-    const unlockable = isCalendarDoorUnlockable(day);
-    const isOpened = openedSet.has(day) && unlockable;
-    const entry = calendarDays[String(day)];
-    const isSpecial = specialDays.has(day);
-    const isReadyUnopened = unlockable && !isOpened;
+  const rangeHtml = (start, end) => {
+    const out = [];
+    for (let day = start; day <= end; day++) {
+      out.push(buildSingleCalendarDoorHtml(day, openedSet, specialDays));
+    }
+    return out.join("");
+  };
 
-    html.push(`
-      <div
-        class="cal-door-frame ${unlockable ? "" : "locked"} ${isSpecial ? "special-day" : ""} ${isOpened ? "is-open" : ""} ${isReadyUnopened ? "ready-pulse" : ""}"
-        data-cal-day="${day}"
-      >
-        <div class="cal-door-inside">
-          <div style="font-size: 1.8rem; margin-bottom: 4px;">${day === 24 ? "🌟🎄" : "✨📖"}</div>
-          <div style="font-size: 0.78rem; font-weight: 800; color: var(--gold-light); line-height: 1.25;">
-            ${entry ? escapeHtml(entry.title.slice(0, 34)) : `Låge ${day}`}
-          </div>
-          <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 4px;">Klik for at læse</div>
-        </div>
+  atticEl.innerHTML = rangeHtml(1, 4);
+  floor2El.innerHTML = rangeHtml(5, 11);
+  floor1El.innerHTML = rangeHtml(12, 18);
+  groundEl.innerHTML = rangeHtml(19, 24);
+}
 
-        <div class="cal-door-front">
-          <div class="cal-door-number">${day}</div>
-          <div class="cal-door-sub">
-            ${unlockable ? (isOpened ? "Åbnet ✨" : "✨ Åbn låge!") : `🔒 ${day}. dec`}
-          </div>
-        </div>
-      </div>
-    `);
+let julehusLightThemeIdx = 0;
+const JULEHUS_LIGHT_THEMES = [
+  { cls: "lights-gold", label: "✨ Husets julelys skiftede til Varm Guld-Jul!" },
+  { cls: "lights-ice", label: "❄️ Husets julelys skiftede til Frostklar Nordlys-Blå!" },
+  { cls: "lights-ruby", label: "❤️ Husets julelys skiftede til Klassisk Nisse-Rød!" }
+];
+
+const STAR_WISHES = [
+  "🌟 Ønskestjernen blinker: Din nisseven har allerede noget sjovt i ærmet!",
+  "✨ Stjernestøv! Måske gemmer dagens bedste spor sig på en post-it i klassen?",
+  "🌠 Du ønskede dig ekstra julemagi – held og lykke i næste Nisse-Stratego kamp!",
+  "⭐ Stjernen hvisker: Husk at tjekke din nissevens ønsker på forsiden!"
+];
+
+const CHIMNEY_QUOTES = [
+  "🎅 Ho-ho-ho! Nissen sad fast i skorstenen med en hel pose pebernødder!",
+  "💨 Puf! Der fløj kanel-røg og en lille nissehue op af skorstenen!",
+  "🍪 Nissen i skorstenen råber: 'Hvem spiste mine brunkager i går?!'"
+];
+
+const SNOWMAN_QUOTES = [
+  "⛄ Brrr! Snemanden ryster sne af næsen og kaster en venlig snebold tilbage!",
+  "❄️ Snemanden siger: 'Jeg fryser ikke – men din hemmelige nisse sveder lidt nu!'",
+  "🥕 Pas på gulerodsnæsen! Snemanden griner og sender frost-konfetti i luften!"
+];
+
+const DOORBELL_QUOTES = [
+  "🔔 Ding-dong! Ingen åbner endnu – nisserne pakker gaver ind bag låge 24!",
+  "🔔 Kling-klang! En drillenisse kigger hurtigt ud gennem brevsprækken og fniser!",
+  "🔔 Ding-dong! Det dufter af risengrød og varme æbleskiver inde fra stuen!"
+];
+
+function setJulehusToast(msg) {
+  const toast = document.getElementById("julehusFunToast");
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.style.transform = "scale(1.03)";
+  setTimeout(() => {
+    toast.style.transform = "";
+  }, 180);
+}
+
+function setupJulehusInteractiveProps() {
+  const moonBtn = document.getElementById("houseMoonBtn");
+  const sleighEl = document.getElementById("houseFlyingSleigh");
+  const starBtn = document.getElementById("houseStarBtn");
+  const chimneyBtn = document.getElementById("houseChimneyBtn");
+  const chimneyElf = document.getElementById("chimneyElfIcon");
+  const treeBtn = document.getElementById("houseTreeBtn");
+  const bellBtn = document.getElementById("houseBellBtn");
+  const snowmanBtn = document.getElementById("houseSnowmanBtn");
+  const sceneEl = document.getElementById("julehusScene");
+
+  if (moonBtn && sleighEl) {
+    moonBtn.addEventListener("click", () => {
+      playSound("reveal");
+      sleighEl.classList.remove("soaring");
+      void sleighEl.offsetWidth;
+      sleighEl.classList.add("soaring");
+      setJulehusToast("🦌🛷 Julemandens slæde suser forbi fuldmånen over klassens Julehus!");
+      setTimeout(() => sleighEl.classList.remove("soaring"), 3900);
+    });
   }
 
-  grid.innerHTML = html.join("");
+  if (starBtn) {
+    starBtn.addEventListener("click", () => {
+      playSound("suspect");
+      const rect = starBtn.getBoundingClientRect();
+      triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const quote = STAR_WISHES[Math.floor(Math.random() * STAR_WISHES.length)];
+      setJulehusToast(quote);
+    });
+  }
+
+  if (chimneyBtn) {
+    chimneyBtn.addEventListener("click", () => {
+      playSound("pop");
+      if (chimneyElf) {
+        chimneyElf.style.transform = "translateY(-14px) scale(1.38) rotate(-10deg)";
+        setTimeout(() => {
+          chimneyElf.style.transform = "";
+        }, 650);
+      }
+      const rect = chimneyBtn.getBoundingClientRect();
+      triggerConfettiBurst(rect.left + rect.width / 2, rect.top + 8);
+      const quote = CHIMNEY_QUOTES[Math.floor(Math.random() * CHIMNEY_QUOTES.length)];
+      setJulehusToast(quote);
+    });
+  }
+
+  if (treeBtn && sceneEl) {
+    treeBtn.addEventListener("click", () => {
+      playSound("suspect");
+      julehusLightThemeIdx = (julehusLightThemeIdx + 1) % JULEHUS_LIGHT_THEMES.length;
+      JULEHUS_LIGHT_THEMES.forEach((t) => sceneEl.classList.remove(t.cls));
+      const active = JULEHUS_LIGHT_THEMES[julehusLightThemeIdx];
+      sceneEl.classList.add(active.cls);
+      setJulehusToast(active.label);
+    });
+  }
+
+  if (bellBtn) {
+    bellBtn.addEventListener("click", () => {
+      playSound("reveal");
+      const door24 = document.querySelector(".cal-door-frame.door-24");
+      if (door24) {
+        door24.style.transform = "scale(1.06)";
+        setTimeout(() => {
+          door24.style.transform = "";
+        }, 280);
+      }
+      const quote = DOORBELL_QUOTES[Math.floor(Math.random() * DOORBELL_QUOTES.length)];
+      setJulehusToast(quote);
+    });
+  }
+
+  if (snowmanBtn) {
+    snowmanBtn.addEventListener("click", () => {
+      playSound("freeze");
+      const rect = snowmanBtn.getBoundingClientRect();
+      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
+      const quote = SNOWMAN_QUOTES[Math.floor(Math.random() * SNOWMAN_QUOTES.length)];
+      setJulehusToast(quote);
+    });
+  }
 }
 
 function handleAdventCalendarClick(e) {
@@ -1298,6 +1447,345 @@ async function handleFinishOnboardingWizard() {
     btn.disabled = false;
     btn.textContent = "🎄 Fuldfør & Træd ind!";
   }
+}
+
+// ============================================================================
+// 📍 LIVE LOKATION: AFSTAND TIL NORDPOLEN, LIVE VEJR & NÆRMESTE SUPERMARKEDER
+// ============================================================================
+function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function weatherCodeToDanish(code) {
+  if (code === 0) return { icon: "☀️", label: "Klart vejr" };
+  if (code <= 3) return { icon: "⛅", label: "Let skyet" };
+  if (code <= 48) return { icon: "🌫️", label: "Tåget vintervejr" };
+  if (code <= 57) return { icon: "🌦️", label: "Finregn / støvregn" };
+  if (code <= 67) return { icon: "🌧️", label: "Regnvejr" };
+  if (code <= 77 || (code >= 85 && code <= 86)) return { icon: "❄️", label: "Snevejr! ⛄" };
+  if (code <= 82) return { icon: "🌧️", label: "Regnbyger" };
+  return { icon: "🌨️", label: "Vintervejr" };
+}
+
+function matchSupermarketChainInfo(rawName) {
+  const n = String(rawName || "").toLowerCase();
+  if (n.includes("netto")) {
+    return { chain: "Netto", storeClass: "store-netto", dealHint: "🍪 Pebernødder fra 10 kr. & Chokolade-julemand 8 kr." };
+  }
+  if (n.includes("rema")) {
+    return { chain: "Rema 1000", storeClass: "store-rema", dealHint: "🎅 Cloetta Juleskum 12 kr. & Jule-sodavand 9 kr." };
+  }
+  if (n.includes("lidl")) {
+    return { chain: "Lidl", storeClass: "store-lidl", dealHint: "🥨 Brunkager i bøtte 12 kr. & Favorina julechokolade" };
+  }
+  if (n.includes("365")) {
+    return { chain: "365discount", storeClass: "store-365", dealHint: "🍫 Kinder Bueno 11 kr. & 0,5L sodavand 10 kr." };
+  }
+  if (n.includes("føtex") || n.includes("fotex")) {
+    return { chain: "Føtex", storeClass: "store-foetex", dealHint: "🍫 Marabou / Oreo plader 18 kr. & stort julebageri" };
+  }
+  if (n.includes("bilka")) {
+    return { chain: "Bilka", storeClass: "store-foetex", dealHint: "🎁 Kæmpe slik- og julekage-udvalg fra 10 kr." };
+  }
+  if (n.includes("brugsen") || n.includes("kvickly")) {
+    return { chain: rawName, storeClass: "store-netto", dealHint: "🍪 Coop juleslik, klejner og brunkager på bud" };
+  }
+  if (n.includes("meny") || n.includes("spar") || n.includes("købmand")) {
+    return { chain: rawName, storeClass: "store-rema", dealHint: "🎄 Lokale julegodter, marcipan og nisseslik" };
+  }
+  return { chain: rawName || "Supermarked", storeClass: "store-365", dealHint: "🍬 Tjek ugens billigste juleguf og små gaver" };
+}
+
+function formatDistanceLabel(distKm) {
+  if (distKm < 1) {
+    return `${Math.max(20, Math.round(distKm * 1000))} m`;
+  }
+  return `${distKm.toFixed(1).replace(".", ",")} km`;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 9000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchNearbySupermarketsLive(lat, lon) {
+  const query = `[out:json][timeout:10];(node["shop"="supermarket"](around:5000,${lat},${lon});way["shop"="supermarket"](around:5000,${lat},${lon}););out center 35;`;
+  const encoded = encodeURIComponent(query);
+  const endpoints = [
+    `https://overpass-api.de/api/interpreter?data=${encoded}`,
+    `https://overpass.kumi.systems/api/interpreter?data=${encoded}`
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const data = await fetchJsonWithTimeout(url, 9500);
+      if (data && Array.isArray(data.elements)) {
+        return data.elements;
+      }
+    } catch (_) {
+      // Try next mirror
+    }
+  }
+  return null;
+}
+
+async function updateLiveLocationDashboard(lat, lon, manualCityLabel = null) {
+  const statusEl = document.getElementById("locationStatusText");
+  const npDistEl = document.getElementById("metricNorthPoleDist");
+  const sleighTimeEl = document.getElementById("metricSleighTime");
+  const weatherEl = document.getElementById("metricLiveWeather");
+  const cityEl = document.getElementById("metricLiveCity");
+  const nearestStoreEl = document.getElementById("metricNearestStore");
+  const nearestDistEl = document.getElementById("metricNearestDist");
+  const nearbyBlock = document.getElementById("liveNearbyStoresBlock");
+  const nearbyList = document.getElementById("liveNearbyStoresList");
+
+  if (!npDistEl) return;
+
+  if (statusEl) statusEl.textContent = "📡 Henter live data for din placering...";
+
+  // 1) Exact Distance to the North Pole (90° N, 0° E)
+  const kmToNorthPole = Math.round(haversineDistanceKm(lat, lon, 90, 0));
+  const sleighSpeedKmh = 2400; // Santa's supersonic sleigh!
+  const totalMinutes = Math.max(1, Math.round((kmToNorthPole / sleighSpeedKmh) * 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+
+  npDistEl.textContent = `${kmToNorthPole.toLocaleString("da-DK")} km`;
+  if (sleighTimeEl) {
+    sleighTimeEl.textContent =
+      hours > 0
+        ? `🛷 ${hours} t ${mins} min med Julemandens slæde!`
+        : `🛷 ${mins} min med Julemandens slæde!`;
+  }
+
+  let resolvedCity = manualCityLabel || "";
+  if (resolvedCity && cityEl) cityEl.textContent = `📍 ${resolvedCity}`;
+
+  // Save coords locally for instant reload next time
+  try {
+    localStorage.setItem(LOCAL_GEO_KEY, JSON.stringify({ lat, lon, city: resolvedCity }));
+  } catch (_) {}
+
+  // 2) Parallel Live Fetches: Open-Meteo Weather, Nominatim City Name & Overpass Supermarkets
+  const weatherPromise = fetchJsonWithTimeout(
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current_weather=true`,
+    7000
+  ).catch(() => null);
+
+  const cityPromise = resolvedCity
+    ? Promise.resolve(resolvedCity)
+    : fetchJsonWithTimeout(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&zoom=12&accept-language=da`,
+        7000
+      )
+        .then((d) => {
+          const a = d?.address || {};
+          return a.city || a.town || a.village || a.suburb || a.municipality || "Din placering";
+        })
+        .catch(() => "Din placering");
+
+  const storesPromise = fetchNearbySupermarketsLive(lat, lon);
+
+  const [weatherData, cityName, rawElements] = await Promise.all([weatherPromise, cityPromise, storesPromise]);
+
+  // Update Weather + City
+  resolvedCity = cityName || resolvedCity || "Din placering";
+  try {
+    localStorage.setItem(LOCAL_GEO_KEY, JSON.stringify({ lat, lon, city: resolvedCity }));
+  } catch (_) {}
+
+  if (weatherData && weatherData.current_weather) {
+    const temp = Math.round(weatherData.current_weather.temperature);
+    const info = weatherCodeToDanish(weatherData.current_weather.weathercode);
+    if (weatherEl) weatherEl.textContent = `${info.icon} ${temp} °C`;
+    if (cityEl) cityEl.textContent = `${info.label} i ${resolvedCity}`;
+  } else {
+    if (weatherEl) weatherEl.textContent = "❄️ Vintervejr";
+    if (cityEl) cityEl.textContent = `📍 ${resolvedCity}`;
+  }
+
+  // Update Live Nearby Supermarkets
+  if (rawElements && rawElements.length) {
+    const seenKeys = new Set();
+    const stores = [];
+
+    for (const el of rawElements) {
+      const sLat = el.lat !== undefined ? el.lat : el.center?.lat;
+      const sLon = el.lon !== undefined ? el.lon : el.center?.lon;
+      if (sLat === undefined || sLon === undefined) continue;
+
+      const rawName = (el.tags?.name || el.tags?.brand || "Supermarked").trim();
+      const distKm = haversineDistanceKm(lat, lon, sLat, sLon);
+      const dedupeKey = `${rawName.toLowerCase()}::${Math.round(distKm * 20)}`;
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+
+      const street = el.tags?.["addr:street"]
+        ? `${el.tags["addr:street"]}${el.tags["addr:housenumber"] ? " " + el.tags["addr:housenumber"] : ""}`
+        : "";
+      const chainInfo = matchSupermarketChainInfo(rawName);
+      const walkMin = Math.max(1, Math.round((distKm * 1000) / 80));
+
+      stores.push({
+        name: rawName,
+        lat: sLat,
+        lon: sLon,
+        distKm,
+        walkMin,
+        street,
+        ...chainInfo
+      });
+    }
+
+    stores.sort((a, b) => a.distKm - b.distKm);
+    const topStores = stores.slice(0, 8);
+
+    if (topStores.length) {
+      const closest = topStores[0];
+      if (nearestStoreEl) nearestStoreEl.textContent = closest.name;
+      if (nearestDistEl) nearestDistEl.textContent = `🚶 ${formatDistanceLabel(closest.distKm)} (${closest.walkMin} min gang)`;
+
+      if (nearbyBlock && nearbyList) {
+        nearbyBlock.classList.remove("hidden");
+        nearbyList.innerHTML = topStores
+          .map((s) => {
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}&travelmode=walking`;
+            const tilbudsUrl = `https://etilbudsavis.dk/soeg/${encodeURIComponent(s.chain)}`;
+            return `
+              <div class="hairline-row">
+                <div style="flex: 1; min-width: 200px;">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px;">
+                    <span class="store-tag ${s.storeClass}">${escapeHtml(s.name)}</span>
+                    <strong style="color: var(--gold-light); font-size: 0.86rem;">
+                      📍 ${formatDistanceLabel(s.distKm)}
+                    </strong>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">
+                      • 🚶 ca. ${s.walkMin} min${s.street ? ` • ${escapeHtml(s.street)}` : ""}
+                    </span>
+                  </div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHtml(s.dealHint)}</div>
+                </div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration: none;">
+                    🗺️ Rute
+                  </a>
+                  <a href="${tilbudsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm" style="text-decoration: none;">
+                    🏷️ Live tilbud
+                  </a>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      if (statusEl) statusEl.textContent = `✅ Live opdateret for ${resolvedCity} (${topStores.length} supermarkeder fundet)`;
+      return;
+    }
+  }
+
+  // Graceful fallback if no supermarkets found within 5 km or Overpass busy
+  if (nearestStoreEl) nearestStoreEl.textContent = "Se tilbudsaviser";
+  if (nearestDistEl) nearestDistEl.textContent = `Ingen butikker fundet inden for 5 km af ${resolvedCity}`;
+  if (nearbyBlock && nearbyList) {
+    nearbyBlock.classList.remove("hidden");
+    nearbyList.innerHTML = `
+      <div class="hairline-row">
+        <div>
+          <strong>🏷️ Tjek live ugens juletilbud nær ${escapeHtml(resolvedCity)}</strong>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Korttjenesten havde travlt – klik her for live tilbud i Netto, Rema 1000, Lidl & 365discount:</div>
+        </div>
+        <a href="https://etilbudsavis.dk/soeg/juleslik" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm" style="text-decoration: none;">
+          🏷️ Åbn eTilbudsavis
+        </a>
+      </div>
+    `;
+  }
+  if (statusEl) statusEl.textContent = `✅ Afstand til Nordpolen & live vejr opdateret for ${resolvedCity}`;
+}
+
+function handleDetectGpsLocation() {
+  const statusEl = document.getElementById("locationStatusText");
+  playSound("pop");
+
+  if (!navigator.geolocation) {
+    if (statusEl) statusEl.textContent = "❌ Din browser understøtter ikke GPS – skriv din by i søgefeltet!";
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = "📡 Finder din GPS-placering...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      playSound("suspect");
+      updateLiveLocationDashboard(pos.coords.latitude, pos.coords.longitude, null);
+    },
+    (err) => {
+      playSound("miss");
+      if (statusEl) {
+        statusEl.textContent =
+          err.code === 1
+            ? "🔒 Lokation afvist – indtast din by/postnummer i feltet her ved siden af!"
+            : "⚠️ Kunne ikke hente GPS lige nu – skriv din by eller postnummer i feltet.";
+      }
+    },
+    { enableHighAccuracy: false, timeout: 9000, maximumAge: 180000 }
+  );
+}
+
+async function handleManualCitySearch(e) {
+  e.preventDefault();
+  const input = document.getElementById("manualCityInput");
+  const statusEl = document.getElementById("locationStatusText");
+  const query = input ? input.value.trim() : "";
+  if (!query) return;
+
+  playSound("pop");
+  if (statusEl) statusEl.textContent = `🔍 Søger efter "${query}"...`;
+
+  try {
+    const results = await fetchJsonWithTimeout(
+      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=dk&limit=1&accept-language=da&q=${encodeURIComponent(query)}`,
+      8000
+    );
+    if (!results || !results.length) {
+      playSound("miss");
+      if (statusEl) statusEl.textContent = `❌ Fandt ikke "${query}" i Danmark – prøv et bynavn eller postnummer.`;
+      return;
+    }
+    const hit = results[0];
+    const cleanCity = (hit.display_name || query).split(",")[0].trim();
+    playSound("suspect");
+    await updateLiveLocationDashboard(Number(hit.lat), Number(hit.lon), cleanCity);
+  } catch (_) {
+    playSound("miss");
+    if (statusEl) statusEl.textContent = "⚠️ Kunne ikke kontakte korttjenesten lige nu – prøv igen om et øjeblik.";
+  }
+}
+
+function restoreSavedLocationIfAvailable() {
+  try {
+    const raw = localStorage.getItem(LOCAL_GEO_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved && typeof saved.lat === "number" && typeof saved.lon === "number") {
+      updateLiveLocationDashboard(saved.lat, saved.lon, saved.city || null);
+    }
+  } catch (_) {}
 }
 
 // ============================================================================
@@ -2122,18 +2610,26 @@ function attachEventListeners() {
     if (details) { details.open = true; details.scrollIntoView({ behavior: "smooth" }); }
   });
 
-  // Top Header Navigation
+  // Top Header & Mobile Bottom Navigation
   document.getElementById("brandHomeBtn").addEventListener("click", () => { playSound("slide"); if (currentUser) navigateToPage("home"); });
   document.getElementById("headerProfileChip").addEventListener("click", () => { playSound("slide"); if (currentUser) navigateToPage("profile"); });
   document.querySelectorAll(".header-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-page")); });
+  });
+  document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-page")); });
   });
   document.querySelectorAll("[data-nav-to]").forEach((btn) => {
     btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-nav-to")); });
   });
 
-  // Advent Calendar Clicks & Storybook Reader Modal
-  document.getElementById("adventCalendarGrid").addEventListener("click", handleAdventCalendarClick);
+  // Live Location, North Pole Distance & Nearby Supermarkets
+  document.getElementById("detectLocationBtn").addEventListener("click", handleDetectGpsLocation);
+  document.getElementById("manualCityForm").addEventListener("submit", handleManualCitySearch);
+
+  // Interactive Julehus Advent Calendar Clicks & Storybook Reader Modal
+  document.getElementById("julehusScene").addEventListener("click", handleAdventCalendarClick);
+  setupJulehusInteractiveProps();
   document.getElementById("closeCalendarReaderBtn").addEventListener("click", closeCalendarReaderModal);
   document.getElementById("readerDoneBtn").addEventListener("click", closeCalendarReaderModal);
 

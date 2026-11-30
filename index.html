@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -212,8 +212,8 @@
           </div>
         </div>
 
-        <!-- Editorial Section 1: Julemandsnyt & Intro til Klassens Julekalender (No Jokes!) -->
-        <div class="editorial-section" style="border-top: none; padding-top: 8px;">
+        <!-- Frosted Section 1: Julemandsnyt & Intro til Klassens Julekalender -->
+        <div class="frosted-panel">
           <div class="calendar-intro-grid">
             <div>
               <span class="kicker-label">📰 Julemandsnyt & Klassens Julekalender</span>
@@ -221,11 +221,11 @@
                 Velkommen til Klassens Egen Julekalender! ✨
               </h2>
               <p id="homeCalendarIntroBody" style="font-size: 0.94rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.65;">
-                Hver eneste dag i december åbner en ny låge i vores fælles julekalender med dagens afsnit, hemmelige nisse-drillerier og julehistorie direkte fra klassen. Hold øje med dagens låge – måske gemmer den på et spor om din egen nisseven!
+                Hver dag i december åbner en ny låge i vores interaktive Julehus med dagens afsnit og julehistorie fra klassen. Tryk på månen, skorstenen eller snemanden inde i julehuset – og se om dagens låge gemmer på et spor!
               </p>
               <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button type="button" class="btn btn-gold" data-nav-to="calendar">
-                  📅 Åbn Julekalenderen (24 låger) →
+                  🏠 Gå ind i Julehuset (24 låger) →
                 </button>
                 <button type="button" class="btn btn-outline" data-nav-to="arcade">
                   🎮 Prøv 3D-Spil & Stratego
@@ -239,59 +239,159 @@
                 📖 Seneste Afsnit i Kalenderen
               </div>
               <div id="homeLatestCalendarPreview" style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
-                Låge 1 står klar til december – klik ind på Julekalenderen for at åbne de første låger!
+                Låge 1 står klar – klik ind i Julehuset for at åbne den første låge!
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Editorial Section 2: Supermarket Deals Radar -->
-        <div id="supermarketDealsSection" class="editorial-section">
-          <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
+        <!-- Frosted Section 2: LIVE LOKATION, AFSTAND TIL NORDPOLEN & SUPERMARKEDER TÆT PÅ DIG -->
+        <div id="supermarketDealsSection" class="frosted-panel">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;">
             <div>
-              <span class="kicker-label">🛒 Nisse-Tilbudsradaren nær dig</span>
-              <h2 class="page-h1" style="font-size: 1.6rem;">Julekager, Slik & Juleguf i Supermarkederne</h2>
+              <span class="kicker-label">📍 Live Lokation • Nordpolen & Julegodter nær dig</span>
+              <h2 class="page-h1" style="font-size: 1.65rem;">Afstand til Nordpolen & Billigste Butikker Tæt På Dig</h2>
               <p style="font-size: 0.88rem; color: var(--text-muted);">
-                Hurtige og budgetvenlige overraskelser til din nisseven i Netto, Rema 1000, Føtex, Lidl og 365discount.
+                Del din lokation (eller indtast din by/postnummer) for at se din præcise afstand til Nordpolen, live december-vejr og de nærmeste supermarkeder med billige julegodter!
               </p>
             </div>
-            <button id="randomGiftIdeaBtn" type="button" class="btn btn-outline btn-sm">
-              🎲 Tilfældig gave-idé
+          </div>
+
+          <!-- Live GPS & City Search Bar -->
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;">
+            <button id="detectLocationBtn" type="button" class="btn btn-gold btn-sm">
+              📍 Brug min Live Lokation (GPS)
             </button>
+            <form id="manualCityForm" style="display: flex; gap: 8px; flex: 1; min-width: 230px; max-width: 400px;">
+              <input id="manualCityInput" type="text" class="text-input" style="padding: 8px 13px; font-size: 0.86rem;" placeholder="Eller skriv din by / postnummer (f.eks. Aarhus)..." />
+              <button type="submit" class="btn btn-outline btn-sm" style="white-space: nowrap;">🔍 Søg</button>
+            </form>
+            <span id="locationStatusText" style="font-size: 0.8rem; color: var(--gold-light); font-weight: 600;"></span>
           </div>
 
-          <div id="randomGiftIdeaToast" class="alert alert-warning hidden"></div>
-
-          <div class="deals-filter-pills" id="dealsFilterBar">
-            <button type="button" class="deal-filter-btn active" data-deal-cat="all">Alle jule-hits</button>
-            <button type="button" class="deal-filter-btn" data-deal-cat="kager">🍪 Julekager</button>
-            <button type="button" class="deal-filter-btn" data-deal-cat="slik">🍫 Chokolade & Slik</button>
-            <button type="button" class="deal-filter-btn" data-deal-cat="drikke">🥤 Drikkevarer</button>
-            <button type="button" class="deal-filter-btn" data-deal-cat="budget">🪙 Under 15 kr.</button>
+          <!-- 3 Live North Pole & Weather Metrics -->
+          <div class="location-radar-grid">
+            <div class="northpole-metric">
+              <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 4px;">🧭 Afstand til Nordpolen</div>
+              <div id="metricNorthPoleDist" class="northpole-metric-val">~3.800 km</div>
+              <div id="metricSleighTime" class="northpole-metric-lbl">Tryk "Brug min lokation" for præcis måling</div>
+            </div>
+            <div class="northpole-metric">
+              <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 4px;">🌡️ Live Vejr Hos Dig</div>
+              <div id="metricLiveWeather" class="northpole-metric-val">❄️ - °C</div>
+              <div id="metricLiveCity" class="northpole-metric-lbl">Venter på din lokation...</div>
+            </div>
+            <div class="northpole-metric">
+              <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 4px;">🏪 Nærmeste Juleguf-Butik</div>
+              <div id="metricNearestStore" class="northpole-metric-val">🔍 Søger...</div>
+              <div id="metricNearestDist" class="northpole-metric-lbl">Finder Netto, Rema 1000, Lidl m.fl.</div>
+            </div>
           </div>
 
-          <div id="dealsGridContainer" class="deals-grid"></div>
+          <!-- Live Nearby Supermarkets List (Populated via OpenStreetMap Overpass API) -->
+          <div id="liveNearbyStoresBlock" class="hidden" style="margin-bottom: 22px; padding-top: 14px; border-top: 1px solid var(--hairline);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+              <h3 style="font-size: 1rem; font-weight: 800; color: var(--gold-light);">
+                🏪 Billige Supermarkeder Tæt På Dig Lige Nu (Sorteret efter afstand)
+              </h3>
+              <span style="font-size: 0.76rem; color: var(--text-muted);">Live data fra OpenStreetMap + direkte tilbudsaviser</span>
+            </div>
+            <div id="liveNearbyStoresList"></div>
+          </div>
+
+          <!-- Cheapest Christmas Treats Price Guide -->
+          <div style="padding-top: 14px; border-top: 1px solid var(--hairline);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+              <div class="deals-filter-pills" id="dealsFilterBar">
+                <button type="button" class="deal-filter-btn active" data-deal-cat="all">Alle julegodter</button>
+                <button type="button" class="deal-filter-btn" data-deal-cat="kager">🍪 Julekager</button>
+                <button type="button" class="deal-filter-btn" data-deal-cat="slik">🍫 Chokolade & Slik</button>
+                <button type="button" class="deal-filter-btn" data-deal-cat="drikke">🥤 Drikkevarer</button>
+                <button type="button" class="deal-filter-btn" data-deal-cat="budget">🪙 Under 15 kr.</button>
+              </div>
+              <button id="randomGiftIdeaBtn" type="button" class="btn btn-outline btn-sm">
+                🎲 Tilfældig gave-idé
+              </button>
+            </div>
+
+            <div id="randomGiftIdeaToast" class="alert alert-warning hidden"></div>
+            <div id="dealsGridContainer" class="deals-grid"></div>
+          </div>
         </div>
       </section>
 
       <!-- ====================================================================
-           NEW PAGE: 📅 JULEKALENDER (24 MAGISKE 3D-LÅGER MED EFFEKTER!)
+           PAGE: 📅 JULEKALENDER (INTERAKTIVT JULEHUS MED 24 LÅGER & SJOVE TING!)
            ==================================================================== -->
       <section id="pageCalendar" class="app-page hidden">
         <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
           <div>
-            <span class="kicker-label">✨ 1. – 24. December</span>
-            <h1 class="page-h1">Klassens Julekalender</h1>
+            <span class="kicker-label">✨ 1. – 24. December • Interaktivt Julehus</span>
+            <h1 class="page-h1">Klassens Julekalender-Hus</h1>
             <p class="page-lead">
-              Klik på en gylden låge for at åbne den i 3D og læse dagens kapitel fra vores helt egen julekalender!
+              Alle 24 låger gemmer sig i husets vinduer og døre! Prøv også at trykke på <strong>månen, stjernen, skorstenen, juletræet eller snemanden</strong>!
             </p>
           </div>
           <div id="calendarTodayBadge" style="font-size: 0.84rem; font-weight: 700; color: var(--gold-light); border-bottom: 1px solid var(--hairline-gold); padding-bottom: 4px;">
-            📅 Dagens dato: -
+            📅 I dag: -
           </div>
         </div>
 
-        <div id="adventCalendarGrid" class="calendar-grid"></div>
+        <!-- THE INTERACTIVE CHRISTMAS HOUSE -->
+        <div id="julehusScene" class="julehus-wrapper lights-gold">
+          <!-- Night Sky with Clickable Moon, Wishing Star & Flying Sleigh -->
+          <div class="julehus-sky">
+            <button type="button" id="houseMoonBtn" class="sky-clickable" title="Klik på Månen for at kalde på Julemandens slæde!">🌙</button>
+            <div id="houseFlyingSleigh" class="flying-sleigh-prop">🦌🦌🛷🎅✨</div>
+            <button type="button" id="houseStarBtn" class="sky-clickable" title="Klik på Ønske-Stjernen!">🌟</button>
+          </div>
+
+          <div id="julehusFunToast" class="julehus-fun-toast">
+            ✨ Klik på en åben låge – eller find hemmelige effekter på månen, skorstenen & snemanden!
+          </div>
+
+          <!-- Roof & Clickable Smoking Chimney -->
+          <div class="julehus-roof-area">
+            <button type="button" id="houseChimneyBtn" class="chimney-btn" title="Klik på skorstenen!">
+              <span class="chimney-smoke">💨</span>
+              <span id="chimneyElfIcon" style="font-size: 1.3rem; margin-top: 6px; transition: transform 0.25s;">🎅</span>
+            </button>
+
+            <!-- Floor 0: Snedækket Loft / Tagetage (Låge 1–4) -->
+            <div class="julehus-roof-gable">
+              <div class="house-floor-label">🏠 Loftet under Taget • Låge 1 – 4</div>
+              <div id="houseFloorAttic" class="house-doors-attic"></div>
+            </div>
+          </div>
+
+          <!-- Main Wooden House Body (Floors 2, 1 & Ground Floor) -->
+          <div class="julehus-body">
+            <!-- 2. Sal (Låge 5–11) -->
+            <div class="house-floor-row">
+              <div class="house-floor-label">🪟 2. Sal • Nisse-Værkstedet (Låge 5 – 11)</div>
+              <div id="houseFloor2" class="house-doors-floor"></div>
+            </div>
+
+            <!-- 1. Sal (Låge 12–18) -->
+            <div class="house-floor-row">
+              <div class="house-floor-label">🪟 1. Sal • Julemandens Stue (Låge 12 – 18)</div>
+              <div id="houseFloor1" class="house-doors-floor"></div>
+            </div>
+
+            <!-- Stueetagen & Den Gyldne Hoveddør 24 (Låge 19–24) -->
+            <div class="house-floor-row">
+              <div class="house-floor-label">🚪 Stueetagen & Juleaftens Hoveddør (Låge 19 – 24)</div>
+              <div id="houseFloorGround" class="house-doors-ground"></div>
+            </div>
+          </div>
+
+          <!-- Snowy Front Garden Interactive Props -->
+          <div class="julehus-garden">
+            <button type="button" id="houseTreeBtn" class="garden-prop-btn">🎄 Skift Husets Julelys</button>
+            <button type="button" id="houseBellBtn" class="garden-prop-btn">🔔 Ring på Dørklokken</button>
+            <button type="button" id="houseSnowmanBtn" class="garden-prop-btn">⛄ Dril Snemanden</button>
+          </div>
+        </div>
       </section>
 
       <!-- ====================================================================
@@ -937,6 +1037,26 @@
     </div>
   </main>
 
-  <script type="module" src="./app.js?v=7"></script>
+  <!-- 📱 MOBILE BOTTOM NAVIGATION BAR (Visible on phones when logged in!) -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Mobilnavigation">
+    <button type="button" class="mobile-tab-btn active" data-page="home">
+      <span class="m-ico">🏠</span>
+      <span>Forside</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-page="calendar">
+      <span class="m-ico">📅</span>
+      <span>Kalender</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-page="detective">
+      <span class="m-ico">🎄</span>
+      <span>Mistænkte</span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-page="arcade">
+      <span class="m-ico">🎮</span>
+      <span>Spil</span>
+    </button>
+  </nav>
+
+  <script type="module" src="./app.js?v=8"></script>
 </body>
 </html>
