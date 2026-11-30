@@ -3,7 +3,7 @@
 // Spil 1: 3D Slæde-Jagt DX (Kæmpe verden, Dag/Nat-cyklus, Hop, Powerups & Onde Ånder!)
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
-import { playSound } from "./sound.js?v=12";
+import { playSound } from "./sound.js?v=13";
 
 let cachedThree = null;
 

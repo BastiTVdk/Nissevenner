@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -113,9 +113,14 @@
             <span class="drawer-chevron">▾</span>
           </summary>
           <div class="drawer-sub-list" style="padding-top: 8px;">
-            <button type="button" id="drawerMusicPlayBtn" class="btn btn-gold btn-sm" style="width: 100%; margin-bottom: 8px;">
-              ▶ Afspil Julemusik
-            </button>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <button type="button" id="drawerMusicPlayBtn" class="btn btn-gold btn-sm" style="flex: 1;">
+                ▶ Afspil
+              </button>
+              <button type="button" id="drawerMusicNextBtn" class="btn btn-outline btn-sm" title="Næste julesang">
+                ⏭️
+              </button>
+            </div>
             <select id="drawerMusicStationSelect" class="select-input" style="padding: 8px 10px; font-size: 0.78rem; margin-bottom: 8px;"></select>
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
               <span style="font-size: 0.75rem; color: var(--text-muted);">🔉 Lydstyrke</span>
@@ -169,8 +174,8 @@
 
         <form id="loginForm">
           <div class="form-group">
-            <label class="form-label" for="studentSelect">Dit navn</label>
-            <select id="studentSelect" class="select-input" required>
+            <label class="form-label" for="studentSelect">Dit navn <span style="font-weight: 500; opacity: 0.65;">(skal ikke vælges for Admin)</span></label>
+            <select id="studentSelect" class="select-input">
               <option value="">Indlæser klasseliste...</option>
             </select>
           </div>
@@ -195,9 +200,9 @@
           </button>
         </form>
 
-        <div style="margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);">
+        <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);">
           <button id="loginOpenAdminBtn" type="button" style="background: none; border: none; color: var(--text-dim); font-size: 0.78rem; cursor: pointer;">
-            🔐 Er du Nissechef og skal åbne Admin? Klik her
+            🔐 Nissechef? Indtast bare din 4-cifrede admin-kode ovenfor (uden navn) eller klik her
           </button>
         </div>
       </div>
@@ -708,301 +713,383 @@
       </section>
 
       <!-- ====================================================================
-           PAGE: 👤 MIN PROFIL, SNEMAND, DAGENS QUIZ, NOTER & ADMIN
+           PAGE: 👤 MIN PROFIL (OVERSKUELIGE FANER: FIGUR/TØJ, QUIZ, ØNSKER, NOTER)
            ==================================================================== -->
       <section id="pageProfile" class="app-page hidden">
-        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
           <div>
-            <span class="kicker-label" style="color: var(--ice-light);">👤 Din Profil & Snemand</span>
-            <h1 class="page-h1 gradient-hero-text">Min Profil, Snemand & Jule-Quiz</h1>
-            <p class="page-lead">
-              Skift tøj på din snemand, tjen Sne-Point i Dagens Jule-Quiz & Minigames for flere snemandskugler (2 → 5 kugler), og opdatér dine ønsker til din hemmelige nisseven.
-            </p>
+            <span class="kicker-label" style="color: var(--ice-light);">👤 Din Nisseprofil</span>
+            <h1 class="page-h1 gradient-hero-text">Min Profil & Figur</h1>
           </div>
-          <div id="studioPointsBadge" class="points-pill-badge" style="font-size: 0.95rem; padding: 8px 16px;">
+          <div id="studioPointsBadge" class="points-pill-badge" style="font-size: 0.92rem; padding: 7px 15px;">
             ❄️ 0 Sne-Point
           </div>
         </div>
 
-        <div id="studioRewardToast" class="alert alert-success hidden"></div>
-
-        <!-- ⛄ SNEMANDS-STUDIE & DAGENS JULE-QUIZ (Inde under Profil!) -->
-        <div class="snowman-studio-grid" style="margin-bottom: 34px;">
-          <!-- Left: Live Snowman Stage + Snowball Level Up -->
-          <div class="snowman-stage-card">
-            <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ice-light); margin-bottom: 6px;">
-              ✨ Din Live Klasse-Snemand
-            </div>
-            <div id="studioSnowmanStage" style="margin: 8px auto 10px; display: flex; justify-content: center;"></div>
-
-            <h2 id="studioSnowmanOwnerName" style="font-size: 1.3rem; color: #fff; margin-bottom: 2px;">Din Snemand</h2>
-            <div id="studioTierTitle" style="font-size: 0.86rem; font-weight: 800; color: var(--gold-light); margin-bottom: 8px;">
-              2 Kugler • Lille Nisse-Snemand
-            </div>
-
-            <div class="snowman-progress-track">
-              <div id="studioTierBar" class="snowman-progress-fill" style="width: 0%;"></div>
-            </div>
-            <div id="studioTierHint" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 14px;">
-              Optjen 150 Sne-Point for at låse op for 3 kugler!
-            </div>
-
-            <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim);">
-              Antal Snemandskugler
-            </div>
-            <div id="studioBallTiersBar" class="ball-selector-pills"></div>
-
-            <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hairline); font-size: 0.78rem; color: var(--text-muted); line-height: 1.55;">
-              💡 <strong>Sådan vinder du mere tøj & kugler:</strong><br/>
-              • Svar på <strong>Dagens Jule-Quiz</strong> → op til +120 pt + <strong>1 gratis tøj-drop hver dag!</strong><br/>
-              • Spil <strong>3D Slæde-Jagt, Jule-Surfers & Stratego</strong> → Sne-Point + bonus tøj-drops!
-            </div>
-          </div>
-
-          <!-- Right Column: Daily Quiz + Wardrobe -->
-          <div>
-            <!-- 1. Dagens Jule-Quiz -->
-            <div class="frosted-panel" style="margin-bottom: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-                <div>
-                  <span class="kicker-label" style="color: var(--gold-light);">🧠 Ny Quiz Hver Eneste Dag</span>
-                  <h2 style="font-size: 1.35rem;">Dagens Jule-Quiz 🎁</h2>
-                </div>
-                <span id="dailyQuizBadge" class="points-pill-badge">🎁 Gratis Tøj-Drop venter!</span>
-              </div>
-              <div id="dailyQuizContainer"></div>
-            </div>
-
-            <!-- 2. Snemands-Tøjskab -->
-            <div class="frosted-panel" style="margin-bottom: 0;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-                <div>
-                  <span class="kicker-label" style="color: var(--ice-light);">👗 Snemands-Garderobe</span>
-                  <h2 style="font-size: 1.35rem;">Skift Tøj & Tilbehør</h2>
-                </div>
-                <span id="wardrobeUnlockedCount" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">5 / 32 låst op</span>
-              </div>
-
-              <div id="wardrobeCatTabs" class="wardrobe-cat-tabs"></div>
-              <div id="wardrobeItemsGrid" class="wardrobe-items-grid"></div>
-            </div>
-          </div>
+        <!-- Clean 4-Tab Sub-Menu Bar inside Profile -->
+        <div class="profile-subtabs-bar" role="tablist" aria-label="Profil-sektioner">
+          <button type="button" class="profile-subtab-btn active" id="profileTabBtnAvatar" data-profile-tab="avatar">
+            🎭 Min Figur & Tøj
+          </button>
+          <button type="button" class="profile-subtab-btn" id="profileTabBtnQuiz" data-profile-tab="quiz">
+            🧠 Dagens Jule-Quiz
+          </button>
+          <button type="button" class="profile-subtab-btn" id="profileTabBtnInfo" data-profile-tab="info">
+            👤 Navn & Ønsker
+          </button>
+          <button type="button" class="profile-subtab-btn" id="profileTabBtnNotes" data-profile-tab="notes">
+            📝 Mine Noter & Gæt
+          </button>
         </div>
 
+        <div id="studioRewardToast" class="alert alert-success hidden"></div>
         <div id="profileSaveAlert" class="alert alert-success hidden"></div>
 
-        <!-- Profil-oplysninger & Ønsker til din hemmelige nisseven -->
-        <div class="frosted-panel">
-          <div style="margin-bottom: 18px;">
-            <span class="kicker-label">🎅 Dine Nisse-Oplysninger & Ønsker</span>
-            <h2 style="font-size: 1.45rem;">Navn, Favoritter & Ønskeliste</h2>
-            <p style="font-size: 0.86rem; color: var(--text-muted);">Fornavnet ligger fast fra klasselisten, men du kan tilføje efternavn (Emil hedder altid <strong>Emil kabom!</strong> 💥), kaldenavn og ønsker til din hemmelige nisse.</p>
-          </div>
-
-          <div class="profile-grid">
-            <div class="profile-preview-card">
-              <span class="kicker-label" style="margin-bottom: 12px;">Dit Kort i Klassen</span>
-              <div id="profileBaublePreview"></div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 14px;">
-                Klasseliste: <strong id="profileOriginalName" style="color: #fff;">-</strong>
+        <!-- TAB 1: 🎭 MIN FIGUR, FARVE, KUGLER & TØJSKAB -->
+        <div id="profilePanelAvatar" class="profile-tab-panel">
+          <div class="snowman-studio-grid">
+            <!-- Left: Live Avatar Stage -->
+            <div class="snowman-stage-card">
+              <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ice-light); margin-bottom: 4px;">
+                ✨ Din Live Klasse-Figur
               </div>
-              <div id="profileRegisteredAtText" style="font-size: 0.74rem; color: var(--emerald-light); margin-top: 6px; font-weight: 700;"></div>
-            </div>
+              <div id="studioSnowmanStage" style="margin: 6px auto 8px; display: flex; justify-content: center;"></div>
 
-            <form id="profileForm">
-            <div id="profileEmilNotice" class="emil-kabom-banner hidden">
-              <div style="font-size: 1.4rem;">💥🎅💥</div>
-              <div style="font-weight: 800; color: var(--gold-light);">SÆRREGEL: Du hedder officielt <strong>Emil kabom!</strong> i hele Nisseportalen!</div>
-            </div>
+              <h2 id="studioSnowmanOwnerName" style="font-size: 1.25rem; color: #fff; margin-bottom: 2px;">Din Figur</h2>
+              <div id="studioTierTitle" style="font-size: 0.84rem; font-weight: 800; color: var(--gold-light); margin-bottom: 8px;">
+                2 Kugler • Lille Nisse-Snemand
+              </div>
 
-            <div id="profileStandardNameRow" class="form-group">
-              <label class="form-label">Dit Navn (Fornavn låst • Efternavn valgfrit)</label>
-              <div class="name-split-row">
-                <div class="locked-firstname-box">
-                  <span id="profileLockedFirstName">Anders</span>
-                  <span style="font-size: 0.72rem; opacity: 0.7;">🔒 Låst</span>
+              <div class="snowman-progress-track">
+                <div id="studioTierBar" class="snowman-progress-fill" style="width: 0%;"></div>
+              </div>
+              <div id="studioTierHint" style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 14px;">
+                Optjen 150 Sne-Point for at låse op for 3 kugler!
+              </div>
+
+              <!-- Vælg antal kugler (kun når Snemand er valgt) -->
+              <div id="studioBallsSectionWrap">
+                <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim);">
+                  Antal Snemandskugler
                 </div>
-                <input id="profileLastNameInput" type="text" maxlength="24" class="text-input" placeholder="Skriv dit efternavn..." />
+                <div id="studioBallTiersBar" class="ball-selector-pills"></div>
               </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="profileNicknameInput">🎅 Dit Nisse-Kaldenavn</label>
-              <input id="profileNicknameInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Pebernødde-Kongen"' />
-            </div>
+            <!-- Right: Choose Figure Type, Color & Wardrobe -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <!-- Figur- & Farvevælger -->
+              <div class="frosted-panel" style="margin-bottom: 0; padding: 20px 22px;">
+                <div style="margin-bottom: 14px;">
+                  <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold-light); margin-bottom: 8px;">
+                    🎭 Vælg hvem du vil være i klassen
+                  </div>
+                  <div id="studioAvatarTypeBar" class="avatar-type-grid"></div>
+                </div>
 
-            <div class="form-group">
-              <label class="form-label">🎨 Farve på din Julekugle</label>
-              <div class="color-swatch-row" id="profileColorSwatches">
-                <button type="button" class="color-swatch-btn active" data-color-idx="0" style="background: radial-gradient(circle at 30% 30%, #f43f5e, #881327);"></button>
-                <button type="button" class="color-swatch-btn" data-color-idx="1" style="background: radial-gradient(circle at 30% 30%, #34d399, #064e3b);"></button>
-                <button type="button" class="color-swatch-btn" data-color-idx="2" style="background: radial-gradient(circle at 30% 30%, #60a5fa, #1e3a8a);"></button>
-                <button type="button" class="color-swatch-btn" data-color-idx="3" style="background: radial-gradient(circle at 30% 30%, #c084fc, #3b0764);"></button>
-                <button type="button" class="color-swatch-btn" data-color-idx="4" style="background: radial-gradient(circle at 30% 30%, #fae4a8, #78350f);"></button>
+                <div style="padding-top: 14px; border-top: 1px solid var(--hairline);">
+                  <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ice-light); margin-bottom: 10px;">
+                    🎨 Vælg Farve på din Figur
+                  </div>
+                  <div id="studioAvatarColorBar" class="color-swatch-row"></div>
+                </div>
+              </div>
+
+              <!-- Snemands-Tøjskab -->
+              <div class="frosted-panel" style="margin-bottom: 0; padding: 20px 22px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                  <div>
+                    <span class="kicker-label" style="color: var(--ice-light); margin-bottom: 2px;">👗 Garderobe</span>
+                    <h2 style="font-size: 1.25rem;">Skift Tøj & Tilbehør</h2>
+                  </div>
+                  <span id="wardrobeUnlockedCount" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">5 / 32 låst op</span>
+                </div>
+
+                <div id="wardrobeCatTabs" class="wardrobe-cat-tabs"></div>
+                <div id="wardrobeItemsGrid" class="wardrobe-items-grid"></div>
               </div>
             </div>
-
-            <div class="form-group">
-              <label class="form-label" for="profileLikesInput">🍫 Ting jeg godt kan lide (Snacks, drikkevarer & favoritter)</label>
-              <input id="profileLikesInput" type="text" maxlength="140" class="text-input" placeholder="F.eks. Kinder Bueno, Pebernødder, Pepsi Max..." />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="profileWishInput">🎁 Hvad jeg ønsker mig af min Nisseven i december</label>
-              <textarea id="profileWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'Søde nissebreve og lidt chokolade!'"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="profileChristmasWishInput">🎄 Hvad jeg ønsker mig til Jul & andet om mig</label>
-              <textarea id="profileChristmasWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'AirPods, nye sneakers, spil...'"></textarea>
-            </div>
-
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button type="submit" class="btn btn-primary">💾 Gem min Profil</button>
-              <button type="button" id="reopenOnboardingWizardBtn" class="btn btn-outline">🪄 Kør Velkomst-guiden igen</button>
-            </div>
-          </form>
           </div>
         </div>
 
-        <!-- My Saved Detective Notes -->
-        <div id="myNotesSummarySection" class="editorial-section">
-          <span class="kicker-label">📝 Din Detektiv-Bog</span>
-          <h2 class="serif-title" style="font-size: 1.5rem; margin-bottom: 12px;">Dine Gemte Spor & Noter</h2>
-          <div id="mySavedNotesList"></div>
+        <!-- TAB 2: 🧠 DAGENS JULE-QUIZ -->
+        <div id="profilePanelQuiz" class="profile-tab-panel hidden">
+          <div class="frosted-panel" style="max-width: 780px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+              <div>
+                <span class="kicker-label" style="color: var(--gold-light);">🧠 3 Nye Spørgsmål Hver Dag</span>
+                <h2 style="font-size: 1.55rem;">Dagens Jule-Quiz 🎁</h2>
+                <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 2px;">
+                  Vind op til <strong>+120 ❄️ Sne-Point</strong> og <strong>1 gratis tøj-drop</strong> til din figur hver eneste dag!
+                </p>
+              </div>
+              <span id="dailyQuizBadge" class="points-pill-badge">🎁 Gratis Tøj-Drop venter!</span>
+            </div>
+            <div id="dailyQuizContainer"></div>
+          </div>
         </div>
 
-        <!-- ==================================================================
-             DISCREET ADMIN SECTION (Registration Kick/Reset, Calendar Editor, Reveal, Sheets)
-             ================================================================== -->
-        <details id="profileAdminDetails" class="editorial-section" style="padding-bottom: 40px;">
-          <summary style="cursor: pointer; font-weight: 800; font-size: 0.98rem; color: var(--gold-light); list-style: none; display: flex; align-items: center; justify-content: space-between;">
-            <span>🔐 Nissechef Admin • Julekalender, Oprettelser, Afsløring & Google Sheets</span>
-            <span style="font-size: 0.8rem;">Åbn ▾</span>
-          </summary>
+        <!-- TAB 3: 👤 NAVN, FAVORITTER & ØNSKELISTE -->
+        <div id="profilePanelInfo" class="profile-tab-panel hidden">
+          <div class="frosted-panel">
+            <div style="margin-bottom: 18px;">
+              <span class="kicker-label">🎅 Dine Nisse-Oplysninger & Ønsker</span>
+              <h2 style="font-size: 1.45rem;">Navn, Favoritter & Ønskeliste</h2>
+              <p style="font-size: 0.86rem; color: var(--text-muted);">Fornavnet ligger fast fra klasselisten, men du kan tilføje efternavn (Emil hedder altid <strong>Emil kabom!</strong> 💥), kaldenavn og ønsker til din hemmelige nisse.</p>
+            </div>
 
-          <div style="margin-top: 20px;">
-            <div id="adminLockBox">
-              <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">Indtast Nissechefens admin-kode:</p>
-              <div id="adminAuthAlert" class="alert alert-error hidden"></div>
-              <form id="adminAuthForm" style="display: flex; gap: 10px; max-width: 420px;">
-                <input id="adminCodeInput" type="password" class="text-input" placeholder="Admin-kode" required />
-                <button type="submit" class="btn btn-gold" style="white-space: nowrap;">🔓 Lås op</button>
+            <div class="profile-grid">
+              <div class="profile-preview-card">
+                <span class="kicker-label" style="margin-bottom: 12px;">Dit Kort i Klassen</span>
+                <div id="profileBaublePreview"></div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 14px;">
+                  Klasseliste: <strong id="profileOriginalName" style="color: #fff;">-</strong>
+                </div>
+                <div id="profileRegisteredAtText" style="font-size: 0.74rem; color: var(--emerald-light); margin-top: 6px; font-weight: 700;"></div>
+              </div>
+
+              <form id="profileForm">
+                <div id="profileEmilNotice" class="emil-kabom-banner hidden">
+                  <div style="font-size: 1.4rem;">💥🎅💥</div>
+                  <div style="font-weight: 800; color: var(--gold-light);">SÆRREGEL: Du hedder officielt <strong>Emil kabom!</strong> i hele Nisseportalen!</div>
+                </div>
+
+                <div id="profileStandardNameRow" class="form-group">
+                  <label class="form-label">Dit Navn (Fornavn låst • Efternavn valgfrit)</label>
+                  <div class="name-split-row">
+                    <div class="locked-firstname-box">
+                      <span id="profileLockedFirstName">Anders</span>
+                      <span style="font-size: 0.72rem; opacity: 0.7;">🔒 Låst</span>
+                    </div>
+                    <input id="profileLastNameInput" type="text" maxlength="24" class="text-input" placeholder="Skriv dit efternavn..." />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="profileNicknameInput">🎅 Dit Nisse-Kaldenavn</label>
+                  <input id="profileNicknameInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Pebernødde-Kongen"' />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">🎨 Farve på din Figur</label>
+                  <div class="color-swatch-row" id="profileColorSwatches">
+                    <button type="button" class="color-swatch-btn active" data-color-idx="0" style="background: radial-gradient(circle at 30% 30%, #ffffff, #f43f5e);"></button>
+                    <button type="button" class="color-swatch-btn" data-color-idx="1" style="background: radial-gradient(circle at 30% 30%, #e0f2fe, #0284c7);"></button>
+                    <button type="button" class="color-swatch-btn" data-color-idx="2" style="background: radial-gradient(circle at 30% 30%, #d1fae5, #059669);"></button>
+                    <button type="button" class="color-swatch-btn" data-color-idx="3" style="background: radial-gradient(circle at 30% 30%, #f3e8ff, #7e22ce);"></button>
+                    <button type="button" class="color-swatch-btn" data-color-idx="4" style="background: radial-gradient(circle at 30% 30%, #fef9c3, #b45309);"></button>
+                    <button type="button" class="color-swatch-btn" data-color-idx="5" style="background: radial-gradient(circle at 30% 30%, #fce7f3, #be185d);"></button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="profileLikesInput">🍫 Ting jeg godt kan lide (Snacks, drikkevarer & favoritter)</label>
+                  <input id="profileLikesInput" type="text" maxlength="140" class="text-input" placeholder="F.eks. Kinder Bueno, Pebernødder, Pepsi Max..." />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="profileWishInput">🎁 Hvad jeg ønsker mig af min Nisseven i december</label>
+                  <textarea id="profileWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'Søde nissebreve og lidt chokolade!'"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="profileChristmasWishInput">🎄 Hvad jeg ønsker mig til Jul & andet om mig</label>
+                  <textarea id="profileChristmasWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'AirPods, nye sneakers, spil...'"></textarea>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button type="submit" class="btn btn-primary">💾 Gem min Profil</button>
+                  <button type="button" id="reopenOnboardingWizardBtn" class="btn btn-outline">🪄 Kør Velkomst-guiden igen</button>
+                </div>
               </form>
             </div>
+          </div>
+        </div>
 
-            <!-- Unlocked Admin Panel with 4 Clean Tabs -->
-            <div id="adminContentBox" class="hidden">
-              <div class="arcade-subtabs-bar" style="margin-bottom: 22px; flex-wrap: wrap;">
-                <button type="button" class="arcade-subtab-btn active" id="adminTabRegistrationsBtn">✅ Oprettelser & Smid Af</button>
-                <button type="button" class="arcade-subtab-btn" id="adminTabCalendarBtn">📅 Julekalender-Redaktør</button>
-                <button type="button" class="arcade-subtab-btn" id="adminTabRevealBtn">🎉 Afslørings-Show</button>
-                <button type="button" class="arcade-subtab-btn" id="adminTabSheetsBtn">📋 Google Sheets</button>
-              </div>
+        <!-- TAB 4: 📝 MINE GEMTE NOTER & GÆT -->
+        <div id="profilePanelNotes" class="profile-tab-panel hidden">
+          <div id="myNotesSummarySection" class="frosted-panel" style="max-width: 780px; margin: 0 auto;">
+            <span class="kicker-label">📝 Din Detektiv-Bog</span>
+            <h2 style="font-size: 1.45rem; margin-bottom: 12px;">Dine Gemte Spor & Gæt</h2>
+            <div id="mySavedNotesList"></div>
+          </div>
+        </div>
+      </section>
 
-              <!-- Admin Panel 1: Oprettelser & Kick/Reset Test Users -->
-              <div id="adminRegistrationsPanel">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-                  <div>
-                    <h3 class="serif-title" style="font-size: 1.3rem;">Oprettelses-Status & Smid Folk Af</h3>
-                    <p style="font-size: 0.84rem; color: var(--text-muted);">
-                      Se hvem der har oprettet sig og hvornår. Brug <strong>"🔄 Smid af / Nulstil"</strong> hvis du har testet på en elevs konto!
-                    </p>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span id="adminRegCountBadge" style="font-size: 0.82rem; font-weight: 800; color: var(--emerald-light);">0 / 0 oprettet</span>
-                    <button id="refreshRegistrationsBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
-                    <button id="resetAllTestUsersBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.5); color: #fda4af;">
-                      🧹 Nulstil ALLE oprettelser
-                    </button>
-                  </div>
-                </div>
-                <div id="adminRegistrationsContainer"></div>
-              </div>
+      <!-- ====================================================================
+           DEDIKERET NISSECHEF KONTROLCENTER (Log ind direkte med admin-kode!)
+           ==================================================================== -->
+      <section id="pageAdminCenter" class="app-page hidden">
+        <div class="admin-top-banner">
+          <div>
+            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">🔐 Nissechefens Eget Kontrolcenter</span>
+            <h1 class="page-h1 gradient-hero-text" style="font-size: clamp(1.7rem, 3.2vw, 2.35rem);">Nissechef Kontrolcenter</h1>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;">
+              Fuldt overblik over klassens elever, oprettelser, Julekalender, Afslørings-Show, Google Sheets & Minigames.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="adminRefreshAllBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér Alt</button>
+            <button id="adminExitCenterBtn" type="button" class="btn btn-gold btn-sm">🚪 Log ud af Kontrolcenter</button>
+          </div>
+        </div>
 
-              <!-- Admin Panel 2: 📅 Julekalender-Redaktør (Upload dagens tekst!) -->
-              <div id="adminCalendarPanel" class="hidden">
-                <h3 class="serif-title" style="font-size: 1.3rem; margin-bottom: 6px;">📅 Udgiv Dagens Julekalender-Tekst</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
-                  Vælg hvilken låge (1.–24. december) du vil redigere, skriv overskrift og dagens kapitel, og tryk Gem. Du kan også vælge at åbne lågen med det samme for at teste den!
-                </p>
+        <!-- Lock Screen (only shown if opened manually without 3520 login) -->
+        <div id="adminLockBox" class="frosted-panel" style="max-width: 460px; margin: 24px auto; text-align: center;">
+          <div style="font-size: 2.6rem; margin-bottom: 8px;">🔐</div>
+          <h2 style="font-size: 1.35rem; margin-bottom: 6px;">Lås Nissechef Kontrolcenter op</h2>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 16px;">Indtast din 4-cifrede admin-kode:</p>
+          <div id="adminAuthAlert" class="alert alert-error hidden"></div>
+          <form id="adminAuthForm" style="display: flex; gap: 10px;">
+            <input id="adminCodeInput" type="password" inputmode="numeric" maxlength="12" class="text-input" placeholder="Admin-kode" required />
+            <button type="submit" class="btn btn-gold" style="white-space: nowrap;">🔓 Lås op</button>
+          </form>
+        </div>
 
-                <div id="adminCalendarAlert" class="alert alert-success hidden"></div>
-
-                <form id="adminCalendarForm" style="max-width: 660px;">
-                  <div class="name-split-row" style="margin-bottom: 14px;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                      <label class="form-label" for="adminCalDaySelect">Vælg Låge (1.–24. dec)</label>
-                      <select id="adminCalDaySelect" class="select-input"></select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                      <label class="form-label" for="adminCalTitleInput">Kapitel-overskrift</label>
-                      <input id="adminCalTitleInput" type="text" maxlength="80" class="text-input" placeholder="F.eks. Afsnit 1: Nisserne ankommer til skolen!" required />
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label class="form-label" for="adminCalBodyInput">Dagens Julekalender-tekst</label>
-                    <textarea id="adminCalBodyInput" class="textarea-input" rows="7" placeholder="Skriv dagens julekalender-historie, hemmelige udfordring eller hilsen til klassen her..." required></textarea>
-                  </div>
-
-                  <label style="display: flex; align-items: center; gap: 10px; font-size: 0.88rem; margin-bottom: 16px; cursor: pointer; color: var(--gold-light); font-weight: 700;">
-                    <input id="adminCalForceOpenCheckbox" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold);" />
-                    🔓 Åbn denne låge med det samme (uanset hvilken dato det er i dag!)
-                  </label>
-
-                  <button type="submit" class="btn btn-gold">💾 Gem & Udgiv Julekalender-Låge</button>
-                </form>
-
-                <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline);">
-                  <div style="font-size: 0.8rem; font-weight: 800; color: var(--gold); text-transform: uppercase; margin-bottom: 8px;">Udgivne låger lige nu:</div>
-                  <div id="adminCalendarPublishedList"></div>
-                </div>
-              </div>
-
-              <!-- Admin Panel 3: Reveal Show -->
-              <div id="adminRevealPanel" class="hidden">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-                  <div>
-                    <h3 class="serif-title" style="font-size: 1.3rem;">🎉 Klassens Gemte Gæt & Detektiv-Noter</h3>
-                    <p style="font-size: 0.84rem; color: var(--text-muted);">Klar til klassens store nisse-afsløring!</p>
-                  </div>
-                  <button id="refreshRevealNotesBtn" type="button" class="btn btn-gold btn-sm">🔄 Hent nyeste</button>
-                </div>
-                <div id="adminRevealNotesContainer"></div>
-              </div>
-
-              <!-- Admin Panel 4: Google Sheets Import -->
-              <div id="adminSheetsPanel" class="hidden">
-                <h3 class="serif-title" style="font-size: 1.3rem; margin-bottom: 6px;">📋 Google Sheets Import & PIN-koder</h3>
-                <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
-                  Indsæt direkte fra Google Sheets (<code>Navn | Nisse for</code> eller <code>Navn | PIN | Nisse for</code>).
-                </p>
-                <div class="form-group">
-                  <textarea id="sheetPasteInput" class="textarea-input" rows="6" placeholder="Anders	Freja"></textarea>
-                </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
-                  <button id="generatePinsBtn" type="button" class="btn btn-gold btn-sm">🎲 Generér 4-cifrede PIN-koder</button>
-                  <button id="copyTsvBackBtn" type="button" class="btn btn-outline btn-sm">📋 Kopiér tabel til Google Sheets</button>
-                  <button id="loadDemoSheetBtn" type="button" class="btn btn-outline btn-sm">✨ Eksempel-klasse</button>
-                </div>
-                <div id="adminValidationAlert" class="alert hidden"></div>
-                <div id="previewContainer" class="hidden">
-                  <strong style="font-size: 0.88rem;">Forhåndsvisning (<span id="previewCount">0</span> elever):</strong>
-                  <div class="table-preview-wrapper">
-                    <table class="preview-table">
-                      <thead><tr><th>Elev</th><th>PIN</th><th>Nisseven for</th><th>Status</th></tr></thead>
-                      <tbody id="previewTableBody"></tbody>
-                    </table>
-                  </div>
-                  <button id="publishRosterBtn" type="button" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
-                    🚀 Gem & Upload nissefordelingen til Firebase
-                  </button>
-                </div>
-              </div>
+        <!-- Unlocked Full Control Center -->
+        <div id="adminContentBox" class="hidden">
+          <!-- 4 Live Overview KPI Bento Metrics -->
+          <div class="admin-kpi-grid">
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-label">👥 Elever på Listen</div>
+              <div id="adminKpiRoster" class="admin-kpi-val">0</div>
+            </div>
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-label">✅ Oprettede Profiler</div>
+              <div id="adminKpiRegistered" class="admin-kpi-val" style="color: var(--emerald-light);">0 / 0</div>
+            </div>
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-label">📝 Gemte Gæt & Noter</div>
+              <div id="adminKpiNotes" class="admin-kpi-val" style="color: var(--ice-light);">0</div>
+            </div>
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-label">📅 Udgivne Låger</div>
+              <div id="adminKpiCalendar" class="admin-kpi-val" style="color: var(--gold-light);">0 / 24</div>
             </div>
           </div>
-        </details>
+
+          <!-- 5 Clean Control Center Navigation Tabs -->
+          <div class="profile-subtabs-bar" style="margin-bottom: 20px;">
+            <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">👥 Elever & Kontrol</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">📅 Julekalender</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">🎉 Afslørings-Show</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabSheetsBtn">📋 Google Sheets</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabGamesBtn">🎮 Spil & Rekorder</button>
+          </div>
+
+          <!-- Admin Panel 1: Elever, Live Figurer, Giv Point & Smid Af -->
+          <div id="adminRegistrationsPanel" class="frosted-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+              <div>
+                <h2 style="font-size: 1.3rem;">👥 Klassens Elever, Figurer & Sessions-Kontrol</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">
+                  Se alles figur, oprettelses-tidspunkt og Sne-Point. Giv bonus-point eller brug <strong>🔄 Smid af</strong> hvis du har testet en elevs konto!
+                </p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span id="adminRegCountBadge" class="points-pill-badge">0 / 0 oprettet</span>
+                <button id="refreshRegistrationsBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+                <button id="resetAllTestUsersBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.5); color: #fda4af;">
+                  🧹 Nulstil ALLE oprettelser
+                </button>
+              </div>
+            </div>
+            <div id="adminRegistrationsContainer"></div>
+          </div>
+
+          <!-- Admin Panel 2: 📅 Julekalender-Redaktør -->
+          <div id="adminCalendarPanel" class="frosted-panel hidden">
+            <h2 style="font-size: 1.35rem; margin-bottom: 6px;">📅 Udgiv Dagens Julekalender-Tekst</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+              Vælg en låge (1.–24. december), skriv overskrift og dagens historie, og gem. Sæt flueben i "Åbn med det samme" hvis klassen skal kunne læse den nu!
+            </p>
+
+            <div id="adminCalendarAlert" class="alert alert-success hidden"></div>
+
+            <form id="adminCalendarForm" style="max-width: 700px;">
+              <div class="name-split-row" style="margin-bottom: 14px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="adminCalDaySelect">Vælg Låge (1.–24. dec)</label>
+                  <select id="adminCalDaySelect" class="select-input"></select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="adminCalTitleInput">Kapitel-overskrift</label>
+                  <input id="adminCalTitleInput" type="text" maxlength="80" class="text-input" placeholder="F.eks. Afsnit 1: Nisserne ankommer til skolen!" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="adminCalBodyInput">Dagens Julekalender-tekst</label>
+                <textarea id="adminCalBodyInput" class="textarea-input" rows="7" placeholder="Skriv dagens julekalender-historie, hemmelige udfordring eller hilsen til klassen her..." required></textarea>
+              </div>
+
+              <label style="display: flex; align-items: center; gap: 10px; font-size: 0.88rem; margin-bottom: 16px; cursor: pointer; color: var(--gold-light); font-weight: 700;">
+                <input id="adminCalForceOpenCheckbox" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold);" />
+                🔓 Åbn denne låge med det samme (uanset dagens dato)
+              </label>
+
+              <button type="submit" class="btn btn-gold">💾 Gem & Udgiv Julekalender-Låge</button>
+            </form>
+
+            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline);">
+              <div style="font-size: 0.8rem; font-weight: 800; color: var(--gold); text-transform: uppercase; margin-bottom: 8px;">Udgivne låger lige nu:</div>
+              <div id="adminCalendarPublishedList"></div>
+            </div>
+          </div>
+
+          <!-- Admin Panel 3: 🎉 Afslørings-Show -->
+          <div id="adminRevealPanel" class="frosted-panel hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <h2 style="font-size: 1.35rem;">🎉 Klassens Gemte Gæt & Detektiv-Noter</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">Perfekt til storskærm ved klassens store nisse-afsløring!</p>
+              </div>
+              <button id="refreshRevealNotesBtn" type="button" class="btn btn-gold btn-sm">🔄 Hent nyeste</button>
+            </div>
+            <div id="adminRevealNotesContainer"></div>
+          </div>
+
+          <!-- Admin Panel 4: 📋 Google Sheets Import -->
+          <div id="adminSheetsPanel" class="frosted-panel hidden">
+            <h2 style="font-size: 1.35rem; margin-bottom: 6px;">📋 Google Sheets Import & PIN-koder</h2>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
+              Indsæt direkte fra Google Sheets (<code>Navn | Nisse for</code> eller <code>Navn | PIN | Nisse for</code>).
+            </p>
+            <div class="form-group">
+              <textarea id="sheetPasteInput" class="textarea-input" rows="6" placeholder="Anders	Freja"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+              <button id="generatePinsBtn" type="button" class="btn btn-gold btn-sm">🎲 Generér 4-cifrede PIN-koder</button>
+              <button id="copyTsvBackBtn" type="button" class="btn btn-outline btn-sm">📋 Kopiér tabel til Google Sheets</button>
+              <button id="loadDemoSheetBtn" type="button" class="btn btn-outline btn-sm">✨ Eksempel-klasse</button>
+            </div>
+            <div id="adminValidationAlert" class="alert hidden"></div>
+            <div id="previewContainer" class="hidden">
+              <strong style="font-size: 0.88rem;">Forhåndsvisning (<span id="previewCount">0</span> elever):</strong>
+              <div class="table-preview-wrapper">
+                <table class="preview-table">
+                  <thead><tr><th>Elev</th><th>PIN</th><th>Nisseven for</th><th>Status</th></tr></thead>
+                  <tbody id="previewTableBody"></tbody>
+                </table>
+              </div>
+              <button id="publishRosterBtn" type="button" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                🚀 Gem & Upload nissefordelingen til Firebase
+              </button>
+            </div>
+          </div>
+
+          <!-- Admin Panel 5: 🎮 Minigames & Sne-Point Overblik -->
+          <div id="adminGamesPanel" class="frosted-panel hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h2 style="font-size: 1.35rem;">🎮 Klassens Sne-Point & Snemands-Top</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">Se hvem i klassen der har flest Sne-Point, flest kugler og hvilken figur de bruger!</p>
+              </div>
+              <button id="refreshAdminGamesBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+            </div>
+            <div id="adminGamesOverviewContainer"></div>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -1231,6 +1318,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=13"></script>
 </body>
 </html>

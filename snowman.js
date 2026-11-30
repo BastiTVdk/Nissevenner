@@ -63,8 +63,31 @@ export const SNOWMAN_CATALOG = {
   ]
 };
 
+export const AVATAR_TYPES = [
+  { id: "snowman", name: "Snemand", emoji: "⛄", desc: "2–5 kugler & fuldt tøjskab" },
+  { id: "bauble", name: "Julekugle", emoji: "🎄", desc: "Blank 3D-glaskugle med hue" },
+  { id: "angel", name: "Jule-Engel", emoji: "👼", desc: "Lysende vinger & glorie" },
+  { id: "god", name: "GUD", emoji: "⚡👑", desc: "Eksklusivt for William!", onlyForWilliam: true }
+];
+
+export const AVATAR_COLORS = [
+  { id: 0, name: "Klassisk Sne / Rød", swatch: "radial-gradient(circle at 30% 30%, #ffffff, #f43f5e)", snowTop: "#ffffff", snowMid: "#f1f5f9", snowEdge: "#cbd5e1", accent1: "#fb7185", accent2: "#9f1239", glow: "rgba(251, 113, 133, 0.34)" },
+  { id: 1, name: "Frost-Blå", swatch: "radial-gradient(circle at 30% 30%, #e0f2fe, #0284c7)", snowTop: "#f0f9ff", snowMid: "#bae6fd", snowEdge: "#7dd3fc", accent1: "#38bdf8", accent2: "#0369a1", glow: "rgba(56, 189, 248, 0.38)" },
+  { id: 2, name: "Nordlys-Grøn", swatch: "radial-gradient(circle at 30% 30%, #d1fae5, #059669)", snowTop: "#ecfdf5", snowMid: "#a7f3d0", snowEdge: "#6ee7b7", accent1: "#34d399", accent2: "#047857", glow: "rgba(52, 211, 153, 0.36)" },
+  { id: 3, name: "Stjerne-Lilla", swatch: "radial-gradient(circle at 30% 30%, #f3e8ff, #7e22ce)", snowTop: "#faf5ff", snowMid: "#e9d5ff", snowEdge: "#c084fc", accent1: "#c084fc", accent2: "#6b21a8", glow: "rgba(192, 132, 252, 0.38)" },
+  { id: 4, name: "Champagne-Guld", swatch: "radial-gradient(circle at 30% 30%, #fef9c3, #b45309)", snowTop: "#fffbeb", snowMid: "#fef3c7", snowEdge: "#fcd34d", accent1: "#fde047", accent2: "#b45309", glow: "rgba(251, 191, 36, 0.42)" },
+  { id: 5, name: "Rosaguld", swatch: "radial-gradient(circle at 30% 30%, #fce7f3, #be185d)", snowTop: "#fdf2f8", snowMid: "#fbcfe8", snowEdge: "#f472b6", accent1: "#f472b6", accent2: "#9d174d", glow: "rgba(244, 114, 182, 0.38)" }
+];
+
+export function isWilliamPerson(originalName) {
+  const first = String(originalName || "").trim().split(/\s+/)[0] || "";
+  return first.toLowerCase() === "william";
+}
+
 export function getDefaultSnowmanProfile() {
   return {
+    avatarType: "snowman",
+    colorIdx: 0,
     points: 0,
     hat: "nissehue_red",
     scarf: "none",
@@ -84,6 +107,8 @@ export function normalizeSnowmanProfile(raw) {
   const merged = {
     ...base,
     ...raw,
+    avatarType: ["snowman", "bauble", "angel", "god"].includes(raw.avatarType) ? raw.avatarType : "snowman",
+    colorIdx: Number.isFinite(Number(raw.colorIdx)) ? Math.max(0, Math.min(AVATAR_COLORS.length - 1, Number(raw.colorIdx))) : 0,
     points: Math.max(0, Number(raw.points) || 0),
     quizStreak: Math.max(0, Number(raw.quizStreak) || 0)
   };
@@ -153,14 +178,165 @@ export function getTodayDateKey() {
 }
 
 // ============================================================================
-// 🎨 HIGH-CRAFT VECTOR SVG SNOWMAN RENDERER (2, 3, 4 eller 5 Kugler!)
+// 🎨 HIGH-CRAFT VECTOR SVG AVATAR RENDERER (Snemand / Julekugle / Engel / ⚡ GUD!)
 // ============================================================================
 let svgInstanceCounter = 0;
 
-export function renderSnowmanSvg(rawSnowman, sizePx = 180) {
+function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
+  const hatFill =
+    sm.hat === "nissehue_ice" ? "#38bdf8" : sm.hat === "nissehue_gold" ? "#f59e0b" : "#e11d48";
+  const topHatSvg =
+    sm.hat === "crown"
+      ? `<polygon points="78,72 74,46 90,59 100,40 110,59 126,46 122,72" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`
+      : sm.hat === "tophat"
+      ? `<g><rect x="70" y="64" width="60" height="8" rx="4" fill="#0f172a"/><rect x="81" y="34" width="38" height="32" rx="4" fill="#1e293b"/><rect x="81" y="54" width="38" height="7" fill="#dc2626"/></g>`
+      : sm.hat === "halo"
+      ? `<ellipse cx="100" cy="48" rx="28" ry="8" fill="none" stroke="#fde047" stroke-width="5"/>`
+      : `<g transform="translate(100, 74)">
+          <path d="M -30 2 C -26 -34, 14 -46, 44 -16 C 28 -18, 16 -8, 16 2 Z" fill="${hatFill}"/>
+          <rect x="-34" y="-4" width="54" height="12" rx="6" fill="#ffffff"/>
+          <circle cx="46" cy="-14" r="9" fill="#ffffff"/>
+        </g>`;
+
+  const faceExtras =
+    sm.face === "shades"
+      ? `<g><rect x="68" y="132" width="26" height="15" rx="5" fill="#090d16" stroke="#38bdf8" stroke-width="2"/><rect x="106" y="132" width="26" height="15" rx="5" fill="#090d16" stroke="#38bdf8" stroke-width="2"/><line x1="94" y1="138" x2="106" y2="138" stroke="#38bdf8" stroke-width="2.5"/></g>`
+      : sm.face === "gold_glasses"
+      ? `<g fill="rgba(254,240,138,0.16)" stroke="#fbbf24" stroke-width="2.4"><circle cx="82" cy="140" r="11"/><circle cx="118" cy="140" r="11"/><line x1="93" y1="140" x2="107" y2="140"/></g>`
+      : "";
+
+  return `
+    <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
+      <defs>
+        <radialGradient id="${uid}_bGlass" cx="34%" cy="28%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+          <stop offset="22%" stop-color="${col.accent1}"/>
+          <stop offset="88%" stop-color="${col.accent2}"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </radialGradient>
+        <radialGradient id="${uid}_bAura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${col.glow}"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="100" cy="222" rx="48" ry="8" fill="rgba(0,0,0,0.35)"/>
+      <circle cx="100" cy="142" r="82" fill="url(#${uid}_bAura)"/>
+      <!-- Golden Cap & Ring -->
+      <circle cx="100" cy="60" r="8" stroke="#fde68a" stroke-width="3" fill="none"/>
+      <rect x="84" y="68" width="32" height="16" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5"/>
+      <!-- Glossy 3D Christmas Bauble Sphere -->
+      <circle cx="100" cy="146" r="64" fill="url(#${uid}_bGlass)" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+      <!-- Decorative Gold Zigzag Band -->
+      <path d="M 40 162 L 60 150 L 80 164 L 100 150 L 120 164 L 140 150 L 160 162" stroke="rgba(254,240,199,0.55)" stroke-width="2.5" fill="none"/>
+      <!-- Specular Highlight -->
+      <ellipse cx="74" cy="116" rx="18" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-32 74 116)"/>
+      ${faceExtras || `<text x="100" y="148" text-anchor="middle" font-size="30" font-weight="800" fill="#ffffff" style="font-family: Plus Jakarta Sans, sans-serif;">${initials}</text>`}
+      ${topHatSvg}
+    </svg>
+  `;
+}
+
+function renderAngelAvatarSvg(sm, col, uid, sizePx) {
+  return `
+    <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
+      <defs>
+        <radialGradient id="${uid}_angAura" cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stop-color="${col.glow}"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+        <linearGradient id="${uid}_angRobe" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="${col.snowMid}"/>
+          <stop offset="100%" stop-color="${col.accent1}"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="100" cy="224" rx="46" ry="7" fill="rgba(0,0,0,0.32)"/>
+      <circle cx="100" cy="128" r="88" fill="url(#${uid}_angAura)"/>
+      <!-- Glowing Angel Wings -->
+      <path d="M 88 122 C 42 84, 16 108, 28 148 C 36 168, 66 164, 88 148 Z" fill="rgba(255,255,255,0.92)" stroke="#e0f2fe" stroke-width="2"/>
+      <path d="M 112 122 C 158 84, 184 108, 172 148 C 164 168, 134 164, 112 148 Z" fill="rgba(255,255,255,0.92)" stroke="#e0f2fe" stroke-width="2"/>
+      <!-- Angel Robe -->
+      <path d="M 78 118 Q 100 110 122 118 L 144 210 Q 100 222 56 210 Z" fill="url(#${uid}_angRobe)" stroke="rgba(254,240,199,0.75)" stroke-width="2"/>
+      <!-- Golden Sash -->
+      <path d="M 76 138 Q 100 148 124 138" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+      <!-- Head -->
+      <circle cx="100" cy="86" r="27" fill="#fde6d2" stroke="#fcd5b5" stroke-width="1.5"/>
+      <!-- Golden Hair Halo Framing -->
+      <path d="M 73 84 C 73 56, 127 56, 127 84 C 118 68, 82 68, 73 84 Z" fill="#f59e0b"/>
+      <!-- Sweet Eyes & Blush -->
+      <circle cx="91" cy="86" r="2.8" fill="#1e293b"/>
+      <circle cx="109" cy="86" r="2.8" fill="#1e293b"/>
+      <circle cx="83" cy="92" r="4" fill="#fda4af" opacity="0.5"/>
+      <circle cx="117" cy="92" r="4" fill="#fda4af" opacity="0.5"/>
+      <path d="M 93 96 Q 100 102 107 96" stroke="#9f1239" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- Floating Golden Halo -->
+      <ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.8"/>
+      <ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+      <!-- Star Held in Hands -->
+      <text x="100" y="176" text-anchor="middle" font-size="28">🌟</text>
+    </svg>
+  `;
+}
+
+function renderGodAvatarSvg(sm, col, uid, sizePx) {
+  return `
+    <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
+      <defs>
+        <radialGradient id="${uid}_godSun" cx="50%" cy="42%" r="54%">
+          <stop offset="0%" stop-color="rgba(254, 240, 138, 0.78)"/>
+          <stop offset="52%" stop-color="rgba(245, 158, 11, 0.32)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+        <linearGradient id="${uid}_godGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+      <!-- Radiant Celestial Sunburst -->
+      <circle cx="100" cy="112" r="95" fill="url(#${uid}_godSun)"/>
+      <g stroke="rgba(254,240,138,0.55)" stroke-width="2.4" stroke-linecap="round">
+        <line x1="100" y1="8" x2="100" y2="26"/><line x1="30" y1="38" x2="46" y2="52"/>
+        <line x1="170" y1="38" x2="154" y2="52"/><line x1="12" y1="106" x2="32" y2="106"/>
+        <line x1="188" y1="106" x2="168" y2="106"/>
+      </g>
+      <!-- Giant Majestic Wings -->
+      <path d="M 84 114 C 24 62, 6 98, 22 146 C 34 176, 68 168, 88 148 Z" fill="rgba(255,251,235,0.95)" stroke="#fde047" stroke-width="2.2"/>
+      <path d="M 116 114 C 176 62, 194 98, 178 146 C 166 176, 132 168, 112 148 Z" fill="rgba(255,251,235,0.95)" stroke="#fde047" stroke-width="2.2"/>
+      <!-- Divine White & Gold Robe -->
+      <path d="M 74 114 Q 100 104 126 114 L 146 196 Q 100 208 54 196 Z" fill="#ffffff" stroke="#fbbf24" stroke-width="2.4"/>
+      <path d="M 78 114 L 128 194" stroke="url(#${uid}_godGold)" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+      <!-- Fluffy Cloud Throne -->
+      <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2">
+        <circle cx="56" cy="204" r="18"/><circle cx="80" cy="208" r="21"/><circle cx="106" cy="208" r="22"/>
+        <circle cx="132" cy="206" r="19"/><circle cx="150" cy="202" r="15"/>
+      </g>
+      <!-- Head & Flowing Divine White Beard -->
+      <circle cx="100" cy="82" r="25" fill="#fde6d2"/>
+      <path d="M 76 88 Q 76 122 100 130 Q 124 122 124 88 Q 100 98 76 88 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+      <!-- Glowing Celestial Eyes -->
+      <circle cx="91" cy="80" r="3" fill="#0284c7"/><circle cx="91" cy="80" r="1.4" fill="#ffffff"/>
+      <circle cx="109" cy="80" r="3" fill="#0284c7"/><circle cx="109" cy="80" r="1.4" fill="#ffffff"/>
+      <!-- Supreme Golden Crown + Halo -->
+      <ellipse cx="100" cy="34" rx="28" ry="7" fill="none" stroke="#fde047" stroke-width="4.2"/>
+      <polygon points="78,60 76,38 90,50 100,32 110,50 124,38 122,60" fill="url(#${uid}_godGold)" stroke="#fef9c3" stroke-width="1.6"/>
+      <!-- Lightning Bolt Scepter in Hand -->
+      <text x="158" y="138" text-anchor="middle" font-size="30">⚡</text>
+      <text x="42" y="138" text-anchor="middle" font-size="22">✨</text>
+    </svg>
+  `;
+}
+
+export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
   const sm = normalizeSnowmanProfile(rawSnowman);
-  const balls = getActiveSnowballsCount(sm);
+  const col = AVATAR_COLORS[sm.colorIdx] || AVATAR_COLORS[0];
   const uid = `sm${++svgInstanceCounter}`;
+
+  if (sm.avatarType === "god") return renderGodAvatarSvg(sm, col, uid, sizePx);
+  if (sm.avatarType === "angel") return renderAngelAvatarSvg(sm, col, uid, sizePx);
+  if (sm.avatarType === "bauble") return renderBaubleAvatarSvg(sm, col, uid, sizePx, options.initials || "🎄");
+
+  const balls = getActiveSnowballsCount(sm);
 
   // Layout coordinates inside 200x240 viewBox depending on ball count (2..5)
   const layouts = {
@@ -463,12 +639,12 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180) {
     <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
       <defs>
         <radialGradient id="${uid}_snowGrad" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="68%" stop-color="#f1f5f9"/>
-          <stop offset="100%" stop-color="#cbd5e1"/>
+          <stop offset="0%" stop-color="${col.snowTop}"/>
+          <stop offset="68%" stop-color="${col.snowMid}"/>
+          <stop offset="100%" stop-color="${col.snowEdge}"/>
         </radialGradient>
         <radialGradient id="${uid}_aura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${balls === 5 ? "rgba(251,191,36,0.34)" : "rgba(56,189,248,0.28)"}"/>
+          <stop offset="0%" stop-color="${balls === 5 ? "rgba(251,191,36,0.38)" : col.glow}"/>
           <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
         </radialGradient>
         <linearGradient id="${uid}_redGrad" x1="0%" y1="0%" x2="100%" y2="100%">

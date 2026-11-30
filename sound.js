@@ -84,51 +84,68 @@ if (typeof window !== "undefined") {
 }
 
 // ============================================================================
-// 2. LIVE CHRISTMAS MUSIC PLAYER (Reklamefri Juleradio + Orkester-Loops)
+// 2. FESTLIG JULEMUSIK-PLAYLISTE (Ægte Glade Julehits + Live Radio!)
 // ============================================================================
 export const MUSIC_STATIONS = [
   {
-    id: "somafm_lounge",
-    name: "🎄 Christmas Lounge (Live Radio)",
-    subtitle: "Moderne hyggelig jule-lounge • Reklamefri",
-    type: "stream",
-    url: "https://ice1.somafm.com/christmas-128-mp3"
+    id: "mixkit_dance_xmas",
+    name: "🎄 Let's All Dance This Christmas",
+    subtitle: "Glad & festlig jule-pop • Spiller videre automatisk",
+    type: "playlist",
+    url: "https://assets.mixkit.co/music/911/911.mp3"
+  },
+  {
+    id: "mixkit_gifts",
+    name: "🎁 Christmas Gifts (Glad Jul)",
+    subtitle: "Klassisk munter julestemning med bjælder",
+    type: "playlist",
+    url: "https://assets.mixkit.co/music/862/862.mp3"
+  },
+  {
+    id: "mixkit_tinsel",
+    name: "✨ Tinsel & Mistletoe",
+    subtitle: "Hygge-julemusik med klaver & klokkespil",
+    type: "playlist",
+    url: "https://assets.mixkit.co/music/93/93.mp3"
+  },
+  {
+    id: "mixkit_stars",
+    name: "⭐ Christmas Stars",
+    subtitle: "Varm og magisk julemelodi",
+    type: "playlist",
+    url: "https://assets.mixkit.co/music/866/866.mp3"
+  },
+  {
+    id: "mixkit_see_you",
+    name: "🎅 See You Next Christmas",
+    subtitle: "Akustisk & opløftende julehit",
+    type: "playlist",
+    url: "https://assets.mixkit.co/music/916/916.mp3"
   },
   {
     id: "somafm_soul",
     name: "🎷 Jolly Ol' Soul (Live Jule-Soul)",
-    subtitle: "Klassisk varm jule-soul & Motown • Reklamefri",
+    subtitle: "Klassisk varm Motown & Jule-Soul • 24/7 Live",
     type: "stream",
     url: "https://ice1.somafm.com/jollysoul-128-mp3"
   },
   {
     id: "somafm_rocks",
-    name: "🎸 Christmas Rocks (Jule-Pop & Indie)",
-    subtitle: "Friske & festlige julehits • Reklamefri",
+    name: "🎸 Christmas Rocks (Live Jule-Rock/Pop)",
+    subtitle: "Festlige julehits • 24/7 Live",
     type: "stream",
     url: "https://ice1.somafm.com/xmasrocks-128-mp3"
-  },
-  {
-    id: "mixkit_orchestra",
-    name: "🎻 Festligt Jule-Orkester (Studie-Loop)",
-    subtitle: "Ægte orkester-julemusik i høj kvalitet",
-    type: "loop",
-    url: "https://assets.mixkit.co/active_storage/sfx/2987/2987-preview.mp3"
-  },
-  {
-    id: "orchestra_loop",
-    name: "✨ Magisk Vinter-Stemning (Studie-Loop)",
-    subtitle: "Rolig filmisk baggrundsmusik",
-    type: "loop",
-    url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Wish%20Background.mp3"
   }
 ];
 
 let musicAudioEl = null;
 let isMusicPlaying = false;
-let currentStationId = localStorage.getItem(MUSIC_STATION_KEY) || "somafm_lounge";
-let musicVolume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) ?? "0.36");
-if (Number.isNaN(musicVolume) || musicVolume < 0 || musicVolume > 1) musicVolume = 0.36;
+let currentStationId = localStorage.getItem(MUSIC_STATION_KEY) || "mixkit_dance_xmas";
+if (!MUSIC_STATIONS.some((s) => s.id === currentStationId)) {
+  currentStationId = MUSIC_STATIONS[0].id;
+}
+let musicVolume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) ?? "0.42");
+if (Number.isNaN(musicVolume) || musicVolume < 0 || musicVolume > 1) musicVolume = 0.42;
 
 let musicStateListeners = [];
 
@@ -199,41 +216,63 @@ export function setChristmasMusicStation(stationId) {
   }
 }
 
+export function nextChristmasTrack() {
+  const idx = MUSIC_STATIONS.findIndex((s) => s.id === currentStationId);
+  const next = MUSIC_STATIONS[(idx + 1) % MUSIC_STATIONS.length];
+  currentStationId = next.id;
+  localStorage.setItem(MUSIC_STATION_KEY, currentStationId);
+  startChristmasMusic();
+  return next;
+}
+
 export function startChristmasMusic() {
   const station = getCurrentMusicStation();
   isMusicPlaying = true;
 
   if (!musicAudioEl) {
     musicAudioEl = new Audio();
-    musicAudioEl.preload = "none";
+    musicAudioEl.preload = "auto";
   }
 
-  musicAudioEl.loop = station.type === "loop";
+  musicAudioEl.loop = false;
   musicAudioEl.volume = musicVolume;
   musicAudioEl.src = station.url;
 
-  notifyMusicListeners(`⏳ Forbinder til ${station.name}...`);
+  notifyMusicListeners(`⏳ Starter ${station.name}...`);
 
   musicAudioEl.onplaying = () => {
     if (isMusicPlaying) notifyMusicListeners(`🎶 Spiller: ${station.name}`);
   };
 
+  // Auto-advance seamlessly to the next Christmas song when a playlist track finishes!
+  musicAudioEl.onended = () => {
+    if (!isMusicPlaying) return;
+    const playlistTracks = MUSIC_STATIONS.filter((s) => s.type === "playlist");
+    const curIdx = playlistTracks.findIndex((s) => s.id === currentStationId);
+    const nextTrack = playlistTracks[(curIdx + 1) % playlistTracks.length];
+    currentStationId = nextTrack.id;
+    localStorage.setItem(MUSIC_STATION_KEY, currentStationId);
+    startChristmasMusic();
+  };
+
   musicAudioEl.onerror = () => {
     if (!isMusicPlaying) return;
-    const fallback = MUSIC_STATIONS.find((s) => s.id === "mixkit_orchestra");
+    const fallback = MUSIC_STATIONS[0];
     if (fallback && musicAudioEl.src !== fallback.url) {
-      musicAudioEl.loop = true;
+      currentStationId = fallback.id;
       musicAudioEl.src = fallback.url;
       musicAudioEl.play().catch(() => {});
-      notifyMusicListeners(`🎻 Skiftede til: ${fallback.name}`);
+      notifyMusicListeners(`🎄 Skiftede til: ${fallback.name}`);
     } else {
-      notifyMusicListeners("⚠️ Kunne ikke forbinde til musikstream lige nu");
+      notifyMusicListeners("⚠️ Kunne ikke indlæse musikken lige nu");
     }
   };
 
   const p = musicAudioEl.play();
   if (p && typeof p.catch === "function") {
-    p.catch(() => {});
+    p.catch(() => {
+      notifyMusicListeners("▶ Klik igen på Julemusik for at starte lyden");
+    });
   }
 }
 

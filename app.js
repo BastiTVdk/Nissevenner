@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=12";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=13";
 import {
   playSound,
   isSoundMuted,
@@ -10,9 +10,13 @@ import {
   setChristmasMusicVolume,
   setChristmasMusicStation,
   toggleChristmasMusic,
+  nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=12";
+} from "./sound.js?v=13";
 import {
+  AVATAR_TYPES,
+  AVATAR_COLORS,
+  isWilliamPerson,
   SNOWBALL_TIERS,
   SNOWMAN_CATEGORIES,
   SNOWMAN_CATALOG,
@@ -25,12 +29,16 @@ import {
   getTodayDateKey,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=12";
+} from "./snowman.js?v=13";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
   fbConfigModule.ADMIN_CODE_HASH ||
   "175f772b5346f52a6fa5f0f48aa5421c82f12e839cbfba6d5bed9a1b512e71a8";
+// Salted SHA-256 hash for dedicated 4-digit Admin Control Center login
+const ADMIN_PIN_HASH = "14a76a32964a6a8cad3bb93e66b1025b9b8ea1982e488f7559ded238600792aa";
+const SESSION_ADMIN_KEY = "nisse_admin_control_session_v1";
+let isAdminControlMode = false;
 
 // ============================================================================
 // STATE & STORAGE KEYS
@@ -785,6 +793,11 @@ function recordFailedLoginAttempt() {
   } catch (_) {}
 }
 
+async function isValidAdminCode(rawCode) {
+  const h = await computeAdminCodeHash(rawCode);
+  return h === ADMIN_PIN_HASH || h === ADMIN_CODE_HASH;
+}
+
 async function handleLogin(e) {
   e.preventDefault();
   const lock = checkLoginLockout();
@@ -800,8 +813,20 @@ async function handleLogin(e) {
   const submitBtn = document.getElementById("loginSubmitBtn");
   alertBox.classList.add("hidden");
 
-  if (!name) { showLoginError("Vælg venligst dit navn."); return; }
   if (!/^\d{4}$/.test(pin)) { showLoginError("Din PIN-kode skal være 4 cifre."); return; }
+
+  // Dedicated Nissechef Admin Login: Just type the 4-digit Admin Code without picking any student!
+  if (await isValidAdminCode(pin)) {
+    localStorage.removeItem(LOGIN_LOCKOUT_KEY);
+    document.getElementById("pinInput").value = "";
+    sessionStorage.setItem(SESSION_ADMIN_KEY, "true");
+    playSound("unlock");
+    triggerConfettiBurst();
+    await enterAdminControlCenter(true);
+    return;
+  }
+
+  if (!name) { showLoginError("Vælg venligst dit navn (eller indtast Nissechefens 4-cifrede admin-kode)."); return; }
 
   submitBtn.disabled = true;
   submitBtn.textContent = "🎄 Låser Nissehuset op...";
@@ -840,6 +865,11 @@ function showLoginError(msg) {
 }
 
 async function restoreSessionIfAvailable() {
+  if (sessionStorage.getItem(SESSION_ADMIN_KEY) === "true") {
+    await enterAdminControlCenter(true);
+    return;
+  }
+
   const raw = sessionStorage.getItem(SESSION_USER_KEY);
   if (!raw) return;
   try {
@@ -869,7 +899,9 @@ function handleLogout() {
   playSound("pop");
   closeBurgerDrawer();
   currentUser = null;
+  isAdminControlMode = false;
   sessionStorage.removeItem(SESSION_USER_KEY);
+  sessionStorage.removeItem(SESSION_ADMIN_KEY);
   hideTargetName();
   document.getElementById("appNavbar").classList.add("hidden");
   document.getElementById("mobileBottomNav")?.classList.add("hidden");
@@ -878,14 +910,56 @@ function handleLogout() {
   document.getElementById("loginView").classList.remove("hidden");
 }
 
+async function enterAdminControlCenter(unlocked = false) {
+  isAdminControlMode = true;
+  closeBurgerDrawer();
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appNavbar").classList.add("hidden");
+  document.getElementById("mobileBottomNav")?.classList.add("hidden");
+  document.getElementById("appShell").classList.remove("hidden");
+
+  ["pageHome", "pageCalendar", "pageDetective", "pageArcade", "pageProfile"].forEach((id) => {
+    document.getElementById(id)?.classList.add("hidden");
+  });
+  document.getElementById("pageAdminCenter")?.classList.remove("hidden");
+
+  const lockBox = document.getElementById("adminLockBox");
+  const contentBox = document.getElementById("adminContentBox");
+  if (unlocked) {
+    lockBox?.classList.add("hidden");
+    contentBox?.classList.remove("hidden");
+    await refreshFullAdminControlCenter();
+  } else {
+    lockBox?.classList.remove("hidden");
+    contentBox?.classList.add("hidden");
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function exitAdminControlCenter() {
+  playSound("pop");
+  isAdminControlMode = false;
+  sessionStorage.removeItem(SESSION_ADMIN_KEY);
+  document.getElementById("pageAdminCenter")?.classList.add("hidden");
+  if (currentUser) {
+    document.getElementById("appNavbar").classList.remove("hidden");
+    document.getElementById("mobileBottomNav")?.classList.remove("hidden");
+    navigateToPage("home");
+  } else {
+    handleLogout();
+  }
+}
+
 // ============================================================================
 // MAIN NAVIGATION & FIRST-TIME ONBOARDING CHECK
 // ============================================================================
 function enterAuthenticatedApp() {
+  isAdminControlMode = false;
   document.getElementById("loginView").classList.add("hidden");
   document.getElementById("appNavbar").classList.remove("hidden");
   document.getElementById("mobileBottomNav")?.classList.remove("hidden");
   document.getElementById("appShell").classList.remove("hidden");
+  document.getElementById("pageAdminCenter")?.classList.add("hidden");
 
   hideTargetName();
   renderHomeCalendarIntro();
@@ -904,6 +978,23 @@ function enterAuthenticatedApp() {
   }
 }
 
+export function switchProfileTab(tabId = "avatar") {
+  const map = {
+    avatar: { btn: "profileTabBtnAvatar", panel: "profilePanelAvatar" },
+    quiz: { btn: "profileTabBtnQuiz", panel: "profilePanelQuiz" },
+    info: { btn: "profileTabBtnInfo", panel: "profilePanelInfo" },
+    notes: { btn: "profileTabBtnNotes", panel: "profilePanelNotes" }
+  };
+  Object.entries(map).forEach(([key, cfg]) => {
+    document.getElementById(cfg.btn)?.classList.toggle("active", key === tabId);
+    document.getElementById(cfg.panel)?.classList.toggle("hidden", key !== tabId);
+  });
+  if (tabId === "avatar") renderSnowmanStudio();
+  if (tabId === "quiz") renderDailyQuiz();
+  if (tabId === "info") populateProfileForm();
+  if (tabId === "notes") renderMySavedNotesList();
+}
+
 export function navigateToPage(pageId) {
   const targetPage = pageId === "snowman" ? "profile" : pageId;
   currentMainPage = targetPage;
@@ -914,7 +1005,8 @@ export function navigateToPage(pageId) {
     calendar: document.getElementById("pageCalendar"),
     detective: document.getElementById("pageDetective"),
     arcade: document.getElementById("pageArcade"),
-    profile: document.getElementById("pageProfile")
+    profile: document.getElementById("pageProfile"),
+    admin: document.getElementById("pageAdminCenter")
   };
 
   Object.entries(pages).forEach(([key, el]) => {
@@ -1491,21 +1583,32 @@ function showStudioRewardBanner(message) {
 function renderHomeSnowmanWidget() {
   if (!currentUser) return;
   const sm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const myInitials = getBaubleInitials(prof.displayName);
   const tier = getSnowballTierInfo(sm.points);
   const activeBalls = getActiveSnowballsCount(sm);
   const quizDoneToday = sm.lastQuizDate === getTodayDateKey();
 
   const homePrev = document.getElementById("homeSnowmanPreview");
-  if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 122);
+  if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 86, { initials: myInitials });
 
   const yardPrev = document.getElementById("julehusYardSnowmanWrap");
-  if (yardPrev) yardPrev.innerHTML = renderSnowmanSvg(sm, 74);
+  if (yardPrev) yardPrev.innerHTML = renderSnowmanSvg(sm, 76, { initials: myInitials });
 
   const ptsPill = document.getElementById("homeSnowmanPointsPill");
   if (ptsPill) ptsPill.textContent = `❄️ ${sm.points} pt`;
 
   const tierLbl = document.getElementById("homeSnowmanTierLabel");
-  if (tierLbl) tierLbl.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
+  if (tierLbl) {
+    tierLbl.textContent =
+      sm.avatarType === "god"
+        ? "⚡👑 GUD"
+        : sm.avatarType === "angel"
+        ? "👼 Jule-Engel"
+        : sm.avatarType === "bauble"
+        ? "🎄 Julekugle"
+        : `${activeBalls} Kugler`;
+  }
 
   const bar = document.getElementById("homeSnowmanProgressBar");
   if (bar) bar.style.width = `${tier.progressPct}%`;
@@ -1528,9 +1631,11 @@ function renderSnowmanStudio() {
   const tier = getSnowballTierInfo(sm.points);
   const maxUnlocked = getMaxUnlockedSnowballs(sm.points);
   const activeBalls = getActiveSnowballsCount(sm);
+  const myInitials = getBaubleInitials(prof.displayName);
+  const avatarMeta = AVATAR_TYPES.find((a) => a.id === sm.avatarType) || AVATAR_TYPES[0];
 
   const stage = document.getElementById("studioSnowmanStage");
-  if (stage) stage.innerHTML = renderSnowmanSvg(sm, 215);
+  if (stage) stage.innerHTML = renderSnowmanSvg(sm, 205, { initials: myInitials });
 
   const ownerEl = document.getElementById("studioSnowmanOwnerName");
   if (ownerEl) ownerEl.textContent = prof.displayName;
@@ -1539,7 +1644,16 @@ function renderSnowmanStudio() {
   if (ptsBadge) ptsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
 
   const tierTitle = document.getElementById("studioTierTitle");
-  if (tierTitle) tierTitle.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
+  if (tierTitle) {
+    tierTitle.textContent =
+      sm.avatarType === "god"
+        ? "⚡👑 GUD • Eksklusiv Himmel-Status!"
+        : sm.avatarType === "angel"
+        ? `👼 Jule-Engel • ${sm.points} Sne-Point`
+        : sm.avatarType === "bauble"
+        ? `🎄 Julekugle • ${sm.points} Sne-Point`
+        : `${activeBalls} Kugler • ${tier.current.title}`;
+  }
 
   const tierBar = document.getElementById("studioTierBar");
   if (tierBar) tierBar.style.width = `${tier.progressPct}%`;
@@ -1547,8 +1661,50 @@ function renderSnowmanStudio() {
   const tierHint = document.getElementById("studioTierHint");
   if (tierHint) {
     tierHint.textContent = tier.next
-      ? `Mangler ${tier.next.minPoints - sm.points} Sne-Point for at vokse til ${tier.next.balls} snemandskugler!`
+      ? `Mangler ${tier.next.minPoints - sm.points} Sne-Point for at låse op for ${tier.next.balls} snemandskugler!`
       : "👑 Legendarisk! Du har låst op for alle 5 snemandskugler!";
+  }
+
+  // Show Snowball selector only when Snowman figure is active
+  const ballsWrap = document.getElementById("studioBallsSectionWrap");
+  if (ballsWrap) ballsWrap.classList.toggle("hidden", sm.avatarType !== "snowman");
+
+  // Avatar Type Selector (Snemand / Julekugle / Engel — og KUN William ser ⚡👑 GUD!)
+  const typeBar = document.getElementById("studioAvatarTypeBar");
+  if (typeBar) {
+    const canBeGod = isWilliamPerson(currentUser.name);
+    const allowedTypes = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
+    typeBar.innerHTML = allowedTypes
+      .map(
+        (t) => `
+          <button
+            type="button"
+            class="avatar-type-card ${sm.avatarType === t.id ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
+            data-select-avatar-type="${t.id}"
+          >
+            <span style="font-size: 1.6rem;">${t.emoji}</span>
+            <strong style="font-size: 0.84rem;">${escapeHtml(t.name)}</strong>
+            <span style="font-size: 0.68rem; color: var(--text-muted);">${escapeHtml(t.desc)}</span>
+          </button>
+        `
+      )
+      .join("");
+  }
+
+  // Avatar Color Swatches (6 colors for Snowman tint / Bauble glass / Angel robe!)
+  const colorBar = document.getElementById("studioAvatarColorBar");
+  if (colorBar) {
+    colorBar.innerHTML = AVATAR_COLORS.map(
+      (c) => `
+        <button
+          type="button"
+          class="color-swatch-btn ${sm.colorIdx === c.id ? "active" : ""}"
+          data-select-avatar-color="${c.id}"
+          style="background: ${c.swatch};"
+          title="${escapeHtml(c.name)}"
+        ></button>
+      `
+    ).join("");
   }
 
   // Clickable Snowball Count Tier Selector (2, 3, 4, 5 Kugler)
@@ -1724,6 +1880,35 @@ async function handleDailyQuizAnswerClick(optIdx) {
 }
 
 function setupSnowmanStudioInteractions() {
+  document.getElementById("studioAvatarTypeBar")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-select-avatar-type]");
+    if (!btn || !currentUser) return;
+    const nextType = btn.getAttribute("data-select-avatar-type");
+    if (nextType === "god" && !isWilliamPerson(currentUser.name)) {
+      playSound("quiz_wrong");
+      return;
+    }
+    const sm = { ...getMySnowman(), avatarType: nextType };
+    playSound(nextType === "god" ? "unlock" : "equip");
+    if (nextType === "god") {
+      triggerConfettiBurst();
+      showStudioRewardBanner("⚡👑 VELKOMMEN, GUD WILLIAM! Hele klassen kan nu se din himmelske figur!");
+    }
+    await saveMySnowman(sm);
+  });
+
+  document.getElementById("studioAvatarColorBar")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-select-avatar-color]");
+    if (!btn || !currentUser) return;
+    const colorIdx = Number(btn.getAttribute("data-select-avatar-color"));
+    playSound("equip");
+    selectedProfileColorIdx = colorIdx;
+    const sm = { ...getMySnowman(), colorIdx };
+    await saveMySnowman(sm);
+    updateProfileSwatchesUI();
+    renderProfileBaublePreview();
+  });
+
   document.getElementById("studioBallTiersBar")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-select-balls]");
     if (!btn || !currentUser) return;
@@ -2178,9 +2363,19 @@ function createBaubleHtml(originalName, index) {
       style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.02}s;"
     >
       ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 HOVEDGÆT</div>` : ""}
-      <div class="snowman-ball-pill">⛄ ${activeBalls} Kugler${isSelf ? " • Dig" : ""}</div>
+      <div class="snowman-ball-pill">
+        ${
+          prof.snowman.avatarType === "god"
+            ? "⚡👑 GUD"
+            : prof.snowman.avatarType === "angel"
+            ? "👼 Engel"
+            : prof.snowman.avatarType === "bauble"
+            ? "🎄 Julekugle"
+            : `⛄ ${activeBalls} Kugler`
+        }${isSelf ? " • Dig" : ""}
+      </div>
       <div style="margin: 2px 0 4px;">
-        ${renderSnowmanSvg(prof.snowman, 94)}
+        ${renderSnowmanSvg(prof.snowman, 94, { initials: getBaubleInitials(prof.displayName) })}
       </div>
 
       <div class="bauble-person-name" title="${escapeHtml(prof.displayName)}">${escapeHtml(prof.displayName)}</div>
@@ -2534,27 +2729,65 @@ function renderMySavedNotesList() {
 }
 
 // ============================================================================
-// ADMIN PANEL (Oprettelser + Smid Af, Julekalender-Redaktør, Afsløring & Sheets)
+// 🔐 DEDIKERET NISSECHEF KONTROLCENTER (4-cifret Admin-Kode -> Fuldt Overblik!)
 // ============================================================================
+async function refreshFullAdminControlCenter() {
+  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays()]);
+  initAdminCalendarDaySelector();
+  renderAdminCalendarPublishedList();
+  if (!document.getElementById("sheetPasteInput").value.trim()) loadDemoRowsIntoAdmin();
+  await Promise.all([
+    renderAdminRegistrationsDashboard(),
+    renderAdminRevealShowDashboard(),
+    renderAdminGamesOverview()
+  ]);
+
+  // Update Top KPI Bento Cards
+  const allNotes = await fetchAllRevealNotesForAdmin();
+  const registered = classRoster.filter((n) => getPersonProfile(n).onboardingCompleted).length;
+  const publishedCal = Object.keys(calendarDays).length;
+
+  const kRoster = document.getElementById("adminKpiRoster");
+  const kReg = document.getElementById("adminKpiRegistered");
+  const kNotes = document.getElementById("adminKpiNotes");
+  const kCal = document.getElementById("adminKpiCalendar");
+  if (kRoster) kRoster.textContent = String(classRoster.length);
+  if (kReg) kReg.textContent = `${registered} / ${classRoster.length}`;
+  if (kNotes) kNotes.textContent = String(allNotes.length);
+  if (kCal) kCal.textContent = `${publishedCal} / 24`;
+}
+
 async function handleAdminUnlock(e) {
   e.preventDefault();
   const code = document.getElementById("adminCodeInput").value.trim();
   const alertEl = document.getElementById("adminAuthAlert");
 
-  if ((await computeAdminCodeHash(code)) === ADMIN_CODE_HASH) {
-    playSound("reveal");
+  if (await isValidAdminCode(code)) {
+    playSound("unlock");
     alertEl.classList.add("hidden");
+    sessionStorage.setItem(SESSION_ADMIN_KEY, "true");
     document.getElementById("adminLockBox").classList.add("hidden");
     document.getElementById("adminContentBox").classList.remove("hidden");
-
-    initAdminCalendarDaySelector();
-    renderAdminCalendarPublishedList();
-    if (!document.getElementById("sheetPasteInput").value.trim()) loadDemoRowsIntoAdmin();
-    await renderAdminRegistrationsDashboard();
+    await refreshFullAdminControlCenter();
   } else {
     playSound("miss");
     alertEl.textContent = "Forkert admin-kode!";
     alertEl.classList.remove("hidden");
+  }
+}
+
+async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
+  const existing = classProfiles[originalName] || {};
+  const sm = normalizeSnowmanProfile(existing.snowman);
+  sm.points += bonusPts;
+  const merged = { ...existing, snowman: sm, updatedAt: new Date().toISOString() };
+  classProfiles[originalName] = merged;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: merged } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
   }
 }
 
@@ -2571,33 +2804,96 @@ async function renderAdminRegistrationsDashboard() {
       const prof = getPersonProfile(originalName);
       if (prof.onboardingCompleted) registeredCount++;
 
+      const sm = prof.snowman;
+      const figLabel =
+        sm.avatarType === "god"
+          ? "⚡👑 GUD"
+          : sm.avatarType === "angel"
+          ? "👼 Engel"
+          : sm.avatarType === "bauble"
+          ? "🎄 Julekugle"
+          : `⛄ ${getActiveSnowballsCount(sm)} Kugler`;
+
       const statusHtml = prof.onboardingCompleted
-        ? `<span style="color: var(--emerald-light); font-size: 0.8rem; font-weight: 800;">✅ Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
-        : `<span style="color: var(--text-dim); font-size: 0.8rem;">⏳ Ikke oprettet endnu</span>`;
+        ? `<span style="color: var(--emerald-light); font-size: 0.78rem; font-weight: 800;">✅ Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
+        : `<span style="color: var(--text-dim); font-size: 0.78rem;">⏳ Ikke oprettet endnu</span>`;
 
       return `
         <div class="hairline-row">
-          <div>
-            <strong>🎅 ${escapeHtml(prof.displayName)}</strong>
-            ${prof.displayName !== originalName ? `<span style="font-size:0.78rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
-            ${prof.nickname ? `<span style="font-size:0.78rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
-            <div style="margin-top:2px;">${statusHtml}</div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="flex-shrink: 0;">${renderSnowmanSvg(sm, 44, { initials: getBaubleInitials(prof.displayName) })}</div>
+            <div>
+              <strong>${escapeHtml(prof.displayName)}</strong>
+              ${prof.displayName !== originalName ? `<span style="font-size:0.76rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
+              ${prof.nickname ? `<span style="font-size:0.76rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
+              <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ❄️ ${sm.points} pt</div>
+              <div style="margin-top:2px;">${statusHtml}</div>
+            </div>
           </div>
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            data-kick-reset="${escapeHtml(originalName)}"
-            style="border-color: rgba(244,63,94,0.45); color: #fda4af;"
-            title="Smid brugeren af og nulstil deres oprettelses-status"
-          >
-            🔄 Smid af / Nulstil
-          </button>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-admin-gift-pts="${escapeHtml(originalName)}"
+              style="border-color: rgba(56,189,248,0.45); color: #bae6fd;"
+              title="Giv +50 Sne-Point i bonus"
+            >
+              🎁 +50 pt
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-kick-reset="${escapeHtml(originalName)}"
+              style="border-color: rgba(244,63,94,0.45); color: #fda4af;"
+              title="Smid brugeren af og nulstil deres oprettelses-status"
+            >
+              🔄 Smid af
+            </button>
+          </div>
         </div>
       `;
     })
     .join("");
 
   if (countBadge) countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
+  const kReg = document.getElementById("adminKpiRegistered");
+  if (kReg) kReg.textContent = `${registeredCount} / ${classRoster.length}`;
+}
+
+async function renderAdminGamesOverview() {
+  const container = document.getElementById("adminGamesOverviewContainer");
+  if (!container) return;
+
+  const sorted = [...classRoster]
+    .map((name) => ({ name, prof: getPersonProfile(name) }))
+    .sort((a, b) => (b.prof.snowman.points || 0) - (a.prof.snowman.points || 0));
+
+  if (!sorted.length) {
+    container.innerHTML = `<div style="color:var(--text-muted); font-size:0.86rem;">Ingen elever indlæst endnu.</div>`;
+    return;
+  }
+
+  container.innerHTML = sorted
+    .map((row, idx) => {
+      const sm = row.prof.snowman;
+      const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+      return `
+        <div class="hairline-row">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <strong style="min-width: 28px; color: var(--gold-light);">${medal}</strong>
+            ${renderSnowmanSvg(sm, 40, { initials: getBaubleInitials(row.prof.displayName) })}
+            <div>
+              <strong>${escapeHtml(row.prof.displayName)}</strong>
+              <div style="font-size: 0.76rem; color: var(--text-muted);">
+                ${sm.unlockedItems.length} stykker tøj • Quiz-streak: 🔥 ${sm.quizStreak || 0} dage
+              </div>
+            </div>
+          </div>
+          <span class="points-pill-badge">❄️ ${sm.points} pt</span>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 async function renderAdminRevealShowDashboard() {
@@ -2791,12 +3087,17 @@ function setupChristmasMusicControls() {
     });
   }
 
+  document.getElementById("drawerMusicNextBtn")?.addEventListener("click", () => {
+    playSound("pop");
+    nextChristmasTrack();
+  });
+
   onMusicStateChange(({ playing, station, statusText }) => {
     if (headerBtn) headerBtn.classList.toggle("playing", playing);
     if (headerIcon) headerIcon.textContent = playing ? "🎶" : "🎵";
     if (headerText) headerText.textContent = playing ? "Spiller" : "Julemusik";
     if (drawerPlayBtn) {
-      drawerPlayBtn.textContent = playing ? "⏸ Pause Julemusik" : "▶ Afspil Julemusik";
+      drawerPlayBtn.textContent = playing ? "⏸ Pause" : "▶ Afspil";
     }
     if (stationSelect && station) {
       stationSelect.value = station.id;
@@ -2824,38 +3125,33 @@ function attachEventListeners() {
   });
 
   document.getElementById("drawerGoSnowmanBtn")?.addEventListener("click", () => {
-    playSound("slide"); navigateToPage("profile");
-    setTimeout(() => document.getElementById("studioSnowmanStage")?.scrollIntoView({ behavior: "smooth" }), 100);
+    playSound("slide"); navigateToPage("profile"); switchProfileTab("avatar");
   });
   document.getElementById("drawerGoQuizBtn")?.addEventListener("click", () => {
-    playSound("slide"); navigateToPage("profile");
-    setTimeout(() => document.getElementById("dailyQuizContainer")?.scrollIntoView({ behavior: "smooth" }), 100);
+    playSound("slide"); navigateToPage("profile"); switchProfileTab("quiz");
   });
   document.getElementById("drawerGoWishesBtn")?.addEventListener("click", () => {
-    playSound("slide"); navigateToPage("profile");
-    setTimeout(() => document.getElementById("profileForm")?.scrollIntoView({ behavior: "smooth" }), 100);
+    playSound("slide"); navigateToPage("profile"); switchProfileTab("info");
   });
   document.getElementById("drawerMyNotesBtn").addEventListener("click", () => {
-    playSound("slide"); navigateToPage("profile");
-    setTimeout(() => document.getElementById("myNotesSummarySection")?.scrollIntoView({ behavior: "smooth" }), 100);
+    playSound("slide"); navigateToPage("profile"); switchProfileTab("notes");
   });
   document.getElementById("drawerSoundToggleBtn").addEventListener("click", () => { toggleSoundMute(); updateSoundButtonLabel(); });
   document.getElementById("drawerAdminBtn").addEventListener("click", () => {
-    playSound("slide"); navigateToPage("profile");
-    setTimeout(() => {
-      const details = document.getElementById("profileAdminDetails");
-      if (details) { details.open = true; details.scrollIntoView({ behavior: "smooth" }); }
-    }, 100);
+    playSound("slide"); enterAdminControlCenter(sessionStorage.getItem(SESSION_ADMIN_KEY) === "true");
   });
 
   document.getElementById("loginOpenAdminBtn").addEventListener("click", () => {
     playSound("pop");
-    document.getElementById("loginView").classList.add("hidden");
-    document.getElementById("appNavbar").classList.remove("hidden");
-    document.getElementById("appShell").classList.remove("hidden");
-    navigateToPage("profile");
-    const details = document.getElementById("profileAdminDetails");
-    if (details) { details.open = true; details.scrollIntoView({ behavior: "smooth" }); }
+    enterAdminControlCenter(sessionStorage.getItem(SESSION_ADMIN_KEY) === "true");
+  });
+
+  // Profile 4-Tab Bar
+  document.querySelectorAll("[data-profile-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("slide");
+      switchProfileTab(btn.getAttribute("data-profile-tab"));
+    });
   });
 
   // Top Header & Mobile Bottom Navigation
@@ -2914,7 +3210,16 @@ function attachEventListeners() {
   document.getElementById("profileNicknameInput").addEventListener("input", renderProfileBaublePreview);
   document.getElementById("reopenOnboardingWizardBtn").addEventListener("click", () => { playSound("pop"); openOnboardingWizard(); });
   document.querySelectorAll("#profileColorSwatches .color-swatch-btn").forEach((btn) => {
-    btn.addEventListener("click", () => { playSound("pop"); selectedProfileColorIdx = Number(btn.getAttribute("data-color-idx")); updateProfileSwatchesUI(); renderProfileBaublePreview(); });
+    btn.addEventListener("click", async () => {
+      playSound("equip");
+      selectedProfileColorIdx = Number(btn.getAttribute("data-color-idx"));
+      updateProfileSwatchesUI();
+      if (currentUser) {
+        const sm = { ...getMySnowman(), colorIdx: selectedProfileColorIdx };
+        await saveMySnowman(sm);
+      }
+      renderProfileBaublePreview();
+    });
   });
 
   document.getElementById("wizNextFrom0Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(1); });
@@ -2936,35 +3241,52 @@ function attachEventListeners() {
     });
   });
 
-  // Admin Tabs & Actions (Registrations + Kick, Calendar Editor, Reveal, Sheets)
+  // Admin Control Center Tabs & Actions
   document.getElementById("adminAuthForm").addEventListener("submit", handleAdminUnlock);
+  document.getElementById("adminExitCenterBtn")?.addEventListener("click", exitAdminControlCenter);
+  document.getElementById("adminRefreshAllBtn")?.addEventListener("click", () => { playSound("pop"); refreshFullAdminControlCenter(); });
+
   const switchAdminTab = (id) => {
     playSound("slide");
     const list = [
       { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
       { btn: "adminTabCalendarBtn", panel: "adminCalendarPanel", id: "cal" },
       { btn: "adminTabRevealBtn", panel: "adminRevealPanel", id: "reveal" },
-      { btn: "adminTabSheetsBtn", panel: "adminSheetsPanel", id: "sheets" }
+      { btn: "adminTabSheetsBtn", panel: "adminSheetsPanel", id: "sheets" },
+      { btn: "adminTabGamesBtn", panel: "adminGamesPanel", id: "games" }
     ];
     list.forEach((t) => {
-      document.getElementById(t.btn).classList.toggle("active", t.id === id);
-      document.getElementById(t.panel).classList.toggle("hidden", t.id !== id);
+      document.getElementById(t.btn)?.classList.toggle("active", t.id === id);
+      document.getElementById(t.panel)?.classList.toggle("hidden", t.id !== id);
     });
     if (id === "reg") renderAdminRegistrationsDashboard();
     if (id === "cal") { loadSelectedDayIntoAdminCalendarEditor(); renderAdminCalendarPublishedList(); }
     if (id === "reveal") renderAdminRevealShowDashboard();
+    if (id === "games") renderAdminGamesOverview();
   };
 
   document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
   document.getElementById("adminTabCalendarBtn").addEventListener("click", () => switchAdminTab("cal"));
   document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
+  document.getElementById("adminTabGamesBtn")?.addEventListener("click", () => switchAdminTab("games"));
 
   document.getElementById("refreshRegistrationsBtn").addEventListener("click", () => { playSound("pop"); renderAdminRegistrationsDashboard(); });
   document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => { playSound("pop"); renderAdminRevealShowDashboard(); });
+  document.getElementById("refreshAdminGamesBtn")?.addEventListener("click", () => { playSound("pop"); renderAdminGamesOverview(); });
 
-  // Kick/Reset single student
+  // Kick/Reset single student OR gift +50 Snow Points!
   document.getElementById("adminRegistrationsContainer").addEventListener("click", async (e) => {
+    const giftBtn = e.target.closest("[data-admin-gift-pts]");
+    if (giftBtn) {
+      const person = giftBtn.getAttribute("data-admin-gift-pts");
+      playSound("unlock");
+      await adminAwardBonusPointsToStudent(person, 50);
+      await renderAdminRegistrationsDashboard();
+      await renderAdminGamesOverview();
+      return;
+    }
+
     const btn = e.target.closest("[data-kick-reset]");
     if (!btn) return;
     const person = btn.getAttribute("data-kick-reset");
