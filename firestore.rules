@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Offentlig klasseliste (indeholder KUN navnene på eleverne i klassen - ingen PIN-koder eller nissevenner)
+    match /nisse_meta/roster {
+      allow read, write: if true;
+    }
+
+    // Hver elevs private dokument (dokumentets ID er en SHA-256 hash af elevens navn + 4-cifret PIN-kode)
+    // "allow get" tillader kun opslag hvis man kender det præcise hash (altså elevens 4-cifrede PIN).
+    // "allow list: if false" forhindrer at nogen kan hente en liste over alle dokumenter i browserens DevTools!
+    match /nisse_users/{userHashId} {
+      allow get, create, update: if true;
+      allow list: if false;
+    }
+
+    // Multiplayer-udfordringer og minispil mellem klassekammerater
+    match /nisse_challenges/{challengeId} {
+      allow read, write: if true;
+    }
+
+    // Klassens samlede Highscore & Dueller-rangliste
+    match /nisse_leaderboard/{entryId} {
+      allow read, write: if true;
+    }
+  }
+}
