@@ -1,6 +1,5 @@
 // ============================================================================
-// 🎧 NISSEPORTALENS PRO STUDIE-LYDMOTOR & LIVE JULEMUSIK
-// Bruger ægte studie-indspillede MP3 lydeffekter (Mixkit CDN) + Live Juleradio
+// 🎧 NISSEPORTALENS PRO STUDIE-LYDMOTOR (22 UNIKKE STUDIE-LYDE + LIVE JULERADIO)
 // ============================================================================
 
 const SOUND_MUTE_KEY = "nisse_sound_muted_v2";
@@ -10,26 +9,43 @@ const MUSIC_VOLUME_KEY = "nisse_music_volume_v2";
 let isMuted = localStorage.getItem(SOUND_MUTE_KEY) === "true";
 
 // ============================================================================
-// 1. REAL STUDIO-RECORDED SFX SAMPLE BANK (Verified 200 OK MP3 CDN)
+// 1. 22 DISTINCT STUDIO-RECORDED SFX SAMPLES (Zero repetition!)
 // ============================================================================
 const STUDIO_SFX = {
-  pop:     { url: "https://assets.mixkit.co/active_storage/sfx/3124/3124-preview.mp3", vol: 0.24, maxMs: 380 }, // Modern crisp UI select
-  slide:   { url: "https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3", vol: 0.20, maxMs: 420 }, // Silky fast whoosh
-  reveal:  { url: "https://assets.mixkit.co/active_storage/sfx/2988/2988-preview.mp3", vol: 0.48, maxMs: 2600 }, // Orchestral Christmas reveal tones
-  sleigh:  { url: "https://assets.mixkit.co/active_storage/sfx/939/939-preview.mp3",   vol: 0.48, maxMs: 2200 }, // Christmas magic bell hit
-  bell:    { url: "https://assets.mixkit.co/active_storage/sfx/937/937-preview.mp3",   vol: 0.44, maxMs: 1800 }, // Sparkling happy bells
-  suspect: { url: "https://assets.mixkit.co/active_storage/sfx/871/871-preview.mp3",   vol: 0.42, maxMs: 1700 }, // Fairy magic sparkle
-  freeze:  { url: "https://assets.mixkit.co/active_storage/sfx/2350/2350-preview.mp3", vol: 0.36, maxMs: 1400 }, // Frosty magic sparkle whoosh
-  coin:    { url: "https://assets.mixkit.co/active_storage/sfx/600/600-preview.mp3",   vol: 0.38, maxMs: 900 },  // Crisp modern achievement chime
-  hit:     { url: "https://assets.mixkit.co/active_storage/sfx/600/600-preview.mp3",   vol: 0.38, maxMs: 900 },  // Gift pickup chime
-  win:     { url: "https://assets.mixkit.co/active_storage/sfx/253/253-preview.mp3",   vol: 0.50, maxMs: 2400 }, // Modern victory unlock fanfare
-  jump:    { url: "https://assets.mixkit.co/active_storage/sfx/1489/1489-preview.mp3", vol: 0.28, maxMs: 480 },  // Crisp air jump whoosh
-  miss:    { url: "https://assets.mixkit.co/active_storage/sfx/2182/2182-preview.mp3", vol: 0.30, maxMs: 500 },  // Soft acoustic wood tap
-  crash:   { url: "https://assets.mixkit.co/active_storage/sfx/788/788-preview.mp3",   vol: 0.46, maxMs: 1200 }, // Big cinematic snow impact
-  battle:  { url: "https://assets.mixkit.co/active_storage/sfx/2160/2160-preview.mp3", vol: 0.44, maxMs: 1100 }  // Real metallic sword strike
+  // UI & Navigation
+  pop:        { url: "https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3", vol: 0.24, maxMs: 320, varyPitch: true },  // Crisp modern interface select
+  bubble:     { url: "https://assets.mixkit.co/active_storage/sfx/2357/2357-preview.mp3", vol: 0.32, maxMs: 420, varyPitch: true },  // Playful bubble pop (chimney, baubles)
+  slide:      { url: "https://assets.mixkit.co/active_storage/sfx/1474/1474-preview.mp3", vol: 0.18, maxMs: 380, varyPitch: true },  // Airy silk transition whoosh
+
+  // Snowman Wardrobe & Daily Quiz
+  equip:      { url: "https://assets.mixkit.co/active_storage/sfx/2820/2820-preview.mp3", vol: 0.38, maxMs: 900, varyPitch: true },  // Warm magic marimba outfit equip
+  unlock:     { url: "https://assets.mixkit.co/active_storage/sfx/2068/2068-preview.mp3", vol: 0.46, maxMs: 1800 },                  // Achievement / item unlocked
+  quiz_ok:    { url: "https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3", vol: 0.40, maxMs: 950 },                   // Crisp quiz correct answer tone
+  quiz_wrong: { url: "https://assets.mixkit.co/active_storage/sfx/946/946-preview.mp3",   vol: 0.34, maxMs: 850 },                   // Soft quiz wrong answer cue
+
+  // Julekalender House Interactive Props
+  door:       { url: "https://assets.mixkit.co/active_storage/sfx/195/195-preview.mp3",   vol: 0.36, maxMs: 900 },                   // Real wooden door creak opening
+  bell:       { url: "https://assets.mixkit.co/active_storage/sfx/109/109-preview.mp3",   vol: 0.44, maxMs: 1700 },                  // Authentic "Ding-Dong!" house doorbell
+  sleigh:     { url: "https://assets.mixkit.co/active_storage/sfx/939/939-preview.mp3",   vol: 0.46, maxMs: 2100 },                  // Christmas magic sleigh bells
+  weather:    { url: "https://assets.mixkit.co/active_storage/sfx/1461/1461-preview.mp3", vol: 0.34, maxMs: 1100 },                  // Nordic winter wind gust
+  lights:     { url: "https://assets.mixkit.co/active_storage/sfx/2344/2344-preview.mp3", vol: 0.38, maxMs: 1300 },                  // Sparkling fairy-light magic ring
+
+  // Nissevenner Reveal & Detective Board
+  reveal:     { url: "https://assets.mixkit.co/active_storage/sfx/2988/2988-preview.mp3", vol: 0.48, maxMs: 2600 },                  // Grand orchestral Christmas reveal
+  suspect:    { url: "https://assets.mixkit.co/active_storage/sfx/871/871-preview.mp3",   vol: 0.42, maxMs: 1600 },                  // Fairy magic sparkle
+  freeze:     { url: "https://assets.mixkit.co/active_storage/sfx/2350/2350-preview.mp3", vol: 0.36, maxMs: 1300 },                  // Frosty magic swirl
+
+  // 3D Minigames & Nisse-Stratego
+  coin:       { url: "https://assets.mixkit.co/active_storage/sfx/1999/1999-preview.mp3", vol: 0.36, maxMs: 750, varyPitch: true },  // Gold coin clink
+  hit:        { url: "https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3", vol: 0.38, maxMs: 850, varyPitch: true },  // Melodic gift pickup
+  jump:       { url: "https://assets.mixkit.co/active_storage/sfx/2605/2605-preview.mp3", vol: 0.28, maxMs: 420, varyPitch: true },  // Snappy air jump whoosh
+  miss:       { url: "https://assets.mixkit.co/active_storage/sfx/2182/2182-preview.mp3", vol: 0.30, maxMs: 450 },                   // Acoustic wood tap
+  crash:      { url: "https://assets.mixkit.co/active_storage/sfx/788/788-preview.mp3",   vol: 0.46, maxMs: 1150 },                  // Big cinematic snow impact
+  battle:     { url: "https://assets.mixkit.co/active_storage/sfx/2160/2160-preview.mp3", vol: 0.44, maxMs: 1050 },                  // Metallic sword strike
+  win:        { url: "https://assets.mixkit.co/active_storage/sfx/2039/2039-preview.mp3", vol: 0.48, maxMs: 2200 }                   // Triumphant victory fanfare
 };
 
-// Polyphonic Audio Pool (3 voices per sound so overlapping plays never clip or stutter!)
+// Polyphonic Audio Pool (3 voices per sound so rapid events never cut each other off!)
 const sfxPools = {};
 let sfxPreloaded = false;
 
@@ -62,7 +78,6 @@ function warmPreloadStudioSfx() {
   });
 }
 
-// Preload all studio samples smoothly on first user interaction
 if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", warmPreloadStudioSfx, { once: true, passive: true });
   window.addEventListener("keydown", warmPreloadStudioSfx, { once: true, passive: true });
@@ -205,7 +220,6 @@ export function startChristmasMusic() {
 
   musicAudioEl.onerror = () => {
     if (!isMusicPlaying) return;
-    // Automatically fallback to the Mixkit orchestral studio loop if live radio is blocked
     const fallback = MUSIC_STATIONS.find((s) => s.id === "mixkit_orchestra");
     if (fallback && musicAudioEl.src !== fallback.url) {
       musicAudioEl.loop = true;
@@ -219,9 +233,7 @@ export function startChristmasMusic() {
 
   const p = musicAudioEl.play();
   if (p && typeof p.catch === "function") {
-    p.catch(() => {
-      // Browser autoplay block or offline
-    });
+    p.catch(() => {});
   }
 }
 
@@ -236,7 +248,7 @@ export function toggleChristmasMusic() {
 }
 
 // ============================================================================
-// 3. PUBLIC SFX API (Zero-Latency Studio MP3 Playback + Subtle Offline Fallback)
+// 3. PUBLIC SFX API (Zero-Latency Studio MP3 Playback + Subtle Pitch Variance)
 // ============================================================================
 let fallbackCtx = null;
 
@@ -253,9 +265,9 @@ function playSubtleOfflineFallback(type) {
     const osc = fallbackCtx.createOscillator();
     const g = fallbackCtx.createGain();
     osc.type = "sine";
-    const freqMap = { pop: 620, slide: 440, coin: 980, hit: 980, reveal: 740, win: 880, miss: 260, crash: 120, battle: 340, bell: 660, sleigh: 1040, freeze: 1180, suspect: 780, jump: 420 };
+    const freqMap = { pop: 620, bubble: 720, slide: 440, coin: 980, hit: 920, reveal: 740, win: 880, miss: 260, crash: 120, battle: 340, bell: 660, sleigh: 1040, freeze: 1180, suspect: 780, jump: 420, door: 220, equip: 700, unlock: 900, quiz_ok: 840, quiz_wrong: 240, weather: 380, lights: 1020 };
     osc.frequency.setValueAtTime(freqMap[type] || 580, now);
-    g.gain.setValueAtTime(0.06, now);
+    g.gain.setValueAtTime(0.05, now);
     g.gain.exponentialRampToValueAtTime(0.0005, now + 0.12);
     osc.connect(g);
     g.connect(fallbackCtx.destination);
@@ -279,10 +291,9 @@ export function toggleSoundMute() {
 
 export function playSound(type) {
   if (isMuted) return;
-  const def = STUDIO_SFX[type];
-  if (!def) return;
+  const def = STUDIO_SFX[type] || STUDIO_SFX.pop;
 
-  const pool = initSfxPoolFor(type);
+  const pool = initSfxPoolFor(STUDIO_SFX[type] ? type : "pop");
   if (!pool) return;
 
   const voice = pool.voices[pool.cursor];
@@ -296,13 +307,14 @@ export function playSound(type) {
     voice.pause();
     voice.currentTime = 0;
     voice.volume = def.vol;
+    // Natural AAA game micro-pitch variation so rapid clicks/coins never sound robotic
+    voice.playbackRate = def.varyPitch ? 0.96 + Math.random() * 0.09 : 1.0;
 
     const p = voice.play();
     if (p && typeof p.catch === "function") {
       p.catch(() => playSubtleOfflineFallback(type));
     }
 
-    // Trim long preview tails cleanly with a smooth fade-out so UI sounds stay ultra-snappy!
     if (def.maxMs) {
       voice._stopTimer = setTimeout(() => {
         try {

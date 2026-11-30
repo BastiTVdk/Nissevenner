@@ -1919,3 +1919,372 @@ h1, h2 {
   .music-header-label { display: none; }
   .music-header-pill { padding: 7px 10px; }
 }
+
+
+/* ============================================================================
+   ☰ MODERNE BURGER-MENU MED COLLAPSIBLE UNDERGRUPPER
+   ============================================================================ */
+.drawer-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.drawer-close-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s;
+}
+.drawer-close-x:hover { color: #fff; border-color: rgba(255, 255, 255, 0.28); }
+
+.drawer-arrow {
+  font-size: 1.15rem;
+  color: var(--text-dim);
+  transition: transform 0.18s;
+}
+.drawer-item-btn:hover .drawer-arrow { transform: translateX(3px); color: var(--gold-light); }
+
+.drawer-group {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 0 4px;
+}
+
+.drawer-group-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  user-select: none;
+  transition: color 0.16s;
+}
+.drawer-group-summary::-webkit-details-marker { display: none; }
+.drawer-group-summary:hover { color: #fff; }
+
+.drawer-chevron {
+  font-size: 0.82rem;
+  transition: transform 0.22s var(--spring);
+}
+.drawer-group[open] .drawer-chevron { transform: rotate(180deg); color: var(--gold-light); }
+
+.drawer-sub-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 8px 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 4px 0 6px 6px;
+}
+
+.drawer-sub-btn {
+  background: transparent;
+  border: none;
+  padding: 9px 6px;
+  color: rgba(226, 232, 240, 0.84);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s, padding-left 0.15s;
+}
+.drawer-sub-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gold-light);
+  padding-left: 10px;
+}
+
+/* ============================================================================
+   🏠 FORSIDE: REN, LUFTIG & OVERSKUELIG HOVEDSTAGE + 3-KORT HUB
+   ============================================================================ */
+.home-top-strip {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.countdown-glass-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--gold-light);
+  font-size: 0.8rem;
+  font-weight: 700;
+  backdrop-filter: blur(16px);
+}
+
+.mission-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(245, 207, 123, 0.14);
+  border: 1px solid rgba(245, 207, 123, 0.34);
+  color: var(--gold-light);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.secret-wax-seal {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e11d48, #9f1239);
+  border: 2px solid rgba(254, 240, 199, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  box-shadow: 0 10px 24px rgba(225, 29, 72, 0.35);
+}
+
+.home-section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 14px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+}
+.home-section-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent);
+}
+
+.home-3col-hub {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.hub-mini-card {
+  background: rgba(255, 255, 255, 0.036);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 22px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.22s var(--spring), border-color 0.22s;
+}
+.hub-mini-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.hub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.hub-ico {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.hub-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ice-light);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.hub-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.hub-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ============================================================================
+   🌦️ LEVENDE JULEKALENDER-HUS: SKIFTENDE VEJR & ANIMATIONER!
+   ============================================================================ */
+.weather-switch-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s var(--spring);
+}
+.weather-switch-pill:hover {
+  transform: translateY(-2px);
+  background: rgba(56, 189, 248, 0.24);
+  border-color: var(--ice);
+}
+
+.julehus-wrapper {
+  transition: background 1.4s ease, box-shadow 1.2s ease;
+}
+
+/* 4 Levende Vejr-Tilstande over Julehuset! */
+.julehus-wrapper.weather-aurora {
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(16, 185, 129, 0.26) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 35% at 80% 10%, rgba(56, 189, 248, 0.24) 0%, transparent 58%),
+    linear-gradient(180deg, #050c1d 0%, #0b1936 38%, #101d35 78%, #1e293b 100%);
+}
+
+.julehus-wrapper.weather-blizzard {
+  background:
+    radial-gradient(ellipse 100% 50% at 50% 0%, rgba(148, 163, 184, 0.26) 0%, transparent 60%),
+    linear-gradient(180deg, #0f1b2e 0%, #1e334d 44%, #263e5c 80%, #334155 100%);
+}
+.julehus-wrapper.weather-blizzard .julehus-aurora { opacity: 0.2 !important; }
+
+.julehus-wrapper.weather-sunset {
+  background:
+    radial-gradient(ellipse 85% 45% at 50% 18%, rgba(251, 146, 60, 0.42) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 40% at 20% 5%, rgba(244, 63, 94, 0.34) 0%, transparent 60%),
+    linear-gradient(180deg, #1d1033 0%, #4c1d45 36%, #7c2d3a 68%, #1f2438 100%);
+}
+.julehus-wrapper.weather-sunset .julehus-aurora { opacity: 0 !important; }
+
+.julehus-wrapper.weather-day {
+  background:
+    radial-gradient(ellipse 65% 40% at 22% 10%, rgba(254, 240, 138, 0.48) 0%, transparent 58%),
+    linear-gradient(180deg, #0ea5e9 0%, #38bdf8 36%, #7dd3fc 68%, #cbd5e1 100%);
+}
+.julehus-wrapper.weather-day .julehus-aurora { opacity: 0 !important; }
+.julehus-wrapper.weather-day .julehus-fun-toast {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  padding: 4px 14px;
+  display: inline-block;
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+.julehus-weather-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.julehus-mountains-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 90px;
+  width: 100%;
+  height: 220px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.82;
+}
+
+.sky-orb {
+  animation: gentleFloatOrb 4.5s ease-in-out infinite;
+}
+.sky-star {
+  animation: starTwinklePulse 2.8s ease-in-out infinite;
+}
+@keyframes gentleFloatOrb {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes starTwinklePulse {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.6)); }
+  50% { transform: scale(1.14) rotate(12deg); filter: drop-shadow(0 0 20px rgba(254, 240, 138, 1)); }
+}
+
+/* Staggered Multi-Puff Chimney Smoke */
+.chimney-smoke.smoke-1 { animation: smokeRise 2.8s infinite ease-out 0s; left: 10px; }
+.chimney-smoke.smoke-2 { animation: smokeRise 2.8s infinite ease-out 0.9s; left: 22px; font-size: 1rem; }
+.chimney-smoke.smoke-3 { animation: smokeRise 2.8s infinite ease-out 1.8s; left: 16px; font-size: 1.1rem; }
+
+/* Rainbow Fairy-Light Garland Theme */
+.julehus-wrapper.lights-rainbow .garland-dot:nth-child(4n+1) { background: #fb7185; box-shadow: 0 0 14px #fb7185; }
+.julehus-wrapper.lights-rainbow .garland-dot:nth-child(4n+2) { background: #fde68a; box-shadow: 0 0 14px #fde68a; }
+.julehus-wrapper.lights-rainbow .garland-dot:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 14px #34d399; }
+.julehus-wrapper.lights-rainbow .garland-dot:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 14px #38bdf8; }
+
+/* Swaying Animated SVG Christmas Tree in the Front Yard */
+.swaying-tree-svg {
+  transform-origin: bottom center;
+  animation: treeSway 4.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+}
+.julehus-wrapper.weather-blizzard .swaying-tree-svg {
+  animation-duration: 1.5s;
+}
+
+@keyframes treeSway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.8deg); }
+}
+
+.tree-ornament { animation: twinkleBulb 1.8s infinite alternate; }
+.tree-ornament.o1 { fill: #fb7185; animation-delay: 0s; }
+.tree-ornament.o2 { fill: #fde68a; animation-delay: 0.6s; }
+.tree-ornament.o3 { fill: #38bdf8; animation-delay: 1.2s; }
+
+.yard-pill-tag {
+  background: rgba(15, 23, 42, 0.85);
+  color: #fef0c7;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(254, 240, 199, 0.24);
+}
+
+@media (max-width: 860px) {
+  .home-3col-hub { grid-template-columns: 1fr; }
+}

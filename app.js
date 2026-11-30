@@ -1,5 +1,5 @@
-﻿import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=11";
+import * as fbConfigModule from "./firebase-config.js?v=7";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=12";
 import {
   playSound,
   isSoundMuted,
@@ -11,7 +11,7 @@ import {
   setChristmasMusicStation,
   toggleChristmasMusic,
   onMusicStateChange
-} from "./sound.js?v=11";
+} from "./sound.js?v=12";
 import {
   SNOWBALL_TIERS,
   SNOWMAN_CATEGORIES,
@@ -25,7 +25,7 @@ import {
   getTodayDateKey,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=11";
+} from "./snowman.js?v=12";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -76,21 +76,21 @@ let wizardSelectedLikeTags = new Set();
 const DEFAULT_CALENDAR_DAYS = {
   1: {
     title: "Prolog: Nisserne flytter ind i klassen!",
-    body: "Velkommen til klassens helt egen julekalender! ðŸŽ„âœ¨\n\nHver eneste dag frem mod jul Ã¥bner en ny lÃ¥ge her med dagens kapitel, sjove historier og mÃ¥ske smÃ¥ hemmelige hints fra Nissechefen.\n\nHusk at tjekke hvem du er nisseven for pÃ¥ forsiden, og hold Ã¸je med mistÃ¦nkelige krummer ved din taske i frikvarteret!",
+    body: "Velkommen til klassens helt egen julekalender! 🎄✨\n\nHver eneste dag frem mod jul åbner en ny låge her med dagens kapitel, sjove historier og måske små hemmelige hints fra Nissechefen.\n\nHusk at tjekke hvem du er nisseven for på forsiden, og hold øje med mistænkelige krummer ved din taske i frikvarteret!",
     forceOpen: true,
     updatedAt: new Date().toISOString()
   }
 };
 
 const SUPERMARKET_DEALS = [
-  { title: "Karen Volf PebernÃ¸dder (Pose)", store: "Netto", storeClass: "store-netto", price: "10 kr.", priceNum: 10, cat: "kager", emoji: "ðŸª", tip: "Klassikeren! Perfekt at gemme i nissevennens jakkelomme eller penalhus." },
-  { title: "Cloetta Juleskum (Original)", store: "Rema 1000", storeClass: "store-rema", price: "12 kr.", priceNum: 12, cat: "slik", emoji: "ðŸŽ…", tip: "BlÃ¸de skumnisser â€“ sikker vinder hos nÃ¦sten alle i klassen!" },
-  { title: "Kinder Bueno (2-pak)", store: "365discount", storeClass: "store-365", price: "11 kr.", priceNum: 11, cat: "slik", emoji: "ðŸ«", tip: "Top-1 pÃ¥ klassens Ã¸nskelister. LÃ¦g den pÃ¥ bordet med et sjovt nissebrev!" },
-  { title: "SprÃ¸de Brunkager i bÃ¸tte", store: "Lidl", storeClass: "store-lidl", price: "12 kr.", priceNum: 12, cat: "kager", emoji: "ðŸ¥¨", tip: "Nok til bÃ¥de din nisseven og sidekammeraten!" },
-  { title: "Frem Jule-Sodavand / HindbÃ¦rbrus", store: "Rema 1000", storeClass: "store-rema", price: "9 kr.", priceNum: 9, cat: "drikke", emoji: "ðŸ¥¤", tip: "SÃ¦t en rÃ¸d slÃ¸jfe eller en lille nissehue pÃ¥ flasken!" },
-  { title: "Marabou MÃ¦lkechokolade / Oreo", store: "FÃ¸tex", storeClass: "store-foetex", price: "18 kr.", priceNum: 18, cat: "slik", emoji: "ðŸ«", tip: "Luksus-forkÃ¦lelse til fredags-modulet!" },
-  { title: "Chokolade-Julemand i sÃ¸lvpapir", store: "Netto", storeClass: "store-netto", price: "8 kr.", priceNum: 8, cat: "slik", emoji: "ðŸŽ", tip: "Billig, hyggelig og nem at gemme i tasken uden den bliver mast." },
-  { title: "Pepsi Max / Coca-Cola Zero (0,5L)", store: "365discount", storeClass: "store-365", price: "10 kr.", priceNum: 10, cat: "drikke", emoji: "ðŸ¥«", tip: "Iskold redning til de lange moduler over middag!" }
+  { title: "Karen Volf Pebernødder (Pose)", store: "Netto", storeClass: "store-netto", price: "10 kr.", priceNum: 10, cat: "kager", emoji: "🍪", tip: "Klassikeren! Perfekt at gemme i nissevennens jakkelomme eller penalhus." },
+  { title: "Cloetta Juleskum (Original)", store: "Rema 1000", storeClass: "store-rema", price: "12 kr.", priceNum: 12, cat: "slik", emoji: "🎅", tip: "Bløde skumnisser – sikker vinder hos næsten alle i klassen!" },
+  { title: "Kinder Bueno (2-pak)", store: "365discount", storeClass: "store-365", price: "11 kr.", priceNum: 11, cat: "slik", emoji: "🍫", tip: "Top-1 på klassens ønskelister. Læg den på bordet med et sjovt nissebrev!" },
+  { title: "Sprøde Brunkager i bøtte", store: "Lidl", storeClass: "store-lidl", price: "12 kr.", priceNum: 12, cat: "kager", emoji: "🥨", tip: "Nok til både din nisseven og sidekammeraten!" },
+  { title: "Frem Jule-Sodavand / Hindbærbrus", store: "Rema 1000", storeClass: "store-rema", price: "9 kr.", priceNum: 9, cat: "drikke", emoji: "🥤", tip: "Sæt en rød sløjfe eller en lille nissehue på flasken!" },
+  { title: "Marabou Mælkechokolade / Oreo", store: "Føtex", storeClass: "store-foetex", price: "18 kr.", priceNum: 18, cat: "slik", emoji: "🍫", tip: "Luksus-forkælelse til fredags-modulet!" },
+  { title: "Chokolade-Julemand i sølvpapir", store: "Netto", storeClass: "store-netto", price: "8 kr.", priceNum: 8, cat: "slik", emoji: "🎁", tip: "Billig, hyggelig og nem at gemme i tasken uden den bliver mast." },
+  { title: "Pepsi Max / Coca-Cola Zero (0,5L)", store: "365discount", storeClass: "store-365", price: "10 kr.", priceNum: 10, cat: "drikke", emoji: "🥫", tip: "Iskold redning til de lange moduler over middag!" }
 ];
 
 const DEMO_ROWS = [
@@ -313,9 +313,9 @@ function getEffectiveFirebaseConfig() {
   if (
     fileFirebaseConfig &&
     fileFirebaseConfig.apiKey &&
-    !fileFirebaseConfig.apiKey.includes("INDSÃ†T_") &&
+    !fileFirebaseConfig.apiKey.includes("INDSÆT_") &&
     fileFirebaseConfig.projectId &&
-    !fileFirebaseConfig.projectId.includes("INDSÃ†T_")
+    !fileFirebaseConfig.projectId.includes("INDSÆT_")
   ) {
     return fileFirebaseConfig;
   }
@@ -360,7 +360,7 @@ async function ensureDemoDataIfEmpty() {
 // ============================================================================
 async function loadClassRosterAndProfiles() {
   const select = document.getElementById("studentSelect");
-  if (select && !classRoster.length) select.innerHTML = `<option value="">IndlÃ¦ser klasseliste...</option>`;
+  if (select && !classRoster.length) select.innerHTML = `<option value="">Indlæser klasseliste...</option>`;
 
   try {
     if (isFirebaseConnected) {
@@ -394,7 +394,7 @@ function checkIfCurrentUserWasKicked() {
   const prof = classProfiles[currentUser.name];
   if (prof && prof.forceLogoutAt && prof.forceLogoutAt > currentLoginTimestamp) {
     handleLogout();
-    showLoginError("ðŸ”„ Nissechefen har nulstillet din session â€“ log venligst ind igen!");
+    showLoginError("🔄 Nissechefen har nulstillet din session – log venligst ind igen!");
   }
 }
 
@@ -479,11 +479,11 @@ function renderStudentDropdown() {
   const select = document.getElementById("studentSelect");
   if (!select) return;
   if (!classRoster.length) {
-    select.innerHTML = `<option value="">Ingen elever indlÃ¦st endnu (Klik pÃ¥ Nissechef-linket)</option>`;
+    select.innerHTML = `<option value="">Ingen elever indlæst endnu (Klik på Nissechef-linket)</option>`;
     return;
   }
   select.innerHTML =
-    `<option value="">-- VÃ¦lg dit navn (${classRoster.length} elever) --</option>` +
+    `<option value="">-- Vælg dit navn (${classRoster.length} elever) --</option>` +
     classRoster
       .map((name) => {
         const prof = getPersonProfile(name);
@@ -557,7 +557,7 @@ async function fetchUserByNameAndPin(name, pin) {
 async function saveCurrentUserProgress() {
   if (!currentUser) return;
   const syncBadge = document.getElementById("detectiveSyncBadge");
-  if (syncBadge) syncBadge.textContent = "â³ Gemmer...";
+  if (syncBadge) syncBadge.textContent = "⏳ Gemmer...";
 
   try {
     const payload = {
@@ -581,7 +581,7 @@ async function saveCurrentUserProgress() {
     }
 
     await syncStudentRevealSummary();
-    if (syncBadge) syncBadge.textContent = "â˜ï¸ Gemt";
+    if (syncBadge) syncBadge.textContent = "☁️ Gemt";
   } catch (err) {
     console.error("Fejl ved gemning:", err);
   }
@@ -790,7 +790,7 @@ async function handleLogin(e) {
   const lock = checkLoginLockout();
   if (lock.locked) {
     playSound("miss");
-    showLoginError(`â³ For mange forkerte forsÃ¸g. Vent ${lock.secondsLeft} sekunder.`);
+    showLoginError(`⏳ For mange forkerte forsøg. Vent ${lock.secondsLeft} sekunder.`);
     return;
   }
 
@@ -800,11 +800,11 @@ async function handleLogin(e) {
   const submitBtn = document.getElementById("loginSubmitBtn");
   alertBox.classList.add("hidden");
 
-  if (!name) { showLoginError("VÃ¦lg venligst dit navn."); return; }
-  if (!/^\d{4}$/.test(pin)) { showLoginError("Din PIN-kode skal vÃ¦re 4 cifre."); return; }
+  if (!name) { showLoginError("Vælg venligst dit navn."); return; }
+  if (!/^\d{4}$/.test(pin)) { showLoginError("Din PIN-kode skal være 4 cifre."); return; }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "ðŸŽ„ LÃ¥ser Nissehuset op...";
+  submitBtn.textContent = "🎄 Låser Nissehuset op...";
 
   try {
     await loadClassRosterAndProfiles();
@@ -826,10 +826,10 @@ async function handleLogin(e) {
     playSound("reveal");
     enterAuthenticatedApp();
   } catch (err) {
-    showLoginError("Der opstod en fejl ved login. PrÃ¸v igen.");
+    showLoginError("Der opstod en fejl ved login. Prøv igen.");
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "ðŸŽ„ TrÃ¦d ind i Nissehuset";
+    submitBtn.textContent = "🎄 Træd ind i Nissehuset";
   }
 }
 
@@ -966,12 +966,21 @@ function refreshHeaderAndHomeUI() {
 
   const welcomeTitle = document.getElementById("homeWelcomeTitle");
   welcomeTitle.textContent = myProf.nickname
-    ? `GlÃ¦delig jul, ${myProf.displayName} ("${myProf.nickname}")! ðŸŽ…`
-    : `GlÃ¦delig jul, ${myProf.displayName}! ðŸŽ…`;
+    ? `Glædelig jul, ${myProf.displayName} ("${myProf.nickname}")! 🎅`
+    : `Glædelig jul, ${myProf.displayName}! 🎅`;
+
+  const cdChip = document.getElementById("homeCountdownChip");
+  if (cdChip) {
+    const now = new Date();
+    const xmas = new Date(now.getFullYear(), 11, 24);
+    if (now > xmas) xmas.setFullYear(xmas.getFullYear() + 1);
+    const diffDays = Math.ceil((xmas - now) / (1000 * 60 * 60 * 24));
+    cdChip.textContent = diffDays === 0 ? "🎅 Glædelig Juleaften i dag!" : `🎄 ${diffDays} dage til Juleaften`;
+  }
 }
 
 // ============================================================================
-// ðŸ“… JULEKALENDER (24 MAGISKE 3D-LÃ…GER + FORSIDE INTRO + ADMIN REDAKTÃ˜R)
+// 📅 JULEKALENDER (24 MAGISKE 3D-LÅGER + FORSIDE INTRO + ADMIN REDAKTØR)
 // ============================================================================
 function getOpenedDoorsSet() {
   if (!currentUser) return new Set();
@@ -1014,11 +1023,11 @@ function renderHomeCalendarIntro() {
     const snippet = entry.body.length > 155 ? entry.body.slice(0, 155) + "..." : entry.body;
     previewEl.innerHTML = `
       <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
-        âœ¨ LÃ¥ge ${latestDay}: ${escapeHtml(entry.title)}
+        ✨ Låge ${latestDay}: ${escapeHtml(entry.title)}
       </div>
       <div style="margin-bottom: 10px;">"${escapeHtml(snippet)}"</div>
       <button type="button" class="btn btn-outline btn-sm" id="homeOpenLatestDoorBtn">
-        ðŸ“– LÃ¦s hele dagens lÃ¥ge â†’
+        📖 Læs hele dagens låge →
       </button>
     `;
     const btn = document.getElementById("homeOpenLatestDoorBtn");
@@ -1029,7 +1038,7 @@ function renderHomeCalendarIntro() {
       });
     }
   } else {
-    previewEl.innerHTML = `LÃ¥gerne gÃ¸r sig klar til 1. december â€“ klik ind pÃ¥ Julekalenderen for at se alle 24 lÃ¥ger!`;
+    previewEl.innerHTML = `Lågerne gør sig klar til 1. december – klik ind på Julekalenderen for at se alle 24 låger!`;
   }
 }
 
@@ -1047,17 +1056,17 @@ function buildSingleCalendarDoorHtml(day, openedSet, specialDays) {
       data-cal-day="${day}"
     >
       <div class="cal-door-inside">
-        <div style="font-size: ${isFrontDoor ? "2rem" : "1.55rem"}; margin-bottom: 4px;">${isFrontDoor ? "ðŸŒŸðŸŽ„" : "âœ¨ðŸ“–"}</div>
+        <div style="font-size: ${isFrontDoor ? "2rem" : "1.55rem"}; margin-bottom: 4px;">${isFrontDoor ? "🌟🎄" : "✨📖"}</div>
         <div style="font-size: 0.75rem; font-weight: 800; color: var(--gold-light); line-height: 1.25;">
-          ${entry ? escapeHtml(entry.title.slice(0, 32)) : `LÃ¥ge ${day}`}
+          ${entry ? escapeHtml(entry.title.slice(0, 32)) : `Låge ${day}`}
         </div>
-        <div style="font-size: 0.66rem; color: var(--text-muted); margin-top: 4px;">Klik for at lÃ¦se</div>
+        <div style="font-size: 0.66rem; color: var(--text-muted); margin-top: 4px;">Klik for at læse</div>
       </div>
 
       <div class="cal-door-front">
-        <div class="cal-door-number">${isFrontDoor ? "ðŸŽ 24" : day}</div>
+        <div class="cal-door-number">${isFrontDoor ? "🎁 24" : day}</div>
         <div class="cal-door-sub">
-          ${unlockable ? (isOpened ? "Ã…bnet âœ¨" : isFrontDoor ? "âœ¨ Juleaften!" : "âœ¨ Ã…bn lÃ¥ge!") : `ðŸ”’ ${day}. dec`}
+          ${unlockable ? (isOpened ? "Åbnet ✨" : isFrontDoor ? "✨ Juleaften!" : "✨ Åbn låge!") : `🔒 ${day}. dec`}
         </div>
       </div>
     </div>
@@ -1074,7 +1083,7 @@ function renderAdventCalendarGrid() {
 
   const now = new Date();
   if (todayBadge) {
-    todayBadge.textContent = `ðŸ“… I dag: ${now.toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
+    todayBadge.textContent = `📅 I dag: ${now.toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
   }
 
   const openedSet = getOpenedDoorsSet();
@@ -1096,34 +1105,163 @@ function renderAdventCalendarGrid() {
 
 let julehusLightThemeIdx = 0;
 const JULEHUS_LIGHT_THEMES = [
-  { cls: "lights-gold", label: "âœ¨ Husets julelys skiftede til Varm Guld-Jul!" },
-  { cls: "lights-ice", label: "â„ï¸ Husets julelys skiftede til Frostklar Nordlys-BlÃ¥!" },
-  { cls: "lights-ruby", label: "â¤ï¸ Husets julelys skiftede til Klassisk Nisse-RÃ¸d!" }
+  { cls: "lights-gold", label: "✨ Husets julelys skiftede til Varm Guld-Jul!" },
+  { cls: "lights-ice", label: "❄️ Husets julelys skiftede til Frostklar Nordlys-Blå!" },
+  { cls: "lights-ruby", label: "❤️ Husets julelys skiftede til Klassisk Nisse-Rød!" },
+  { cls: "lights-rainbow", label: "🌈 Husets julelys skiftede til Festlig Regnbue-Jul!" }
 ];
 
+let julehusWeatherIdx = 0;
+const JULEHUS_WEATHERS = [
+  { cls: "weather-aurora", pill: "🌌 Nordlys-Nat • Skift vejr ↻", orb: "🌙", toast: "🌌 Nordlys danser over Julekalender-huset med stjerneskud!" },
+  { cls: "weather-blizzard", pill: "❄️ Snestorm • Skift vejr ↻", orb: "🌨️", toast: "❄️ Hold på nissehuen! Der blæser en frisk snestorm forbi huset!" },
+  { cls: "weather-sunset", pill: "🌅 Solnedgang • Skift vejr ↻", orb: "🌇", toast: "🌅 Gylden vinter-solnedgang lyser sneen op på taget!" },
+  { cls: "weather-day", pill: "☀️ Frostklar Dag • Skift vejr ↻", orb: "☀️", toast: "☀️ Frostklar og solrig decemberdag over Julehuset!" }
+];
+let triggerWeatherShootingStar = null;
+
+function initJulehusWeatherEngine() {
+  const canvas = document.getElementById("julehusWeatherCanvas");
+  const sceneEl = document.getElementById("julehusScene");
+  if (!canvas || !sceneEl) return;
+
+  const ctx = canvas.getContext("2d");
+  const flakes = Array.from({ length: 78 }, () => ({
+    x: Math.random() * 900,
+    y: Math.random() * 680,
+    r: 1.2 + Math.random() * 2.6,
+    vy: 0.45 + Math.random() * 1.1,
+    vx: -0.3 + Math.random() * 0.6,
+    alpha: 0.25 + Math.random() * 0.65
+  }));
+  const shootingStars = [];
+
+  triggerWeatherShootingStar = () => {
+    const w = canvas.width || 800;
+    shootingStars.push({
+      x: w * (0.2 + Math.random() * 0.6),
+      y: 16 + Math.random() * 60,
+      vx: -7 - Math.random() * 4,
+      vy: 2.5 + Math.random() * 2,
+      life: 1.0
+    });
+  };
+
+  function resizeWeatherCanvas() {
+    const rect = sceneEl.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+    }
+  }
+  resizeWeatherCanvas();
+  window.addEventListener("resize", resizeWeatherCanvas);
+
+  function tick() {
+    if (currentMainPage === "calendar") {
+      if (canvas.width === 0) resizeWeatherCanvas();
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w > 0 && h > 0) {
+        ctx.clearRect(0, 0, w, h);
+
+        const mode = JULEHUS_WEATHERS[julehusWeatherIdx].cls;
+        const windX = mode === "weather-blizzard" ? -3.4 : mode === "weather-sunset" ? 0.55 : -0.25;
+        const speedMult = mode === "weather-blizzard" ? 2.6 : mode === "weather-day" ? 0.75 : 1.0;
+
+        if (mode === "weather-aurora" && Math.random() < 0.008) {
+          triggerWeatherShootingStar();
+        }
+
+        for (const f of flakes) {
+          f.x += f.vx + windX;
+          f.y += f.vy * speedMult;
+          if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+          if (f.x < -8) f.x = w + 6;
+          if (f.x > w + 8) f.x = -6;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, mode === "weather-blizzard" ? f.r * 1.15 : f.r, 0, Math.PI * 2);
+          if (mode === "weather-sunset") {
+            ctx.fillStyle = `rgba(254, 240, 199, ${f.alpha * 0.85})`;
+          } else if (mode === "weather-day") {
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha * 0.9})`;
+          } else {
+            ctx.fillStyle = `rgba(226, 242, 255, ${f.alpha})`;
+          }
+          ctx.fill();
+        }
+
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const s = shootingStars[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.life -= 0.028;
+          if (s.life <= 0) { shootingStars.splice(i, 1); continue; }
+          const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 8, s.y - s.vy * 8);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${s.life})`);
+          grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x - s.vx * 8, s.y - s.vy * 8);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  setInterval(() => {
+    if (currentMainPage === "calendar") {
+      applyJulehusWeather((julehusWeatherIdx + 1) % JULEHUS_WEATHERS.length, false);
+    }
+  }, 28000);
+}
+
+function applyJulehusWeather(idx, withSound = false) {
+  const sceneEl = document.getElementById("julehusScene");
+  const weatherBtn = document.getElementById("houseWeatherBtn");
+  const moonBtn = document.getElementById("houseMoonBtn");
+  if (!sceneEl) return;
+
+  julehusWeatherIdx = idx % JULEHUS_WEATHERS.length;
+  JULEHUS_WEATHERS.forEach((w) => sceneEl.classList.remove(w.cls));
+  const active = JULEHUS_WEATHERS[julehusWeatherIdx];
+  sceneEl.classList.add(active.cls);
+  if (weatherBtn) weatherBtn.textContent = active.pill;
+  if (moonBtn) moonBtn.textContent = active.orb;
+  if (withSound) {
+    playSound("weather");
+    setJulehusToast(active.toast);
+  }
+}
+
 const STAR_WISHES = [
-  "ðŸŒŸ Ã˜nskestjernen blinker: Din nisseven har allerede noget sjovt i Ã¦rmet!",
-  "âœ¨ StjernestÃ¸v! MÃ¥ske gemmer dagens bedste spor sig pÃ¥ en post-it i klassen?",
-  "ðŸŒ  Du Ã¸nskede dig ekstra julemagi â€“ held og lykke i nÃ¦ste Nisse-Stratego kamp!",
-  "â­ Stjernen hvisker: Husk at tjekke din nissevens Ã¸nsker pÃ¥ forsiden!"
+  "🌟 Ønskestjernen blinker: Din nisseven har allerede noget sjovt i ærmet!",
+  "✨ Stjernestøv! Måske gemmer dagens bedste spor sig på en post-it i klassen?",
+  "🌠 Du ønskede dig ekstra julemagi – held og lykke i næste Nisse-Stratego kamp!",
+  "⭐ Stjernen hvisker: Husk at tjekke din nissevens ønsker på forsiden!"
 ];
 
 const CHIMNEY_QUOTES = [
-  "ðŸŽ… Ho-ho-ho! Nissen sad fast i skorstenen med en hel pose pebernÃ¸dder!",
-  "ðŸ’¨ Puf! Der flÃ¸j kanel-rÃ¸g og en lille nissehue op af skorstenen!",
-  "ðŸª Nissen i skorstenen rÃ¥ber: 'Hvem spiste mine brunkager i gÃ¥r?!'"
+  "🎅 Ho-ho-ho! Nissen sad fast i skorstenen med en hel pose pebernødder!",
+  "💨 Puf! Der fløj kanel-røg og en lille nissehue op af skorstenen!",
+  "🍪 Nissen i skorstenen råber: 'Hvem spiste mine brunkager i går?!'"
 ];
 
 const SNOWMAN_QUOTES = [
-  "â›„ Brrr! Snemanden ryster sne af nÃ¦sen og kaster en venlig snebold tilbage!",
-  "â„ï¸ Snemanden siger: 'Jeg fryser ikke â€“ men din hemmelige nisse sveder lidt nu!'",
-  "ðŸ¥• Pas pÃ¥ gulerodsnÃ¦sen! Snemanden griner og sender frost-konfetti i luften!"
+  "⛄ Brrr! Snemanden ryster sne af næsen og kaster en venlig snebold tilbage!",
+  "❄️ Snemanden siger: 'Jeg fryser ikke – men din hemmelige nisse sveder lidt nu!'",
+  "🥕 Pas på gulerodsnæsen! Snemanden griner og sender frost-konfetti i luften!"
 ];
 
 const DOORBELL_QUOTES = [
-  "ðŸ”” Ding-dong! Ingen Ã¥bner endnu â€“ nisserne pakker gaver ind bag lÃ¥ge 24!",
-  "ðŸ”” Kling-klang! En drillenisse kigger hurtigt ud gennem brevsprÃ¦kken og fniser!",
-  "ðŸ”” Ding-dong! Det dufter af risengrÃ¸d og varme Ã¦bleskiver inde fra stuen!"
+  "🔔 Ding-dong! Ingen åbner endnu – nisserne pakker gaver ind bag låge 24!",
+  "🔔 Kling-klang! En drillenisse kigger hurtigt ud gennem brevsprækken og fniser!",
+  "🔔 Ding-dong! Det dufter af risengrød og varme æbleskiver inde fra stuen!"
 ];
 
 function setJulehusToast(msg) {
@@ -1153,7 +1291,7 @@ function setupJulehusInteractiveProps() {
       sleighEl.classList.remove("soaring");
       void sleighEl.offsetWidth;
       sleighEl.classList.add("soaring");
-      setJulehusToast("ðŸ¦ŒðŸ›· Julemandens slÃ¦de suser forbi fuldmÃ¥nen over klassens Julehus!");
+      setJulehusToast("🦌🛷 Julemandens slæde suser forbi fuldmånen over klassens Julehus!");
       setTimeout(() => sleighEl.classList.remove("soaring"), 3900);
     });
   }
@@ -1161,6 +1299,7 @@ function setupJulehusInteractiveProps() {
   if (starBtn) {
     starBtn.addEventListener("click", () => {
       playSound("suspect");
+      if (triggerWeatherShootingStar) triggerWeatherShootingStar();
       const rect = starBtn.getBoundingClientRect();
       triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
       const quote = STAR_WISHES[Math.floor(Math.random() * STAR_WISHES.length)];
@@ -1168,9 +1307,16 @@ function setupJulehusInteractiveProps() {
     });
   }
 
+  const weatherBtn = document.getElementById("houseWeatherBtn");
+  if (weatherBtn) {
+    weatherBtn.addEventListener("click", () => {
+      applyJulehusWeather((julehusWeatherIdx + 1) % JULEHUS_WEATHERS.length, true);
+    });
+  }
+
   if (chimneyBtn) {
     chimneyBtn.addEventListener("click", () => {
-      playSound("pop");
+      playSound("bubble");
       if (chimneyElf) {
         chimneyElf.style.transform = "translateY(-14px) scale(1.38) rotate(-10deg)";
         setTimeout(() => {
@@ -1186,7 +1332,7 @@ function setupJulehusInteractiveProps() {
 
   if (treeBtn && sceneEl) {
     treeBtn.addEventListener("click", () => {
-      playSound("suspect");
+      playSound("lights");
       julehusLightThemeIdx = (julehusLightThemeIdx + 1) % JULEHUS_LIGHT_THEMES.length;
       JULEHUS_LIGHT_THEMES.forEach((t) => sceneEl.classList.remove(t.cls));
       const active = JULEHUS_LIGHT_THEMES[julehusLightThemeIdx];
@@ -1234,10 +1380,10 @@ function handleAdventCalendarClick(e) {
     return;
   }
 
-  // Dramatic 3D door-swing + sparkle explosion!
+  // Dramatic 3D door-swing + real wooden door open sound + sparkle explosion!
   const rect = frame.getBoundingClientRect();
   triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-  playSound("reveal");
+  playSound("door");
 
   const alreadyOpen = frame.classList.contains("is-open");
   frame.classList.add("is-open");
@@ -1249,8 +1395,8 @@ function handleAdventCalendarClick(e) {
       if (res) {
         setJulehusToast(
           res.unlockedItem
-            ? `ðŸŽ LÃ¥ge ${day} Ã¥bnet! +25 â„ï¸ Sne-Point & GRATIS tÃ¸j-drop: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
-            : `âœ¨ LÃ¥ge ${day} Ã¥bnet! Du fik +25 â„ï¸ Sne-Point til din snemand!`
+            ? `🎁 Låge ${day} åbnet! +25 ❄️ Sne-Point & GRATIS tøj-drop: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
+            : `✨ Låge ${day} åbnet! Du fik +25 ❄️ Sne-Point til din snemand!`
         );
       }
     });
@@ -1262,7 +1408,7 @@ function handleAdventCalendarClick(e) {
 }
 
 // ============================================================================
-// â›„ SNEMANDS-STUDIE, KUGLE-LEVELS, TÃ˜JSKAB & DAGENS JULE-QUIZ
+// ⛄ SNEMANDS-STUDIE, KUGLE-LEVELS, TØJSKAB & DAGENS JULE-QUIZ
 // ============================================================================
 let activeWardrobeCategory = "hat";
 let activeQuizState = {
@@ -1356,10 +1502,10 @@ function renderHomeSnowmanWidget() {
   if (yardPrev) yardPrev.innerHTML = renderSnowmanSvg(sm, 74);
 
   const ptsPill = document.getElementById("homeSnowmanPointsPill");
-  if (ptsPill) ptsPill.textContent = `â„ï¸ ${sm.points} pt`;
+  if (ptsPill) ptsPill.textContent = `❄️ ${sm.points} pt`;
 
   const tierLbl = document.getElementById("homeSnowmanTierLabel");
-  if (tierLbl) tierLbl.textContent = `${activeBalls} Kugler â€¢ ${tier.current.title}`;
+  if (tierLbl) tierLbl.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
 
   const bar = document.getElementById("homeSnowmanProgressBar");
   if (bar) bar.style.width = `${tier.progressPct}%`;
@@ -1367,8 +1513,8 @@ function renderHomeSnowmanWidget() {
   const hint = document.getElementById("homeSnowmanNextHint");
   if (hint) {
     hint.textContent = tier.next
-      ? `${tier.next.minPoints - sm.points} pt til ${tier.next.balls} kugler! ${quizDoneToday ? "" : "â€¢ ðŸ§  Dagens Quiz klar!"}`
-      : `ðŸ‘‘ Maks-level opnÃ¥et! ${quizDoneToday ? "" : "â€¢ ðŸ§  Tag Dagens Quiz for tÃ¸j!"}`;
+      ? `${tier.next.minPoints - sm.points} pt til ${tier.next.balls} kugler! ${quizDoneToday ? "" : "• 🧠 Dagens Quiz klar!"}`
+      : `👑 Maks-level opnået! ${quizDoneToday ? "" : "• 🧠 Tag Dagens Quiz for tøj!"}`;
   }
 
   const quizDot = document.getElementById("headerQuizDot");
@@ -1390,10 +1536,10 @@ function renderSnowmanStudio() {
   if (ownerEl) ownerEl.textContent = prof.displayName;
 
   const ptsBadge = document.getElementById("studioPointsBadge");
-  if (ptsBadge) ptsBadge.textContent = `â„ï¸ ${sm.points} Sne-Point`;
+  if (ptsBadge) ptsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
 
   const tierTitle = document.getElementById("studioTierTitle");
-  if (tierTitle) tierTitle.textContent = `${activeBalls} Kugler â€¢ ${tier.current.title}`;
+  if (tierTitle) tierTitle.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
 
   const tierBar = document.getElementById("studioTierBar");
   if (tierBar) tierBar.style.width = `${tier.progressPct}%`;
@@ -1402,7 +1548,7 @@ function renderSnowmanStudio() {
   if (tierHint) {
     tierHint.textContent = tier.next
       ? `Mangler ${tier.next.minPoints - sm.points} Sne-Point for at vokse til ${tier.next.balls} snemandskugler!`
-      : "ðŸ‘‘ Legendarisk! Du har lÃ¥st op for alle 5 snemandskugler!";
+      : "👑 Legendarisk! Du har låst op for alle 5 snemandskugler!";
   }
 
   // Clickable Snowball Count Tier Selector (2, 3, 4, 5 Kugler)
@@ -1416,9 +1562,9 @@ function renderSnowmanStudio() {
           type="button"
           class="ball-tier-btn ${isActive ? "active" : ""} ${unlocked ? "" : "locked"}"
           data-select-balls="${t.balls}"
-          ${unlocked ? "" : `title="KrÃ¦ver ${t.minPoints} Sne-Point"`}
+          ${unlocked ? "" : `title="Kræver ${t.minPoints} Sne-Point"`}
         >
-          ${unlocked ? `â›„ ${t.balls} Kugler` : `ðŸ”’ ${t.balls} (${t.minPoints} pt)`}
+          ${unlocked ? `⛄ ${t.balls} Kugler` : `🔒 ${t.balls} (${t.minPoints} pt)`}
         </button>
       `;
     }).join("");
@@ -1440,7 +1586,7 @@ function renderSnowmanStudio() {
   const allItems = getAllCatalogItemsFlat();
   const ownedSet = new Set(sm.unlockedItems);
   const countEl = document.getElementById("wardrobeUnlockedCount");
-  if (countEl) countEl.textContent = `${ownedSet.size} / ${allItems.length} lÃ¥st op`;
+  if (countEl) countEl.textContent = `${ownedSet.size} / ${allItems.length} låst op`;
 
   // Wardrobe Items Grid for current category
   const grid = document.getElementById("wardrobeItemsGrid");
@@ -1461,7 +1607,7 @@ function renderSnowmanStudio() {
             <div style="font-size: 1.9rem; line-height: 1;">${item.emoji}</div>
             <div style="font-size: 0.8rem; font-weight: 800; line-height: 1.25;">${escapeHtml(item.name)}</div>
             <div style="font-size: 0.72rem; font-weight: 800; color: ${equipped ? "var(--emerald-light)" : owned ? "var(--ice-light)" : canAfford ? "var(--gold-light)" : "var(--text-dim)"};">
-              ${equipped ? "âœ… PÃ¥ nu" : owned ? "ðŸ‘— Tag pÃ¥" : `ðŸ”’ ${item.cost} â„ï¸ pt`}
+              ${equipped ? "✅ På nu" : owned ? "👗 Tag på" : `🔒 ${item.cost} ❄️ pt`}
             </div>
           </button>
         `;
@@ -1481,18 +1627,18 @@ function renderDailyQuiz() {
   const todayKey = getTodayDateKey();
 
   if (sm.lastQuizDate === todayKey) {
-    if (badge) badge.textContent = `âœ… Klaret i dag â€¢ ðŸ”¥ ${sm.quizStreak || 1} dages streak`;
+    if (badge) badge.textContent = `✅ Klaret i dag • 🔥 ${sm.quizStreak || 1} dages streak`;
     container.innerHTML = `
       <div style="padding: 14px 4px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
           <div style="font-size: 1rem; font-weight: 800; color: var(--emerald-light); margin-bottom: 4px;">
-            ðŸŽ‰ Du har allerede klaret Dagens Jule-Quiz!
+            🎉 Du har allerede klaret Dagens Jule-Quiz!
           </div>
           <p style="font-size: 0.86rem; color: var(--text-muted);">
-            Kom tilbage i morgen for 3 splinternye spÃ¸rgsmÃ¥l og endnu et gratis tÃ¸j-drop til din snemand â€” eller tjen flere Sne-Point i 3D-Spillene nu!
+            Kom tilbage i morgen for 3 splinternye spørgsmål og endnu et gratis tøj-drop til din snemand — eller tjen flere Sne-Point i 3D-Spillene nu!
           </p>
         </div>
-        <button type="button" class="btn btn-gold btn-sm" data-quiz-go-arcade="1">ðŸŽ® Spil 3D-Spil for flere point â†’</button>
+        <button type="button" class="btn btn-gold btn-sm" data-quiz-go-arcade="1">🎮 Spil 3D-Spil for flere point →</button>
       </div>
     `;
     const goBtn = container.querySelector("[data-quiz-go-arcade]");
@@ -1506,7 +1652,7 @@ function renderDailyQuiz() {
 
   const questions = getTodaysQuizQuestions();
   const qObj = questions[activeQuizState.step];
-  if (badge) badge.textContent = `SpÃ¸rgsmÃ¥l ${activeQuizState.step + 1} af ${questions.length} â€¢ ðŸŽ Gratis TÃ¸j-Drop`;
+  if (badge) badge.textContent = `Spørgsmål ${activeQuizState.step + 1} af ${questions.length} • 🎁 Gratis Tøj-Drop`;
 
   container.innerHTML = `
     <div style="font-size: 1.02rem; font-weight: 800; color: #fff; line-height: 1.45;">
@@ -1544,9 +1690,9 @@ async function handleDailyQuizAnswerClick(optIdx) {
 
   if (isCorrect) {
     activeQuizState.correctCount += 1;
-    playSound("coin");
+    playSound("quiz_ok");
   } else {
-    playSound("miss");
+    playSound("quiz_wrong");
   }
 
   setTimeout(async () => {
@@ -1569,10 +1715,10 @@ async function handleDailyQuizAnswerClick(optIdx) {
       triggerConfettiBurst();
 
       const dropText = res?.unlockedItem
-        ? ` + GRATIS TÃ˜J-DROP: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
-        : " + 50 ekstra bonus-point (du ejer allerede alt tÃ¸j!)";
-      const levelText = res?.leveledUpBalls ? ` â›„ NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
-      showStudioRewardBanner(`ðŸ§  Dagens Quiz klaret (${correct}/${questions.length} rigtige)! +${earned} â„ï¸ Sne-Point${dropText}${levelText}`);
+        ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
+        : " + 50 ekstra bonus-point (du ejer allerede alt tøj!)";
+      const levelText = res?.leveledUpBalls ? ` ⛄ NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
+      showStudioRewardBanner(`🧠 Dagens Quiz klaret (${correct}/${questions.length} rigtige)! +${earned} ❄️ Sne-Point${dropText}${levelText}`);
     }
   }, 850);
 }
@@ -1587,7 +1733,7 @@ function setupSnowmanStudioInteractions() {
     if (targetBalls > maxUnlocked) {
       playSound("miss");
       const tier = SNOWBALL_TIERS.find((t) => t.balls === targetBalls);
-      showStudioRewardBanner(`ðŸ”’ Du mangler ${tier.minPoints - sm.points} â„ï¸ Sne-Point for at lÃ¥se op for ${targetBalls} kugler! Spil 3D-spil eller tag Dagens Quiz!`);
+      showStudioRewardBanner(`🔒 Du mangler ${tier.minPoints - sm.points} ❄️ Sne-Point for at låse op for ${targetBalls} kugler! Spil 3D-spil eller tag Dagens Quiz!`);
       return;
     }
     playSound("pop");
@@ -1615,25 +1761,25 @@ function setupSnowmanStudioInteractions() {
     const ownedSet = new Set(sm.unlockedItems);
 
     if (ownedSet.has(itemId)) {
-      playSound("pop");
+      playSound("equip");
       sm[cat] = itemId;
       await saveMySnowman(sm);
       return;
     }
 
     if (sm.points < itemObj.cost) {
-      playSound("miss");
-      showStudioRewardBanner(`ðŸ”’ ${itemObj.emoji} ${itemObj.name} koster ${itemObj.cost} â„ï¸ Sne-Point (du mangler ${itemObj.cost - sm.points} pt â€” eller vind den gratis i Dagens Quiz / Minigames!)`);
+      playSound("quiz_wrong");
+      showStudioRewardBanner(`🔒 ${itemObj.emoji} ${itemObj.name} koster ${itemObj.cost} ❄️ Sne-Point (du mangler ${itemObj.cost - sm.points} pt — eller vind den gratis i Dagens Quiz / Minigames!)`);
       return;
     }
 
     sm.points -= itemObj.cost;
     sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, itemId]));
     sm[cat] = itemId;
-    playSound("suspect");
+    playSound("unlock");
     triggerConfettiBurst();
     await saveMySnowman(sm);
-    showStudioRewardBanner(`âœ¨ LÃ¥st op & taget pÃ¥: ${itemObj.emoji} ${itemObj.name}!`);
+    showStudioRewardBanner(`✨ Låst op & taget på: ${itemObj.emoji} ${itemObj.name}!`);
   });
 
   document.getElementById("dailyQuizContainer")?.addEventListener("click", (e) => {
@@ -1645,11 +1791,11 @@ function setupSnowmanStudioInteractions() {
 
 function openCalendarDoorModal(day) {
   const entry = calendarDays[String(day)] || {
-    title: `LÃ¥ge ${day} â€¢ GlÃ¦delig ${day}. december!`,
-    body: "Nissechefen er i fuld gang med at skrive dagens afsnit til julekalenderen â€“ kig forbi igen lige om lidt! ðŸŽ…âœ¨"
+    title: `Låge ${day} • Glædelig ${day}. december!`,
+    body: "Nissechefen er i fuld gang med at skrive dagens afsnit til julekalenderen – kig forbi igen lige om lidt! 🎅✨"
   };
 
-  document.getElementById("readerDayKicker").textContent = `âœ¨ LÃ¥ge ${day} â€¢ ${day}. December`;
+  document.getElementById("readerDayKicker").textContent = `✨ Låge ${day} • ${day}. December`;
   document.getElementById("readerTitle").textContent = entry.title;
   document.getElementById("readerBodyText").textContent = entry.body;
   document.getElementById("calendarReaderModal").classList.remove("hidden");
@@ -1666,7 +1812,7 @@ function initAdminCalendarDaySelector() {
   if (!select) return;
   select.innerHTML = Array.from({ length: 24 }, (_, i) => {
     const d = i + 1;
-    return `<option value="${d}">LÃ¥ge ${d} (${d}. december)</option>`;
+    return `<option value="${d}">Låge ${d} (${d}. december)</option>`;
   }).join("");
   loadSelectedDayIntoAdminCalendarEditor();
 }
@@ -1688,7 +1834,7 @@ function renderAdminCalendarPublishedList() {
     .sort((a, b) => a - b);
 
   if (!publishedDays.length) {
-    container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">Ingen lÃ¥ger udgivet endnu.</div>`;
+    container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">Ingen låger udgivet endnu.</div>`;
     return;
   }
 
@@ -1698,12 +1844,12 @@ function renderAdminCalendarPublishedList() {
       return `
         <div class="hairline-row">
           <div>
-            <strong>LÃ¥ge ${d}: ${escapeHtml(e.title)}</strong>
+            <strong>Låge ${d}: ${escapeHtml(e.title)}</strong>
             <span style="font-size:0.75rem; color:${e.forceOpen ? "var(--emerald-light)" : "var(--text-muted)"}; margin-left:8px;">
-              ${e.forceOpen ? "ðŸ”“ Ã…ben nu" : `ðŸ“… Ã…bner ${d}. dec`}
+              ${e.forceOpen ? "🔓 Åben nu" : `📅 Åbner ${d}. dec`}
             </span>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" data-edit-cal-day="${d}">âœï¸ RedigÃ©r</button>
+          <button type="button" class="btn btn-outline btn-sm" data-edit-cal-day="${d}">✏️ Redigér</button>
         </div>
       `;
     })
@@ -1727,13 +1873,13 @@ async function handleAdminCalendarSubmit(e) {
   playSound("win");
   triggerConfettiBurst();
   const alertEl = document.getElementById("adminCalendarAlert");
-  alertEl.textContent = `âœ¨ LÃ¥ge ${day} ("${title}") er nu udgivet til hele klassens Julekalender!`;
+  alertEl.textContent = `✨ Låge ${day} ("${title}") er nu udgivet til hele klassens Julekalender!`;
   alertEl.classList.remove("hidden");
   setTimeout(() => alertEl.classList.add("hidden"), 4500);
 }
 
 // ============================================================================
-// ðŸª„ STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 PAGE AT A TIME)
+// 🪄 STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 PAGE AT A TIME)
 // ============================================================================
 function openOnboardingWizard() {
   if (!currentUser) return;
@@ -1764,10 +1910,10 @@ function openOnboardingWizard() {
 function setWizardStep(stepIdx) {
   wizardCurrentStep = stepIdx;
   const stepTitles = [
-    "ðŸŽ„ TRIN 1 AF 4 â€¢ DIT NAVN & JULEKUGLE",
-    "ðŸ« TRIN 2 AF 4 â€¢ TING DU GODT KAN LIDE",
-    "ðŸŽ TRIN 3 AF 4 â€¢ DINE Ã˜NSKER TIL NISSEN & JUL",
-    "âœ¨ TRIN 4 AF 4 â€¢ KLAR TIL NISSEHUSET!"
+    "🎄 TRIN 1 AF 4 • DIT NAVN & JULEKUGLE",
+    "🍫 TRIN 2 AF 4 • TING DU GODT KAN LIDE",
+    "🎁 TRIN 3 AF 4 • DINE ØNSKER TIL NISSEN & JUL",
+    "✨ TRIN 4 AF 4 • KLAR TIL NISSEHUSET!"
   ];
   document.getElementById("wizardStepLabel").textContent = stepTitles[stepIdx];
 
@@ -1798,7 +1944,7 @@ function updateWizardLikeChipsUI() {
 function getCombinedWizardLikesString() {
   const tagsArr = Array.from(wizardSelectedLikeTags);
   const extraText = document.getElementById("wizLikesTextInput").value.trim();
-  if (tagsArr.length && extraText) return `${tagsArr.join(", ")} â€¢ ${extraText}`;
+  if (tagsArr.length && extraText) return `${tagsArr.join(", ")} • ${extraText}`;
   if (tagsArr.length) return tagsArr.join(", ");
   return extraText;
 }
@@ -1816,7 +1962,7 @@ function renderWizardStep4Summary() {
   const sm = getMySnowman();
   document.getElementById("wizFinalBaublePreview").innerHTML = `
     <div class="snowman-detective-card" style="cursor: default; width: 170px;">
-      <div class="snowman-ball-pill">â›„ ${getActiveSnowballsCount(sm)} Kugler</div>
+      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler</div>
       ${renderSnowmanSvg(sm, 108)}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
@@ -1824,10 +1970,10 @@ function renderWizardStep4Summary() {
   `;
 
   document.getElementById("wizSummaryBox").innerHTML = `
-    <div style="margin-bottom: 6px;"><strong>ðŸŽ… Dit Navn:</strong> ${escapeHtml(disp)} ${nick ? `("${escapeHtml(nick)}")` : ""}</div>
-    <div style="margin-bottom: 6px;"><strong>ðŸ« Kan godt lide:</strong> ${escapeHtml(likesCombined || "Ikke angivet")}</div>
-    <div style="margin-bottom: 6px;"><strong>ðŸŽ Ã˜nsker fra Nisseven:</strong> ${escapeHtml(nisseWish || "Ikke angivet")}</div>
-    <div><strong>ðŸŽ„ Ã˜nsker til Jul & andet:</strong> ${escapeHtml(christmasWish || "Ikke angivet")}</div>
+    <div style="margin-bottom: 6px;"><strong>🎅 Dit Navn:</strong> ${escapeHtml(disp)} ${nick ? `("${escapeHtml(nick)}")` : ""}</div>
+    <div style="margin-bottom: 6px;"><strong>🍫 Kan godt lide:</strong> ${escapeHtml(likesCombined || "Ikke angivet")}</div>
+    <div style="margin-bottom: 6px;"><strong>🎁 Ønsker fra Nisseven:</strong> ${escapeHtml(nisseWish || "Ikke angivet")}</div>
+    <div><strong>🎄 Ønsker til Jul & andet:</strong> ${escapeHtml(christmasWish || "Ikke angivet")}</div>
   `;
 }
 
@@ -1835,7 +1981,7 @@ async function handleFinishOnboardingWizard() {
   if (!currentUser) return;
   const btn = document.getElementById("wizFinishBtn");
   btn.disabled = true;
-  btn.textContent = "â³ Gemmer din profil...";
+  btn.textContent = "⏳ Gemmer din profil...";
 
   try {
     const isEmil = isEmilPerson(currentUser.name);
@@ -1867,7 +2013,7 @@ async function handleFinishOnboardingWizard() {
     console.error("Fejl ved gemning af onboarding:", e);
   } finally {
     btn.disabled = false;
-    btn.textContent = "ðŸŽ„ FuldfÃ¸r & TrÃ¦d ind!";
+    btn.textContent = "🎄 Fuldfør & Træd ind!";
   }
 }
 
@@ -1898,7 +2044,7 @@ function showTargetName() {
   box.classList.add("revealed");
   hiddenEl.classList.add("hidden");
   visibleWrap.classList.remove("hidden");
-  visibleEl.textContent = `ðŸŽ ${targetProf.displayName}`;
+  visibleEl.textContent = `🎁 ${targetProf.displayName}`;
 
   if (targetProf.nickname) {
     nickEl.textContent = `"${targetProf.nickname}"`;
@@ -1908,16 +2054,16 @@ function showTargetName() {
   }
 
   const hintLines = [];
-  if (targetProf.likesText) hintLines.push(`<div><strong>ðŸ« Kan godt lide:</strong> ${escapeHtml(targetProf.likesText)}</div>`);
-  if (targetProf.wishNote) hintLines.push(`<div><strong>ðŸŽ Ã˜nsker af sin nisse:</strong> "${escapeHtml(targetProf.wishNote)}"</div>`);
-  if (targetProf.christmasWish) hintLines.push(`<div><strong>ðŸŽ„ Ã˜nsker til jul & andet:</strong> "${escapeHtml(targetProf.christmasWish)}"</div>`);
+  if (targetProf.likesText) hintLines.push(`<div><strong>🍫 Kan godt lide:</strong> ${escapeHtml(targetProf.likesText)}</div>`);
+  if (targetProf.wishNote) hintLines.push(`<div><strong>🎁 Ønsker af sin nisse:</strong> "${escapeHtml(targetProf.wishNote)}"</div>`);
+  if (targetProf.christmasWish) hintLines.push(`<div><strong>🎄 Ønsker til jul & andet:</strong> "${escapeHtml(targetProf.christmasWish)}"</div>`);
 
   wishEl.innerHTML = hintLines.length
     ? hintLines.join("<div style='height:4px;'></div>")
-    : `<em>${escapeHtml(targetProf.displayName)} har ikke skrevet sine Ã¸nsker endnu.</em>`;
+    : `<em>${escapeHtml(targetProf.displayName)} har ikke skrevet sine ønsker endnu.</em>`;
   wishEl.classList.remove("hidden");
 
-  btn.textContent = "ðŸ™ˆ Skjul igen";
+  btn.textContent = "🙈 Skjul igen";
   const rect = box.getBoundingClientRect();
   triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
@@ -1937,23 +2083,23 @@ function hideTargetName() {
   document.getElementById("targetRevealBox").classList.remove("revealed");
   document.getElementById("targetNameHidden").classList.remove("hidden");
   document.getElementById("targetNameVisibleWrap").classList.add("hidden");
-  document.getElementById("targetCountdownText").textContent = "ðŸ‘€ Pas pÃ¥ sidemanden";
-  document.getElementById("toggleRevealBtn").textContent = "ðŸ‘ï¸ Vis min nisseven";
+  document.getElementById("targetCountdownText").textContent = "👀 Pas på sidemanden";
+  document.getElementById("toggleRevealBtn").textContent = "👁️ Vis min nisseven";
 }
 
 // ============================================================================
-// PAGE: ðŸŽ„ MISTÃ†NKTE & JULEKUGLER (1ST-TIME-ONLY AUTO-SLIDE!)
+// PAGE: 🎄 MISTÆNKTE & JULEKUGLER (1ST-TIME-ONLY AUTO-SLIDE!)
 // ============================================================================
 function populateFinalGuessDropdown() {
   const select = document.getElementById("finalGuessSelect");
   if (!select || !currentUser) return;
   const others = classRoster.filter((n) => n !== currentUser.name);
   select.innerHTML =
-    `<option value="">ðŸ¤” Stadig i tvivl...</option>` +
+    `<option value="">🤔 Stadig i tvivl...</option>` +
     others
       .map((n) => {
         const prof = getPersonProfile(n);
-        const label = prof.nickname ? `ðŸŽ¯ ${prof.displayName} ("${prof.nickname}")` : `ðŸŽ¯ ${prof.displayName}`;
+        const label = prof.nickname ? `🎯 ${prof.displayName} ("${prof.nickname}")` : `🎯 ${prof.displayName}`;
         return `<option value="${escapeHtml(n)}">${escapeHtml(label)}</option>`;
       })
       .join("");
@@ -2031,20 +2177,20 @@ function createBaubleHtml(originalName, index) {
       data-dy="${pos.dy || 0}"
       style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.02}s;"
     >
-      ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">ðŸŽ¯ HOVEDGÃ†T</div>` : ""}
-      <div class="snowman-ball-pill">â›„ ${activeBalls} Kugler${isSelf ? " â€¢ Dig" : ""}</div>
+      ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 HOVEDGÆT</div>` : ""}
+      <div class="snowman-ball-pill">⛄ ${activeBalls} Kugler${isSelf ? " • Dig" : ""}</div>
       <div style="margin: 2px 0 4px;">
         ${renderSnowmanSvg(prof.snowman, 94)}
       </div>
 
       <div class="bauble-person-name" title="${escapeHtml(prof.displayName)}">${escapeHtml(prof.displayName)}</div>
       ${prof.nickname ? `<div class="bauble-nickname-tag">"${escapeHtml(prof.nickname)}"</div>` : ""}
-      ${note ? `<div class="bauble-note-snippet" title="${escapeHtml(note)}">ðŸ“ ${escapeHtml(note)}</div>` : ""}
+      ${note ? `<div class="bauble-note-snippet" title="${escapeHtml(note)}">📝 ${escapeHtml(note)}</div>` : ""}
 
       <div class="bauble-action-row">
-        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">â›„ Mulig</button>` : ""}
-        ${status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">â­ MistÃ¦nk</button>` : ""}
-        ${status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">â„ï¸ Udeluk</button>` : ""}
+        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">⛄ Mulig</button>` : ""}
+        ${status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">⭐ Mistænk</button>` : ""}
+        ${status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">❄️ Udeluk</button>` : ""}
       </div>
     </div>
   `;
@@ -2082,7 +2228,7 @@ function renderBaubleArenas() {
   };
 
   renderSingleArena("arenaPossible", possibleNames.filter(matchesFilter), "Ingen mulige julekugler her.");
-  renderSingleArena("arenaSuspect", suspectNames.filter(matchesFilter), "Ingen hovedmistÃ¦nkte endnu.");
+  renderSingleArena("arenaSuspect", suspectNames.filter(matchesFilter), "Ingen hovedmistænkte endnu.");
   renderSingleArena("arenaExcluded", excludedNames.filter(matchesFilter), "Ingen udelukkede endnu.");
 }
 
@@ -2247,7 +2393,7 @@ function openBaubleModal(person) {
   activeModalPerson = person;
   const prof = getPersonProfile(person);
 
-  document.getElementById("modalPersonName").textContent = `ðŸŽ… ${prof.displayName}`;
+  document.getElementById("modalPersonName").textContent = `🎅 ${prof.displayName}`;
   document.getElementById("modalPersonNickname").textContent = prof.nickname ? `"${prof.nickname}"` : "";
   document.getElementById("modalNoteTextarea").value = getClassmateNote(person);
 
@@ -2261,8 +2407,8 @@ function openBaubleModal(person) {
   const finalGuessBtn = document.getElementById("modalSetFinalGuessBtn");
   finalGuessBtn.textContent =
     currentUser.topGuess === person
-      ? "ðŸŽ¯ Valgt som dit HovedgÃ¦t! (Klik for at fjerne)"
-      : "ðŸŽ¯ VÃ¦lg som mit officielle HovedgÃ¦t til afslÃ¸ringen";
+      ? "🎯 Valgt som dit Hovedgæt! (Klik for at fjerne)"
+      : "🎯 Vælg som mit officielle Hovedgæt til afsløringen";
 
   document.getElementById("baubleModal").classList.remove("hidden");
 }
@@ -2309,7 +2455,7 @@ function populateProfileForm() {
   document.getElementById("profileStandardNameRow").classList.toggle("hidden", isEmil);
 
   const regEl = document.getElementById("profileRegisteredAtText");
-  regEl.textContent = prof.registeredAt ? `âœ… Oprettet: ${formatDanishTimestamp(prof.registeredAt)}` : "";
+  regEl.textContent = prof.registeredAt ? `✅ Oprettet: ${formatDanishTimestamp(prof.registeredAt)}` : "";
 
   selectedProfileColorIdx = prof.colorIdx;
   updateProfileSwatchesUI();
@@ -2331,7 +2477,7 @@ function renderProfileBaublePreview() {
   const sm = getMySnowman();
   document.getElementById("profileBaublePreview").innerHTML = `
     <div class="snowman-detective-card" style="cursor: default; width: 175px;">
-      <div class="snowman-ball-pill">â›„ ${getActiveSnowballsCount(sm)} Kugler â€¢ â„ï¸ ${sm.points} pt</div>
+      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler • ❄️ ${sm.points} pt</div>
       ${renderSnowmanSvg(sm, 118)}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
@@ -2361,7 +2507,7 @@ async function handleSaveProfileForm(e) {
   renderStudentDropdown();
 
   const alertEl = document.getElementById("profileSaveAlert");
-  alertEl.textContent = "âœ¨ Din nisseprofil er gemt!";
+  alertEl.textContent = "✨ Din nisseprofil er gemt!";
   alertEl.classList.remove("hidden");
   setTimeout(() => alertEl.classList.add("hidden"), 4000);
 }
@@ -2372,7 +2518,7 @@ function renderMySavedNotesList() {
 
   const entries = Object.entries(currentUser.notes || {}).filter(([, n]) => n && n.trim());
   const guessHtml = currentUser.topGuess
-    ? `<div class="hairline-row"><span style="color:var(--gold-light); font-weight:800;">ðŸŽ¯ Dit HovedgÃ¦t til afslÃ¸ringen:</span><strong>${escapeHtml(getDisplayName(currentUser.topGuess))}</strong></div>`
+    ? `<div class="hairline-row"><span style="color:var(--gold-light); font-weight:800;">🎯 Dit Hovedgæt til afsløringen:</span><strong>${escapeHtml(getDisplayName(currentUser.topGuess))}</strong></div>`
     : "";
 
   if (!entries.length) {
@@ -2388,7 +2534,7 @@ function renderMySavedNotesList() {
 }
 
 // ============================================================================
-// ADMIN PANEL (Oprettelser + Smid Af, Julekalender-RedaktÃ¸r, AfslÃ¸ring & Sheets)
+// ADMIN PANEL (Oprettelser + Smid Af, Julekalender-Redaktør, Afsløring & Sheets)
 // ============================================================================
 async function handleAdminUnlock(e) {
   e.preventDefault();
@@ -2426,15 +2572,15 @@ async function renderAdminRegistrationsDashboard() {
       if (prof.onboardingCompleted) registeredCount++;
 
       const statusHtml = prof.onboardingCompleted
-        ? `<span style="color: var(--emerald-light); font-size: 0.8rem; font-weight: 800;">âœ… Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
-        : `<span style="color: var(--text-dim); font-size: 0.8rem;">â³ Ikke oprettet endnu</span>`;
+        ? `<span style="color: var(--emerald-light); font-size: 0.8rem; font-weight: 800;">✅ Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
+        : `<span style="color: var(--text-dim); font-size: 0.8rem;">⏳ Ikke oprettet endnu</span>`;
 
       return `
         <div class="hairline-row">
           <div>
-            <strong>ðŸŽ… ${escapeHtml(prof.displayName)}</strong>
+            <strong>🎅 ${escapeHtml(prof.displayName)}</strong>
             ${prof.displayName !== originalName ? `<span style="font-size:0.78rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
-            ${prof.nickname ? `<span style="font-size:0.78rem; color:var(--gold);"> â€¢ "${escapeHtml(prof.nickname)}"</span>` : ""}
+            ${prof.nickname ? `<span style="font-size:0.78rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
             <div style="margin-top:2px;">${statusHtml}</div>
           </div>
           <button
@@ -2444,7 +2590,7 @@ async function renderAdminRegistrationsDashboard() {
             style="border-color: rgba(244,63,94,0.45); color: #fda4af;"
             title="Smid brugeren af og nulstil deres oprettelses-status"
           >
-            ðŸ”„ Smid af / Nulstil
+            🔄 Smid af / Nulstil
           </button>
         </div>
       `;
@@ -2460,7 +2606,7 @@ async function renderAdminRevealShowDashboard() {
   const all = await fetchAllRevealNotesForAdmin();
 
   if (!all.length) {
-    container.innerHTML = `<div style="padding: 14px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen elever har gemt noter eller gÃ¦t endnu.</div>`;
+    container.innerHTML = `<div style="padding: 14px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen elever har gemt noter eller gæt endnu.</div>`;
     return;
   }
 
@@ -2471,15 +2617,15 @@ async function renderAdminRevealShowDashboard() {
       return `
         <div class="hairline-row" style="flex-direction: column; align-items: stretch;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:1rem;">ðŸŽ… ${escapeHtml(getDisplayName(entry.studentName))}</strong>
+            <strong style="font-size:1rem;">🎅 ${escapeHtml(getDisplayName(entry.studentName))}</strong>
             <span style="color:var(--gold-light); font-weight:800; font-size:0.84rem;">
-              ðŸŽ¯ GÃ¦tter pÃ¥: ${entry.topGuess ? escapeHtml(getDisplayName(entry.topGuess)) : "Ingen endnu"}
+              🎯 Gætter på: ${entry.topGuess ? escapeHtml(getDisplayName(entry.topGuess)) : "Ingen endnu"}
             </span>
           </div>
           ${
             notesEntries.length
               ? `<div style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
-                   ${notesEntries.map(([p, n]) => `<div>â€¢ Om <strong>${escapeHtml(getDisplayName(p))}</strong>: <em>"${escapeHtml(n)}"</em></div>`).join("")}
+                   ${notesEntries.map(([p, n]) => `<div>• Om <strong>${escapeHtml(getDisplayName(p))}</strong>: <em>"${escapeHtml(n)}"</em></div>`).join("")}
                  </div>`
               : ""
           }
@@ -2534,7 +2680,7 @@ function handleGeneratePins() {
 async function handleCopyTsvBack() {
   if (!adminParsedRows.length) return;
   const fullTsv = ["Navn\tPIN-kode\tEr nisseven for", ...adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`)].join("\n");
-  try { await navigator.clipboard.writeText(fullTsv); showAdminAlert("ðŸ“‹ Kopieret til Google Sheets!", "success"); } catch (_) {}
+  try { await navigator.clipboard.writeText(fullTsv); showAdminAlert("📋 Kopieret til Google Sheets!", "success"); } catch (_) {}
 }
 
 function loadDemoRowsIntoAdmin() {
@@ -2559,7 +2705,7 @@ function renderAdminPreviewAndValidate() {
       const pinOk = /^\d{4}$/.test(r.pin);
       const isSelf = r.name.trim().toLowerCase() === r.targetName.trim().toLowerCase();
       const targetOk = namesSet.has(r.targetName.trim().toLowerCase());
-      const st = !pinOk ? "Mangler PIN" : isSelf ? "Nisse for sig selv!" : !targetOk ? "Ukendt navn" : "ðŸ”’ Klar";
+      const st = !pinOk ? "Mangler PIN" : isSelf ? "Nisse for sig selv!" : !targetOk ? "Ukendt navn" : "🔒 Klar";
       return `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td><code>${pinOk ? escapeHtml(r.pin) : "----"}</code></td><td>${escapeHtml(r.targetName)}</td><td>${st}</td></tr>`;
     })
     .join("");
@@ -2579,18 +2725,18 @@ async function handlePublishRoster() {
   if (!adminParsedRows.length) return;
   const btn = document.getElementById("publishRosterBtn");
   btn.disabled = true;
-  btn.textContent = "ðŸ” Krypterer og gemmer...";
+  btn.textContent = "🔐 Krypterer og gemmer...";
   try {
     await saveRosterAndUsersToStorage(adminParsedRows);
     await loadClassRosterAndProfiles();
     playSound("win");
     triggerConfettiBurst();
-    showAdminAlert(`ðŸŽ‰ ${adminParsedRows.length} elever gemt i databasen!`, "success");
+    showAdminAlert(`🎉 ${adminParsedRows.length} elever gemt i databasen!`, "success");
   } catch (err) {
     showAdminAlert("Fejl ved upload: " + err.message, "error");
   } finally {
     btn.disabled = false;
-    btn.textContent = "ðŸš€ Gem & Upload nissefordelingen til Firebase";
+    btn.textContent = "🚀 Gem & Upload nissefordelingen til Firebase";
   }
 }
 
@@ -2603,7 +2749,7 @@ function escapeHtml(str) {
 // ============================================================================
 function updateSoundButtonLabel() {
   const lbl = document.getElementById("drawerSoundLabel");
-  if (lbl) lbl.textContent = isSoundMuted() ? "ðŸ”‡ Lydeffekter: Fra" : "ðŸ”Š Lydeffekter: Til";
+  if (lbl) lbl.textContent = isSoundMuted() ? "🔇 Lydeffekter: Fra" : "🔊 Lydeffekter: Til";
 }
 
 function setupChristmasMusicControls() {
@@ -2647,10 +2793,10 @@ function setupChristmasMusicControls() {
 
   onMusicStateChange(({ playing, station, statusText }) => {
     if (headerBtn) headerBtn.classList.toggle("playing", playing);
-    if (headerIcon) headerIcon.textContent = playing ? "ðŸŽ¶" : "ðŸŽµ";
+    if (headerIcon) headerIcon.textContent = playing ? "🎶" : "🎵";
     if (headerText) headerText.textContent = playing ? "Spiller" : "Julemusik";
     if (drawerPlayBtn) {
-      drawerPlayBtn.textContent = playing ? "â¸ Pause Julemusik" : "â–¶ Afspil Julemusik";
+      drawerPlayBtn.textContent = playing ? "⏸ Pause Julemusik" : "▶ Afspil Julemusik";
     }
     if (stationSelect && station) {
       stationSelect.value = station.id;
@@ -2677,6 +2823,18 @@ function attachEventListeners() {
     btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-drawer-nav")); });
   });
 
+  document.getElementById("drawerGoSnowmanBtn")?.addEventListener("click", () => {
+    playSound("slide"); navigateToPage("profile");
+    setTimeout(() => document.getElementById("studioSnowmanStage")?.scrollIntoView({ behavior: "smooth" }), 100);
+  });
+  document.getElementById("drawerGoQuizBtn")?.addEventListener("click", () => {
+    playSound("slide"); navigateToPage("profile");
+    setTimeout(() => document.getElementById("dailyQuizContainer")?.scrollIntoView({ behavior: "smooth" }), 100);
+  });
+  document.getElementById("drawerGoWishesBtn")?.addEventListener("click", () => {
+    playSound("slide"); navigateToPage("profile");
+    setTimeout(() => document.getElementById("profileForm")?.scrollIntoView({ behavior: "smooth" }), 100);
+  });
   document.getElementById("drawerMyNotesBtn").addEventListener("click", () => {
     playSound("slide"); navigateToPage("profile");
     setTimeout(() => document.getElementById("myNotesSummarySection")?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -2810,7 +2968,7 @@ function attachEventListeners() {
     const btn = e.target.closest("[data-kick-reset]");
     if (!btn) return;
     const person = btn.getAttribute("data-kick-reset");
-    if (!confirm(`Vil du smide ${person} af og nulstille personens oprettelses-status, sÃ¥ de skal gennemfÃ¸re fÃ¸rstegangs-oprettelsen igen?`)) return;
+    if (!confirm(`Vil du smide ${person} af og nulstille personens oprettelses-status, så de skal gennemføre førstegangs-oprettelsen igen?`)) return;
     playSound("freeze");
     await resetStudentRegistrationAndKick(person);
     await renderAdminRegistrationsDashboard();
@@ -2848,6 +3006,7 @@ function attachEventListeners() {
 
 initSnowAndParticles();
 attachEventListeners();
+initJulehusWeatherEngine();
 setupSnowmanStudioInteractions();
 setupBaubleInteractions();
 initArcadeSystem({
