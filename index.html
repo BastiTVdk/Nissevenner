@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -64,62 +64,60 @@
   </header>
 
   <!-- ========================================================================
-       BURGER MENU SLIDE-OUT DRAWER (Everything that shouldn't clutter Header)
+       BURGER MENU SLIDE-OUT DRAWER (Clean Hairlines, Zero Clunky Boxes!)
        ======================================================================== -->
   <div id="burgerDrawerWrap" class="hidden">
     <div id="burgerBackdrop" class="drawer-backdrop"></div>
     <aside class="burger-drawer" aria-label="Sidens Menu">
       <div>
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.12);">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 1.5rem;">🎅</span>
-            <div>
-              <div id="drawerUserTitle" style="font-weight: 900; font-size: 1rem;">Nissemenu</div>
-              <div id="drawerUserSub" style="font-size: 0.75rem; color: var(--gold-light); font-weight: 700;">Logget ind</div>
-            </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+          <div>
+            <div id="drawerUserTitle" style="font-weight: 900; font-size: 1.05rem; color: #fff;">Nisseprofil</div>
+            <div id="drawerUserSub" style="font-size: 0.76rem; color: var(--gold-light); font-weight: 700;">Logget ind</div>
           </div>
-          <button id="closeBurgerBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+          <button id="closeBurgerBtn" type="button" style="background:none; border:none; color:var(--text-muted); font-size:1.3rem; cursor:pointer; padding:4px 8px;">✕</button>
         </div>
 
+        <div class="drawer-section-label">Sider</div>
         <div class="drawer-menu-list">
           <button type="button" class="drawer-item-btn" data-drawer-nav="home">
-            <span>🏠 Nissehuset (Forside & Julemandsnyt)</span>
-            <span>→</span>
+            <span>🏠 Forside & Nissehuset</span>
           </button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="detective">
-            <span>🎄 Julekugler & Mistænkte</span>
-            <span>→</span>
+            <span>🎄 Mistænkte & Julekugler</span>
           </button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="arcade">
-            <span>🎮 Live Multiplayer & Minigames</span>
-            <span>→</span>
+            <span>🎮 3D Minigames & Stratego</span>
           </button>
+        </div>
+
+        <div class="drawer-section-label">Din Konto & Genveje</div>
+        <div class="drawer-menu-list">
           <button type="button" class="drawer-item-btn" data-drawer-nav="profile">
-            <span>👤 Min Profil, Kaldenavn & Ønske</span>
-            <span>→</span>
+            <span>👤 Min Profil, Navn & Ønsker</span>
           </button>
           <button type="button" class="drawer-item-btn" id="drawerMyNotesBtn">
-            <span>📝 Mine Gemte Noter & Afslørings-Gæt</span>
-            <span>→</span>
+            <span>📝 Mine Gemte Noter & Gæt</span>
           </button>
           <button type="button" class="drawer-item-btn" id="drawerDealsBtn">
             <span>🛒 Supermarked Juleguf-Tilbud</span>
-            <span>→</span>
           </button>
           <button type="button" class="drawer-item-btn" id="drawerSoundToggleBtn">
             <span id="drawerSoundLabel">🔊 Lydeffekter: Til</span>
-            <span>Skift</span>
           </button>
-          <button type="button" class="drawer-item-btn" id="drawerAdminBtn" style="border-color: rgba(251, 191, 36, 0.35); color: var(--gold-light);">
-            <span>🔐 Nissechef Admin & Afslørings-Show</span>
-            <span>⚙️</span>
+        </div>
+
+        <div class="drawer-section-label">Nissechef</div>
+        <div class="drawer-menu-list">
+          <button type="button" class="drawer-item-btn" id="drawerAdminBtn" style="color: var(--gold-light);">
+            <span>🔐 Admin, Oprettelser & Afsløring</span>
           </button>
         </div>
       </div>
 
-      <div style="padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.12);">
-        <button id="logoutBtn" type="button" class="btn btn-outline" style="width: 100%; border-color: rgba(244,63,94,0.45); color: #fda4af;">
-          🚪 Log ud af Nisseportalen
+      <div style="padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <button id="logoutBtn" type="button" class="drawer-item-btn" style="color: #fda4af; border-bottom: none;">
+          <span>🚪 Log ud</span>
         </button>
       </div>
     </aside>
@@ -419,117 +417,108 @@
       </section>
 
       <!-- ====================================================================
-           PAGE 3: 🎮 MINIGAMES (LIVE MULTIPLAYER & SPITZENKLASSE HIERARKI)
+           PAGE 3: 🎮 MINIGAMES (FULLSCREEN 3D-SPIL & 2-SKÆRMS NISSE-STRATEGO)
            ==================================================================== -->
       <section id="pageArcade" class="app-page hidden">
-        <!-- NIVEAU 1 (HERO): 🔴 LIVE SAMTIDIG MULTIPLAYER LOBBY -->
-        <div class="live-multiplayer-hero">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
-            <div>
-              <div class="section-badge" style="background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color: #fecaca;">
-                <span class="live-pulse-dot"></span> LIVE MULTIPLAYER • SPIL SAMTIDIG!
-              </div>
-              <h2 style="font-size: 1.55rem; font-weight: 900; margin-bottom: 4px;">
-                🔴 Live Klassekamp-Arena
-              </h2>
-              <p style="font-size: 0.92rem; color: var(--text-muted); max-width: 640px;">
-                Åbn et Live Rum og bed klassekammeraterne klikke <strong>"Deltag"</strong> – når I trykker Start, tæller skærmen ned <code>3 - 2 - 1 - GO!</code> og I spiller <strong>samtidig i realtid</strong>!
-              </p>
+        <!-- Clean Page Title (No unnecessary outer box!) -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+          <div>
+            <div style="font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; color: var(--gold-light); text-transform: uppercase;">
+              🎮 Fuld Skærm • 3D & Live Multiplayer
             </div>
-
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-              <select id="liveRoomGameSelect" class="select-input" style="width: auto; padding: 10px 14px; font-weight: 700;">
-                <option value="snowball">🎯 Snebold-Frenzy DX</option>
-                <option value="sleigh">🛷 Julekane Tag-Ræs</option>
-                <option value="bomb">💣 Den Tikkende Julepakke</option>
-              </select>
-              <button id="createLiveRoomBtn" type="button" class="btn btn-gold">
-                🔴 Opret Live Multiplayer-Rum
-              </button>
-            </div>
+            <h2 style="font-size: clamp(1.65rem, 3.2vw, 2.2rem); font-weight: 900; letter-spacing: -0.02em;">
+              Nisse-Arkaden
+            </h2>
           </div>
-
-          <!-- Active Live Rooms List -->
-          <div id="liveRoomsContainer" style="margin-top: 12px;"></div>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">
+            Alle spil åbner i <strong>fuld skærm</strong>, indtil du klikker <em>Afslut</em>.
+          </span>
         </div>
 
-        <!-- NIVEAU 2: DE 3 OPGRADEREDE SPIL-PLAKATER -->
-        <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-          <h3 style="font-size: 1.2rem; font-weight: 900;">🕹️ Vælg Jule-Minispil</h3>
-          <span style="font-size: 0.82rem; color: var(--text-muted);">Spil solo for highscore, start et Live Rum eller send en 1v1 udfordring!</span>
-        </div>
-
+        <!-- THE 3 MAIN SHOWCASE GAMES -->
         <div class="arcade-games-grid">
-          <!-- Game 1: Snowball Frenzy DX -->
+          <!-- SPIL 1: 🛷 3D Slæde-Jagt -->
           <div class="arcade-game-card">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(225, 29, 56, 0.22); border: 1px solid rgba(225, 29, 56, 0.5);">🎯</div>
-                <span id="prBadgeSnowball" class="game-pr-tag">Din PR: -</span>
+                <div class="game-icon-box" style="background: rgba(225, 29, 56, 0.22); border: 1px solid rgba(225, 29, 56, 0.45);">🛷</div>
+                <span id="prBadgeSleigh3d" class="game-pr-tag">PR: -</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--crimson-light); text-transform: uppercase; letter-spacing: 0.05em;">
-                Action & Combo-Multiplier
+              <div style="font-size: 0.72rem; font-weight: 800; color: var(--crimson-light); text-transform: uppercase; letter-spacing: 0.06em;">
+                3D Åben Vinterverden
               </div>
-              <h3 style="font-size: 1.25rem; font-weight: 900; margin: 2px 0 8px;">Snebold-Frenzy DX</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px;">
-                Byg vilde <strong>2x-4x Combos</strong>! Ram drille-nisser (🎅), Frys-Tiden ure (⏱️ +3s) og <strong>Boss-Nissen med 3 liv (👑 +10p)</strong> – men pas på Rudolf (🦌)!
+              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">3D Slæde-Jagt</h3>
+              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
+                Kør frit rundt i en <strong>3D-snedækket skov</strong> på din slæde! Fang lysende julepakker (med radar) og undgå 3D-træer, sten og snemænd!
               </p>
             </div>
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
-              <button type="button" class="btn btn-primary btn-sm" data-play-solo="snowball">▶️ Spil Nu</button>
-              <button type="button" class="btn btn-gold btn-sm" data-host-live="snowball">🔴 Live Rum</button>
-            </div>
+            <button type="button" class="btn btn-primary" style="width: 100%;" data-play-fullscreen="sleigh3d">
+              ▶️ Spil i Fuld Skærm
+            </button>
           </div>
 
-          <!-- Game 2: Flappy Julekane Tag-Ræs -->
+          <!-- SPIL 2: 🎅 Jule-Surfers 3D (Subway Surfers) -->
           <div class="arcade-game-card">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.5);">🛷</div>
-                <span id="prBadgeSleigh" class="game-pr-tag">Din PR: -</span>
+                <div class="game-icon-box" style="background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.45);">🎅</div>
+                <span id="prBadgeSurfers3d" class="game-pr-tag">PR: -</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-light); text-transform: uppercase; letter-spacing: 0.05em;">
-                Arcade Tag-Runner
+              <div style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-light); text-transform: uppercase; letter-spacing: 0.06em;">
+                3D Subway Surfers Jul
               </div>
-              <h3 style="font-size: 1.25rem; font-weight: 900; margin: 2px 0 8px;">Julekane Tag-Ræs</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px;">
-                Tryk/klik for at flyve Julemandens kane hen over nattehimlen! Undgå istapper og tårne, saml guldstjerner (🌟 +3p) og smid gaver i skorstenene (🎁 +5p)!
+              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">Jule-Surfers 3D</h3>
+              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
+                Drøn ned ad <strong>3 snedækkede togspor</strong>! Skift spor fra Jule-Ekspres tog, hop over hegn, duk under istap-portaler og saml guld-pebernødder!
               </p>
             </div>
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
-              <button type="button" class="btn btn-primary btn-sm" data-play-solo="sleigh">▶️ Spil Nu</button>
-              <button type="button" class="btn btn-gold btn-sm" data-host-live="sleigh">🔴 Live Rum</button>
-            </div>
+            <button type="button" class="btn btn-primary" style="width: 100%;" data-play-fullscreen="surfers3d">
+              ▶️ Spil i Fuld Skærm
+            </button>
           </div>
 
-          <!-- Game 3: Den Tikkende Julepakke -->
-          <div class="arcade-game-card">
+          <!-- SPIL 3: ♟️ Nisse-Stratego (2-Skærms Multiplayer) -->
+          <div class="arcade-game-card" style="border-color: rgba(251, 191, 36, 0.45);">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(251, 191, 36, 0.5);">💣</div>
-                <span id="prBadgeBomb" class="game-pr-tag">Din PR: -</span>
+                <div class="game-icon-box" style="background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(251, 191, 36, 0.5);">♟️</div>
+                <span class="game-pr-tag" style="background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color: #fecaca;">🔴 2 SKÆRME</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.05em;">
-                Lyn-Quiz & Farve-Fælder
+              <div style="font-size: 0.72rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.06em;">
+                Multiplayer Strategi
               </div>
-              <h3 style="font-size: 1.25rem; font-weight: 900; margin: 2px 0 8px;">Den Tikkende Pakke</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px;">
-                Lunten brænder! Løs lynhurtige jule-regnestykker, tæl nissehuer og undgå farve-fælderne før pakken eksploderer. Hvor mange runder klarer du?
+              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">Nisse-Stratego</h3>
+              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
+                Skjulte julebrikker, bomber, spioner & Julemanden! Spil <strong>live mod en klassekammerat på en anden skærm</strong> og fang deres 🚩 Juletræ!
               </p>
             </div>
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
-              <button type="button" class="btn btn-primary btn-sm" data-play-solo="bomb">▶️ Spil Nu</button>
-              <button type="button" class="btn btn-gold btn-sm" data-host-live="bomb">🔴 Live Rum</button>
+            <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
+              <button type="button" class="btn btn-gold btn-sm" data-play-fullscreen="stratego_live">⚔️ 2-Skærms Kamp</button>
+              <button type="button" class="btn btn-outline btn-sm" data-play-fullscreen="stratego_ai">🤖 Øv mod AI</button>
             </div>
           </div>
         </div>
 
-        <!-- NIVEAU 3: RYDNING AF OVERBLIK – FANE-SKIFTER MELLEM RANGLISTE & 1v1 UDFORDRINGER -->
-        <div class="glass-card" style="padding: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <!-- OPEN LIVE STRATEGO MATCHES STRIP (Clean Hairline Section, No Heavy Box!) -->
+        <div class="editorial-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="live-pulse-dot"></span>
+              <h3 style="font-size: 1.05rem; font-weight: 900;">Åbne Nisse-Stratego Kampe (Deltag på din skærm)</h3>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-play-fullscreen="stratego_live">
+              + Opret Nyt Stratego-Bord
+            </button>
+          </div>
+          <div id="liveStrategoRoomsList"></div>
+        </div>
+
+        <!-- CLEAN TABBED LOWER SECTION: RANGLISTE & 1v1 UDFORDRINGER (Hairline Style) -->
+        <div class="editorial-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
             <div class="arcade-subtabs-bar" style="margin-bottom: 0;">
               <button type="button" class="arcade-subtab-btn active" data-arcade-tab="leaderboard">
-                🏆 Klassens Rangliste & Podie
+                🏆 Klassens Rangliste
               </button>
               <button type="button" class="arcade-subtab-btn" data-arcade-tab="duels">
                 ⚔️ 1-mod-1 Udfordringer (<span id="arcadeDuelsTabCount">0</span>)
@@ -548,10 +537,10 @@
               <table class="leaderboard-table">
                 <thead>
                   <tr>
-                    <th>Placering</th>
+                    <th>#</th>
                     <th>Nisse</th>
-                    <th>Sejre i alt</th>
-                    <th>Personlige Rekorder</th>
+                    <th>Sejre</th>
+                    <th>3D Rekorder</th>
                   </tr>
                 </thead>
                 <tbody id="leaderboardBody"></tbody>
@@ -559,16 +548,15 @@
             </div>
           </div>
 
-          <!-- Sub-panel B: 1v1 Asynchronous Challenges -->
+          <!-- Sub-panel B: 1v1 Challenges -->
           <div id="arcadePanelDuels" class="hidden">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px;">
-              <!-- Send 1v1 challenge -->
-              <div style="background: rgba(5,14,10,0.6); border: 1px solid rgba(251,191,36,0.35); border-radius: 16px; padding: 18px;">
-                <h4 style="font-size: 1.05rem; font-weight: 900; margin-bottom: 6px; color: var(--gold-light);">
-                  ⚔️ Send en 1-mod-1 Udfordring
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px;">
+              <div>
+                <h4 style="font-size: 1rem; font-weight: 900; margin-bottom: 6px; color: var(--gold-light);">
+                  ⚔️ Send 1-mod-1 3D-Udfordring
                 </h4>
                 <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
-                  Spil din runde nu – så ligger udfordringen klar i din klassekammerats indbakke, næste gang personen logger ind!
+                  Sæt en rekord i 3D Slæde-Jagt eller Jule-Surfers og send den til en klassekammerat!
                 </p>
                 <div class="form-group" style="margin-bottom: 10px;">
                   <select id="challengeOpponentSelect" class="select-input" style="padding: 10px 12px;">
@@ -577,9 +565,8 @@
                 </div>
                 <div class="form-group" style="margin-bottom: 12px;">
                   <select id="challengeGameSelect" class="select-input" style="padding: 10px 12px;">
-                    <option value="snowball">🎯 Snebold-Frenzy DX</option>
-                    <option value="sleigh">🛷 Julekane Tag-Ræs</option>
-                    <option value="bomb">💣 Den Tikkende Pakke</option>
+                    <option value="sleigh3d">🛷 3D Slæde-Jagt</option>
+                    <option value="surfers3d">🎅 Jule-Surfers 3D</option>
                   </select>
                 </div>
                 <button id="startChallengeBtn" type="button" class="btn btn-gold" style="width: 100%;">
@@ -587,17 +574,16 @@
                 </button>
               </div>
 
-              <!-- Inbox & Recent Duels -->
               <div>
-                <h4 style="font-size: 0.95rem; font-weight: 800; margin-bottom: 8px; color: var(--gold-light);">
+                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px; color: var(--gold-light);">
                   🔥 Udfordringer til dig
                 </h4>
-                <div id="incomingChallengesList" class="challenge-list" style="margin-bottom: 16px;"></div>
+                <div id="incomingChallengesList" style="margin-bottom: 18px;"></div>
 
-                <h4 style="font-size: 0.95rem; font-weight: 800; margin-bottom: 8px;">
-                  📜 Seneste Dueller i Klassen
+                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px;">
+                  📜 Seneste Dueller
                 </h4>
-                <div id="recentChallengesList" class="challenge-list"></div>
+                <div id="recentChallengesList"></div>
               </div>
             </div>
           </div>
@@ -1134,34 +1120,23 @@ Sofie	Anders"
     </div>
 
     <!-- ======================================================================
-         MINIGAME & LIVE MULTIPLAYER ARENA MODAL
+         FULLSCREEN GAME OVERLAY (Fills 100% of Screen Until Player Exits!)
          ====================================================================== -->
-    <div id="minigameModal" class="modal-backdrop hidden">
-      <div class="game-arena-modal">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <div>
-            <span id="activeGameModeBadge" style="font-size: 0.74rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase;">
-              MINISPIL
-            </span>
-            <h3 id="activeGameTitle" style="font-size: 1.3rem; font-weight: 900;">Snebold-Frenzy DX</h3>
-          </div>
-          <button id="closeMinigameModalBtn" type="button" class="btn btn-outline btn-sm">✕ Afslut</button>
+    <div id="fullscreenGameOverlay" class="fullscreen-game-overlay hidden">
+      <div class="fs-hud-bar">
+        <div class="fs-hud-stats">
+          <span id="fsHudLeft">🛷 3D Spil</span>
+          <span id="fsHudCenter" style="color: var(--gold-light);"></span>
+          <span id="fsHudRight" style="color: var(--emerald-light);"></span>
         </div>
-
-        <!-- Live Multiplayer Real-time Score Ticker (Visible during Live Multiplayer matches!) -->
-        <div id="liveInGameScoreboard" class="live-in-game-Ticker hidden"></div>
-
-        <div id="activeGameHeaderStats" style="display: flex; justify-content: space-between; background: rgba(255,255,255,0.07); padding: 10px 16px; border-radius: 12px; font-weight: 800; margin-bottom: 12px;">
-          <span id="gameStatLeft">Point: 0</span>
-          <span id="gameStatCenter" style="color: var(--gold-light);"></span>
-          <span id="gameStatRight">Tid: 20s</span>
-        </div>
-
-        <div id="activeGameStage"></div>
+        <button id="closeFullscreenGameBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.55); color: #fecdd3;">
+          ✕ Afslut Spil
+        </button>
       </div>
+      <div id="fullscreenGameStage" class="fullscreen-game-stage"></div>
     </div>
   </main>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>

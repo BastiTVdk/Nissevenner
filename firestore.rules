@@ -20,7 +20,12 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // Live Multiplayer-rum (Spil samtidig i realtid!)
+    // Live Multiplayer Nisse-Stratego kampe (2 skærme i realtid!)
+    match /nisse_stratego_games/{gameId} {
+      allow read, write: if true;
+    }
+
+    // Live Multiplayer-rum
     match /nisse_live_rooms/{roomId} {
       allow read, write: if true;
     }

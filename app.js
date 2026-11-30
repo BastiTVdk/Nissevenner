@@ -1,6 +1,6 @@
-import * as fbConfigModule from "./firebase-config.js";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js";
-import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js";
+import * as fbConfigModule from "./firebase-config.js?v=6";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=6";
+import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js?v=6";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
