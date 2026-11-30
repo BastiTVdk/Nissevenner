@@ -10,6 +10,8 @@ export const SNOWBALL_TIERS = [
   { balls: 5, minPoints: 800, title: "Legendarisk Mega-Snemand", badge: "5 Kugler 👑" }
 ];
 
+export const AVATAR_SWITCH_COST = 20;
+
 export const SNOWMAN_CATEGORIES = [
   { id: "hat", label: "🎅 Hue & Hat" },
   { id: "scarf", label: "🧣 Halstørklæde" },
@@ -17,6 +19,29 @@ export const SNOWMAN_CATEGORIES = [
   { id: "outfit", label: "🧥 Tøj & Knapper" },
   { id: "hand", label: "🎁 I Hånden" }
 ];
+
+export const BAUBLE_CATEGORIES = [
+  { id: "bauble_pattern", label: "✨ Mønster" },
+  { id: "bauble_top", label: "🎀 Top & Ophæng" },
+  { id: "bauble_glow", label: "🌟 Effekt & Glød" }
+];
+
+export const ANGEL_CATEGORIES = [
+  { id: "angel_wings", label: "🪽 Vinger" },
+  { id: "angel_halo", label: "😇 Glorie" },
+  { id: "angel_prop", label: "✨ I Hånden" }
+];
+
+export const GOD_CATEGORIES = [
+  { id: "god_aura", label: "⚡ Himmel-Kraft" }
+];
+
+export function getCategoriesForAvatarType(avatarType) {
+  if (avatarType === "bauble") return BAUBLE_CATEGORIES;
+  if (avatarType === "angel") return ANGEL_CATEGORIES;
+  if (avatarType === "god") return GOD_CATEGORIES;
+  return SNOWMAN_CATEGORIES;
+}
 
 export const SNOWMAN_CATALOG = {
   hat: [
@@ -60,6 +85,57 @@ export const SNOWMAN_CATALOG = {
     { id: "gift", name: "Hemmelig Julegave", emoji: "🎁", cost: 110 },
     { id: "lantern", name: "Glødende Lygte", emoji: "🏮", cost: 150 },
     { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 260 }
+  ],
+
+  // 🎄 JULEKUGLENS EGNE ACCESSORIES
+  bauble_pattern: [
+    { id: "bp_zigzag", name: "Klassisk Guld-Bånd", emoji: "〰️", cost: 0, starter: true },
+    { id: "bp_snowflakes", name: "Snefnug-Krystal", emoji: "❄️", cost: 55 },
+    { id: "bp_polka", name: "Glimmer-Prikker", emoji: "⚪", cost: 65 },
+    { id: "bp_stars", name: "Stjernehimmel", emoji: "⭐", cost: 80 },
+    { id: "bp_stripes", name: "Sukkerstok-Striber", emoji: "🍬", cost: 95 },
+    { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 135 }
+  ],
+  bauble_top: [
+    { id: "bt_goldcap", name: "Klassisk Guld-Top", emoji: "🔔", cost: 0, starter: true },
+    { id: "bt_bow", name: "Rød Fløjlssløjfe", emoji: "🎀", cost: 50 },
+    { id: "bt_nissehue", name: "Rød Nissehue", emoji: "🎅", cost: 70 },
+    { id: "bt_star", name: "Krystal-Stjerne", emoji: "🌟", cost: 100 },
+    { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 155 }
+  ],
+  bauble_glow: [
+    { id: "bg_soft", name: "Blød Glasglans", emoji: "✨", cost: 0, starter: true },
+    { id: "bg_frost", name: "Frost-Krystaller", emoji: "🧊", cost: 70 },
+    { id: "bg_stardust", name: "Stjernestøv-Aura", emoji: "🌠", cost: 110 },
+    { id: "bg_prism", name: "Regnbue-Prisme", emoji: "🌈", cost: 150 }
+  ],
+
+  // 👼 JULE-ENGLENS EGNE ACCESSORIES
+  angel_wings: [
+    { id: "aw_white", name: "Klassiske Hvide Vinger", emoji: "🕊️", cost: 0, starter: true },
+    { id: "aw_gold", name: "Gyldne Fjer-Vinger", emoji: "✨", cost: 75 },
+    { id: "aw_ice", name: "Krystal-Isvinger", emoji: "❄️", cost: 110 },
+    { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 160 }
+  ],
+  angel_halo: [
+    { id: "ah_gold", name: "Klassisk Guld-Glorie", emoji: "😇", cost: 0, starter: true },
+    { id: "ah_stars", name: "Stjerne-Glorie", emoji: "⭐", cost: 80 },
+    { id: "ah_diamond", name: "Diamant-Glorie", emoji: "💎", cost: 125 },
+    { id: "ah_sun", name: "Strålende Sol-Glorie", emoji: "☀️", cost: 170 }
+  ],
+  angel_prop: [
+    { id: "ap_star", name: "Gylden Julestjerne", emoji: "🌟", cost: 0, starter: true },
+    { id: "ap_heart", name: "Flettet Julehjerte", emoji: "❤️", cost: 60 },
+    { id: "ap_harp", name: "Himmelsk Harpe", emoji: "🎵", cost: 80 },
+    { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "🪄", cost: 100 },
+    { id: "ap_lantern", name: "Glødende Julelygte", emoji: "🏮", cost: 120 }
+  ],
+
+  // ⚡ GUD (Eksklusivt for William!)
+  god_aura: [
+    { id: "ga_sunburst", name: "Gylden Solstråle", emoji: "☀️", cost: 0, starter: true },
+    { id: "ga_lightning", name: "Torden-Lyn", emoji: "⚡", cost: 80 },
+    { id: "ga_cosmos", name: "Galakse-Glød", emoji: "🌌", cost: 140 }
   ]
 };
 
@@ -94,8 +170,20 @@ export function getDefaultSnowmanProfile() {
     face: "classic",
     outfit: "coal",
     hand: "twigs",
-    unlockedItems: ["nissehue_red", "none", "classic", "coal", "twigs"],
-    selectedBalls: null, // null = automatically show highest unlocked tier
+    bauble_pattern: "bp_zigzag",
+    bauble_top: "bt_goldcap",
+    bauble_glow: "bg_soft",
+    angel_wings: "aw_white",
+    angel_halo: "ah_gold",
+    angel_prop: "ap_star",
+    god_aura: "ga_sunburst",
+    unlockedItems: [
+      "nissehue_red", "none", "classic", "coal", "twigs",
+      "bp_zigzag", "bt_goldcap", "bg_soft",
+      "aw_white", "ah_gold", "ap_star",
+      "ga_sunburst"
+    ],
+    selectedBalls: null,
     lastQuizDate: "",
     quizStreak: 0
   };
@@ -151,10 +239,13 @@ export function getActiveSnowballsCount(sm) {
   return maxUnlocked;
 }
 
-export function getAllCatalogItemsFlat() {
+export function getAllCatalogItemsFlat(avatarType = null) {
+  const cats = avatarType
+    ? getCategoriesForAvatarType(avatarType)
+    : [...SNOWMAN_CATEGORIES, ...BAUBLE_CATEGORIES, ...ANGEL_CATEGORIES];
   const out = [];
-  for (const cat of SNOWMAN_CATEGORIES) {
-    for (const item of SNOWMAN_CATALOG[cat.id]) {
+  for (const cat of cats) {
+    for (const item of SNOWMAN_CATALOG[cat.id] || []) {
       out.push({ ...item, category: cat.id });
     }
   }
@@ -164,9 +255,14 @@ export function getAllCatalogItemsFlat() {
 export function pickRandomLockedItem(sm) {
   const norm = normalizeSnowmanProfile(sm);
   const owned = new Set(norm.unlockedItems);
-  const locked = getAllCatalogItemsFlat().filter((item) => !item.starter && !owned.has(item.id));
-  if (!locked.length) return null;
-  return locked[Math.floor(Math.random() * locked.length)];
+  // Prefer unlocking an item for the player's CURRENT figure first!
+  const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter((item) => !item.starter && !owned.has(item.id));
+  if (currentFigLocked.length) {
+    return currentFigLocked[Math.floor(Math.random() * currentFigLocked.length)];
+  }
+  const anyLocked = getAllCatalogItemsFlat(null).filter((item) => !item.starter && !owned.has(item.id));
+  if (!anyLocked.length) return null;
+  return anyLocked[Math.floor(Math.random() * anyLocked.length)];
 }
 
 export function getTodayDateKey() {
@@ -183,27 +279,41 @@ export function getTodayDateKey() {
 let svgInstanceCounter = 0;
 
 function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
-  const hatFill =
-    sm.hat === "nissehue_ice" ? "#38bdf8" : sm.hat === "nissehue_gold" ? "#f59e0b" : "#e11d48";
-  const topHatSvg =
-    sm.hat === "crown"
-      ? `<polygon points="78,72 74,46 90,59 100,40 110,59 126,46 122,72" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`
-      : sm.hat === "tophat"
-      ? `<g><rect x="70" y="64" width="60" height="8" rx="4" fill="#0f172a"/><rect x="81" y="34" width="38" height="32" rx="4" fill="#1e293b"/><rect x="81" y="54" width="38" height="7" fill="#dc2626"/></g>`
-      : sm.hat === "halo"
-      ? `<ellipse cx="100" cy="48" rx="28" ry="8" fill="none" stroke="#fde047" stroke-width="5"/>`
-      : `<g transform="translate(100, 74)">
-          <path d="M -30 2 C -26 -34, 14 -46, 44 -16 C 28 -18, 16 -8, 16 2 Z" fill="${hatFill}"/>
-          <rect x="-34" y="-4" width="54" height="12" rx="6" fill="#ffffff"/>
-          <circle cx="46" cy="-14" r="9" fill="#ffffff"/>
-        </g>`;
+  // Bauble Pattern
+  let patternSvg = `<path d="M 40 162 L 60 150 L 80 164 L 100 150 L 120 164 L 140 150 L 160 162" stroke="rgba(254,240,199,0.65)" stroke-width="2.6" fill="none"/>`;
+  if (sm.bauble_pattern === "bp_snowflakes") {
+    patternSvg = `<g fill="rgba(255,255,255,0.8)" font-size="16" text-anchor="middle"><text x="64" y="130">❄️</text><text x="136" y="132">❄️</text><text x="72" y="182">❄️</text><text x="128" y="182">❄️</text></g>`;
+  } else if (sm.bauble_pattern === "bp_polka") {
+    patternSvg = `<g fill="rgba(254,240,199,0.72)"><circle cx="62" cy="126" r="5"/><circle cx="136" cy="124" r="4.5"/><circle cx="56" cy="162" r="4"/><circle cx="144" cy="160" r="5"/><circle cx="76" cy="186" r="4.5"/><circle cx="124" cy="188" r="4"/></g>`;
+  } else if (sm.bauble_pattern === "bp_stars") {
+    patternSvg = `<g font-size="14" text-anchor="middle"><text x="64" y="124">⭐</text><text x="138" y="130">✨</text><text x="66" y="184">✨</text><text x="134" y="184">⭐</text></g>`;
+  } else if (sm.bauble_pattern === "bp_stripes") {
+    patternSvg = `<g stroke="rgba(255,255,255,0.42)" stroke-width="6" stroke-linecap="round"><path d="M 48 118 Q 100 132 152 118" fill="none"/><path d="M 40 150 Q 100 164 160 150" fill="none"/><path d="M 52 182 Q 100 194 148 182" fill="none"/></g>`;
+  } else if (sm.bauble_pattern === "bp_aurora") {
+    patternSvg = `<path d="M 38 158 Q 70 132 100 156 T 162 152" stroke="url(#${uid}_bPrism)" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.78"/>`;
+  }
 
-  const faceExtras =
-    sm.face === "shades"
-      ? `<g><rect x="68" y="132" width="26" height="15" rx="5" fill="#090d16" stroke="#38bdf8" stroke-width="2"/><rect x="106" y="132" width="26" height="15" rx="5" fill="#090d16" stroke="#38bdf8" stroke-width="2"/><line x1="94" y1="138" x2="106" y2="138" stroke="#38bdf8" stroke-width="2.5"/></g>`
-      : sm.face === "gold_glasses"
-      ? `<g fill="rgba(254,240,138,0.16)" stroke="#fbbf24" stroke-width="2.4"><circle cx="82" cy="140" r="11"/><circle cx="118" cy="140" r="11"/><line x1="93" y1="140" x2="107" y2="140"/></g>`
-      : "";
+  // Bauble Top Accessory
+  let topSvg = "";
+  if (sm.bauble_top === "bt_bow") {
+    topSvg = `<g transform="translate(100, 74)"><path d="M 0 0 C -26 -20, -34 10, -4 6 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.4"/><path d="M 0 0 C 26 -20, 34 10, 4 6 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.4"/><path d="M -5 4 L -14 24 M 5 4 L 14 24" stroke="#e11d48" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="2" r="5.5" fill="#fbbf24"/></g>`;
+  } else if (sm.bauble_top === "bt_nissehue") {
+    topSvg = `<g transform="translate(100, 74)"><path d="M -30 2 C -26 -34, 14 -46, 44 -16 C 28 -18, 16 -8, 16 2 Z" fill="#e11d48"/><rect x="-34" y="-4" width="54" height="12" rx="6" fill="#ffffff"/><circle cx="46" cy="-14" r="9" fill="#ffffff"/></g>`;
+  } else if (sm.bauble_top === "bt_star") {
+    topSvg = `<text x="100" y="72" text-anchor="middle" font-size="34">🌟</text>`;
+  } else if (sm.bauble_top === "bt_crown") {
+    topSvg = `<polygon points="74,76 70,46 88,60 100,38 112,60 130,46 126,76" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`;
+  }
+
+  // Bauble Glow Effect
+  let glowFxSvg = "";
+  if (sm.bauble_glow === "bg_frost") {
+    glowFxSvg = `<circle cx="100" cy="146" r="69" stroke="rgba(186,230,253,0.75)" stroke-width="3" stroke-dasharray="6 7"/>`;
+  } else if (sm.bauble_glow === "bg_stardust") {
+    glowFxSvg = `<g fill="#fef08a"><circle cx="34" cy="108" r="3"/><circle cx="168" cy="112" r="2.6"/><circle cx="28" cy="168" r="2.4"/><circle cx="174" cy="166" r="3.2"/><circle cx="100" cy="36" r="2.8"/></g>`;
+  } else if (sm.bauble_glow === "bg_prism") {
+    glowFxSvg = `<circle cx="100" cy="146" r="72" stroke="url(#${uid}_bPrism)" stroke-width="4" opacity="0.8"/>`;
+  }
 
   return `
     <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
@@ -218,25 +328,51 @@ function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
           <stop offset="0%" stop-color="${col.glow}"/>
           <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
         </radialGradient>
+        <linearGradient id="${uid}_bPrism" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fb7185"/><stop offset="35%" stop-color="#fde047"/>
+          <stop offset="70%" stop-color="#34d399"/><stop offset="100%" stop-color="#38bdf8"/>
+        </linearGradient>
       </defs>
       <ellipse cx="100" cy="222" rx="48" ry="8" fill="rgba(0,0,0,0.35)"/>
-      <circle cx="100" cy="142" r="82" fill="url(#${uid}_bAura)"/>
-      <!-- Golden Cap & Ring -->
+      <circle cx="100" cy="142" r="84" fill="url(#${uid}_bAura)"/>
+      ${glowFxSvg}
       <circle cx="100" cy="60" r="8" stroke="#fde68a" stroke-width="3" fill="none"/>
       <rect x="84" y="68" width="32" height="16" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5"/>
-      <!-- Glossy 3D Christmas Bauble Sphere -->
       <circle cx="100" cy="146" r="64" fill="url(#${uid}_bGlass)" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
-      <!-- Decorative Gold Zigzag Band -->
-      <path d="M 40 162 L 60 150 L 80 164 L 100 150 L 120 164 L 140 150 L 160 162" stroke="rgba(254,240,199,0.55)" stroke-width="2.5" fill="none"/>
-      <!-- Specular Highlight -->
+      ${patternSvg}
       <ellipse cx="74" cy="116" rx="18" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-32 74 116)"/>
-      ${faceExtras || `<text x="100" y="148" text-anchor="middle" font-size="30" font-weight="800" fill="#ffffff" style="font-family: Plus Jakarta Sans, sans-serif;">${initials}</text>`}
-      ${topHatSvg}
+      <text x="100" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#ffffff" style="font-family: Plus Jakarta Sans, sans-serif;">${initials}</text>
+      ${topSvg}
     </svg>
   `;
 }
 
 function renderAngelAvatarSvg(sm, col, uid, sizePx) {
+  // Angel Wings Style
+  const wingFill =
+    sm.angel_wings === "aw_gold"
+      ? `url(#${uid}_angGold)`
+      : sm.angel_wings === "aw_ice"
+      ? "rgba(186,230,253,0.9)"
+      : sm.angel_wings === "aw_aurora"
+      ? `url(#${uid}_angAurora)`
+      : "rgba(255,255,255,0.93)";
+  const wingStroke = sm.angel_wings === "aw_gold" ? "#fef08a" : "#e0f2fe";
+
+  // Angel Halo Style
+  let haloSvg = `<ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.8"/><ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#ffffff" stroke-width="1.4"/>`;
+  if (sm.angel_halo === "ah_stars") {
+    haloSvg = `<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fde047" stroke-width="3.6"/><text x="72" y="47" font-size="13">⭐</text><text x="100" y="39" text-anchor="middle" font-size="15">⭐</text><text x="120" y="47" font-size="13">⭐</text>`;
+  } else if (sm.angel_halo === "ah_diamond") {
+    haloSvg = `<ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#38bdf8" stroke-width="4.5"/><ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#ffffff" stroke-width="1.6"/><text x="100" y="38" text-anchor="middle" font-size="15">💎</text>`;
+  } else if (sm.angel_halo === "ah_sun") {
+    haloSvg = `<circle cx="100" cy="60" r="36" fill="rgba(254,240,138,0.28)"/><ellipse cx="100" cy="42" rx="28" ry="8" fill="none" stroke="#f59e0b" stroke-width="5"/><ellipse cx="100" cy="42" rx="28" ry="8" fill="none" stroke="#fef9c3" stroke-width="2"/>`;
+  }
+
+  // Angel Held Prop
+  const propIcons = { ap_star: "🌟", ap_heart: "❤️", ap_harp: "🎵", ap_wand: "🪄", ap_lantern: "🏮" };
+  const propChar = propIcons[sm.angel_prop] || "🌟";
+
   return `
     <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
       <defs>
@@ -249,42 +385,48 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
           <stop offset="55%" stop-color="${col.snowMid}"/>
           <stop offset="100%" stop-color="${col.accent1}"/>
         </linearGradient>
+        <linearGradient id="${uid}_angGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+        <linearGradient id="${uid}_angAurora" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#34d399"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#c084fc"/>
+        </linearGradient>
       </defs>
       <ellipse cx="100" cy="224" rx="46" ry="7" fill="rgba(0,0,0,0.32)"/>
       <circle cx="100" cy="128" r="88" fill="url(#${uid}_angAura)"/>
       <!-- Glowing Angel Wings -->
-      <path d="M 88 122 C 42 84, 16 108, 28 148 C 36 168, 66 164, 88 148 Z" fill="rgba(255,255,255,0.92)" stroke="#e0f2fe" stroke-width="2"/>
-      <path d="M 112 122 C 158 84, 184 108, 172 148 C 164 168, 134 164, 112 148 Z" fill="rgba(255,255,255,0.92)" stroke="#e0f2fe" stroke-width="2"/>
+      <path d="M 88 122 C 38 80, 12 106, 26 148 C 36 170, 66 164, 88 148 Z" fill="${wingFill}" stroke="${wingStroke}" stroke-width="2"/>
+      <path d="M 112 122 C 162 80, 188 106, 174 148 C 164 170, 134 164, 112 148 Z" fill="${wingFill}" stroke="${wingStroke}" stroke-width="2"/>
       <!-- Angel Robe -->
       <path d="M 78 118 Q 100 110 122 118 L 144 210 Q 100 222 56 210 Z" fill="url(#${uid}_angRobe)" stroke="rgba(254,240,199,0.75)" stroke-width="2"/>
-      <!-- Golden Sash -->
       <path d="M 76 138 Q 100 148 124 138" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
       <!-- Head -->
       <circle cx="100" cy="86" r="27" fill="#fde6d2" stroke="#fcd5b5" stroke-width="1.5"/>
-      <!-- Golden Hair Halo Framing -->
       <path d="M 73 84 C 73 56, 127 56, 127 84 C 118 68, 82 68, 73 84 Z" fill="#f59e0b"/>
-      <!-- Sweet Eyes & Blush -->
       <circle cx="91" cy="86" r="2.8" fill="#1e293b"/>
       <circle cx="109" cy="86" r="2.8" fill="#1e293b"/>
       <circle cx="83" cy="92" r="4" fill="#fda4af" opacity="0.5"/>
       <circle cx="117" cy="92" r="4" fill="#fda4af" opacity="0.5"/>
       <path d="M 93 96 Q 100 102 107 96" stroke="#9f1239" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <!-- Floating Golden Halo -->
-      <ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.8"/>
-      <ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#ffffff" stroke-width="1.4"/>
-      <!-- Star Held in Hands -->
-      <text x="100" y="176" text-anchor="middle" font-size="28">🌟</text>
+      ${haloSvg}
+      <text x="100" y="178" text-anchor="middle" font-size="28">${propChar}</text>
     </svg>
   `;
 }
 
 function renderGodAvatarSvg(sm, col, uid, sizePx) {
+  const auraColor =
+    sm.god_aura === "ga_cosmos"
+      ? "rgba(168, 85, 247, 0.55)"
+      : sm.god_aura === "ga_lightning"
+      ? "rgba(56, 189, 248, 0.55)"
+      : "rgba(254, 240, 138, 0.78)";
   return `
     <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
       <defs>
         <radialGradient id="${uid}_godSun" cx="50%" cy="42%" r="54%">
-          <stop offset="0%" stop-color="rgba(254, 240, 138, 0.78)"/>
-          <stop offset="52%" stop-color="rgba(245, 158, 11, 0.32)"/>
+          <stop offset="0%" stop-color="${auraColor}"/>
+          <stop offset="52%" stop-color="rgba(245, 158, 11, 0.28)"/>
           <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
         </radialGradient>
         <linearGradient id="${uid}_godGold" x1="0" y1="0" x2="1" y2="1">
@@ -293,35 +435,27 @@ function renderGodAvatarSvg(sm, col, uid, sizePx) {
           <stop offset="100%" stop-color="#b45309"/>
         </linearGradient>
       </defs>
-      <!-- Radiant Celestial Sunburst -->
       <circle cx="100" cy="112" r="95" fill="url(#${uid}_godSun)"/>
       <g stroke="rgba(254,240,138,0.55)" stroke-width="2.4" stroke-linecap="round">
         <line x1="100" y1="8" x2="100" y2="26"/><line x1="30" y1="38" x2="46" y2="52"/>
         <line x1="170" y1="38" x2="154" y2="52"/><line x1="12" y1="106" x2="32" y2="106"/>
         <line x1="188" y1="106" x2="168" y2="106"/>
       </g>
-      <!-- Giant Majestic Wings -->
       <path d="M 84 114 C 24 62, 6 98, 22 146 C 34 176, 68 168, 88 148 Z" fill="rgba(255,251,235,0.95)" stroke="#fde047" stroke-width="2.2"/>
       <path d="M 116 114 C 176 62, 194 98, 178 146 C 166 176, 132 168, 112 148 Z" fill="rgba(255,251,235,0.95)" stroke="#fde047" stroke-width="2.2"/>
-      <!-- Divine White & Gold Robe -->
       <path d="M 74 114 Q 100 104 126 114 L 146 196 Q 100 208 54 196 Z" fill="#ffffff" stroke="#fbbf24" stroke-width="2.4"/>
       <path d="M 78 114 L 128 194" stroke="url(#${uid}_godGold)" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
-      <!-- Fluffy Cloud Throne -->
       <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2">
         <circle cx="56" cy="204" r="18"/><circle cx="80" cy="208" r="21"/><circle cx="106" cy="208" r="22"/>
         <circle cx="132" cy="206" r="19"/><circle cx="150" cy="202" r="15"/>
       </g>
-      <!-- Head & Flowing Divine White Beard -->
       <circle cx="100" cy="82" r="25" fill="#fde6d2"/>
       <path d="M 76 88 Q 76 122 100 130 Q 124 122 124 88 Q 100 98 76 88 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
-      <!-- Glowing Celestial Eyes -->
       <circle cx="91" cy="80" r="3" fill="#0284c7"/><circle cx="91" cy="80" r="1.4" fill="#ffffff"/>
       <circle cx="109" cy="80" r="3" fill="#0284c7"/><circle cx="109" cy="80" r="1.4" fill="#ffffff"/>
-      <!-- Supreme Golden Crown + Halo -->
       <ellipse cx="100" cy="34" rx="28" ry="7" fill="none" stroke="#fde047" stroke-width="4.2"/>
       <polygon points="78,60 76,38 90,50 100,32 110,50 124,38 122,60" fill="url(#${uid}_godGold)" stroke="#fef9c3" stroke-width="1.6"/>
-      <!-- Lightning Bolt Scepter in Hand -->
-      <text x="158" y="138" text-anchor="middle" font-size="30">⚡</text>
+      <text x="158" y="138" text-anchor="middle" font-size="30">${sm.god_aura === "ga_cosmos" ? "🌌" : "⚡"}</text>
       <text x="42" y="138" text-anchor="middle" font-size="22">✨</text>
     </svg>
   `;

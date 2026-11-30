@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=14";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=15";
 import {
   playSound,
   isSoundMuted,
@@ -12,13 +12,15 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=14";
+} from "./sound.js?v=15";
 import {
+  AVATAR_SWITCH_COST,
   AVATAR_TYPES,
   AVATAR_COLORS,
   isWilliamPerson,
   SNOWBALL_TIERS,
   SNOWMAN_CATEGORIES,
+  getCategoriesForAvatarType,
   SNOWMAN_CATALOG,
   normalizeSnowmanProfile,
   getMaxUnlockedSnowballs,
@@ -29,7 +31,7 @@ import {
   getTodayDateKey,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=14";
+} from "./snowman.js?v=15";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -1194,22 +1196,13 @@ function renderAdventCalendarGrid() {
   groundEl.innerHTML = rangeHtml(19, 24);
 }
 
-let julehusLightThemeIdx = 0;
-const JULEHUS_LIGHT_THEMES = [
-  { cls: "lights-gold", label: "✨ Husets julelys skiftede til Varm Guld-Jul!" },
-  { cls: "lights-ice", label: "❄️ Husets julelys skiftede til Frostklar Nordlys-Blå!" },
-  { cls: "lights-ruby", label: "❤️ Husets julelys skiftede til Klassisk Nisse-Rød!" },
-  { cls: "lights-rainbow", label: "🌈 Husets julelys skiftede til Festlig Regnbue-Jul!" }
-];
-
 let julehusWeatherIdx = 0;
 const JULEHUS_WEATHERS = [
-  { cls: "weather-aurora", pill: "🌌 Nordlys-Nat • Skift vejr ↻", orb: "🌙", toast: "🌌 Nordlys danser over Julekalender-huset med stjerneskud!" },
-  { cls: "weather-blizzard", pill: "❄️ Snestorm • Skift vejr ↻", orb: "🌨️", toast: "❄️ Hold på nissehuen! Der blæser en frisk snestorm forbi huset!" },
-  { cls: "weather-sunset", pill: "🌅 Solnedgang • Skift vejr ↻", orb: "🌇", toast: "🌅 Gylden vinter-solnedgang lyser sneen op på taget!" },
-  { cls: "weather-day", pill: "☀️ Frostklar Dag • Skift vejr ↻", orb: "☀️", toast: "☀️ Frostklar og solrig decemberdag over Julehuset!" }
+  { cls: "weather-aurora", pill: "🌌 Stjerneklar Nordlys-Nat • Skift vejr" },
+  { cls: "weather-blizzard", pill: "❄️ Tæt Snevejr • Skift vejr" },
+  { cls: "weather-sunset", pill: "🌅 Vinter-Skumring • Skift vejr" },
+  { cls: "weather-day", pill: "☀️ Frostklar Vintermorgen • Skift vejr" }
 ];
-let triggerWeatherShootingStar = null;
 
 function initJulehusWeatherEngine() {
   const canvas = document.getElementById("julehusWeatherCanvas");
@@ -1217,26 +1210,39 @@ function initJulehusWeatherEngine() {
   if (!canvas || !sceneEl) return;
 
   const ctx = canvas.getContext("2d");
-  const flakes = Array.from({ length: 78 }, () => ({
-    x: Math.random() * 900,
-    y: Math.random() * 680,
-    r: 1.2 + Math.random() * 2.6,
-    vy: 0.45 + Math.random() * 1.1,
-    vx: -0.3 + Math.random() * 0.6,
-    alpha: 0.25 + Math.random() * 0.65
-  }));
-  const shootingStars = [];
 
-  triggerWeatherShootingStar = () => {
-    const w = canvas.width || 800;
-    shootingStars.push({
-      x: w * (0.2 + Math.random() * 0.6),
-      y: 16 + Math.random() * 60,
-      vx: -7 - Math.random() * 4,
-      vy: 2.5 + Math.random() * 2,
-      life: 1.0
-    });
-  };
+  // 3-depth parallax snowfall + twinkling stars + drifting soft winter clouds
+  const stars = Array.from({ length: 62 }, () => ({
+    x: Math.random(),
+    y: Math.random() * 0.38,
+    r: 0.7 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.015 + Math.random() * 0.025
+  }));
+
+  const clouds = Array.from({ length: 5 }, (_, i) => ({
+    x: i * 240 + Math.random() * 120,
+    y: 28 + Math.random() * 74,
+    w: 110 + Math.random() * 90,
+    h: 24 + Math.random() * 16,
+    speed: 0.14 + Math.random() * 0.18
+  }));
+
+  const flakes = Array.from({ length: 120 }, () => {
+    const depth = Math.random(); // 0 = far, 1 = near foreground
+    return {
+      x: Math.random() * 1000,
+      y: Math.random() * 720,
+      depth,
+      r: 0.9 + depth * 2.4,
+      vy: 0.35 + depth * 1.25,
+      swayPhase: Math.random() * Math.PI * 2,
+      swayAmp: 0.3 + depth * 0.65,
+      alpha: 0.22 + depth * 0.65
+    };
+  });
+
+  const shootingStars = [];
 
   function resizeWeatherCanvas() {
     const rect = sceneEl.getBoundingClientRect();
@@ -1248,56 +1254,148 @@ function initJulehusWeatherEngine() {
   resizeWeatherCanvas();
   window.addEventListener("resize", resizeWeatherCanvas);
 
+  let frameT = 0;
   function tick() {
     if (currentMainPage === "calendar") {
       if (canvas.width === 0) resizeWeatherCanvas();
       const w = canvas.width;
       const h = canvas.height;
       if (w > 0 && h > 0) {
+        frameT += 0.016;
         ctx.clearRect(0, 0, w, h);
 
         const mode = JULEHUS_WEATHERS[julehusWeatherIdx].cls;
-        const windX = mode === "weather-blizzard" ? -3.4 : mode === "weather-sunset" ? 0.55 : -0.25;
-        const speedMult = mode === "weather-blizzard" ? 2.6 : mode === "weather-day" ? 0.75 : 1.0;
 
-        if (mode === "weather-aurora" && Math.random() < 0.008) {
-          triggerWeatherShootingStar();
+        // 1) Celestial Sky Elements (Twinkling Stars, Luminous Moon OR Volumetric Winter Sun)
+        if (mode === "weather-aurora" || mode === "weather-blizzard" || mode === "weather-sunset") {
+          const starAlphaMult = mode === "weather-aurora" ? 1 : mode === "weather-sunset" ? 0.55 : 0.3;
+          for (const st of stars) {
+            st.phase += st.speed;
+            const tw = (0.4 + 0.6 * Math.sin(st.phase)) * starAlphaMult;
+            ctx.beginPath();
+            ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(248, 250, 252, ${tw})`;
+            ctx.fill();
+          }
         }
 
-        for (const f of flakes) {
-          f.x += f.vx + windX;
-          f.y += f.vy * speedMult;
-          if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
-          if (f.x < -8) f.x = w + 6;
-          if (f.x > w + 8) f.x = -6;
-
+        // Luminous Crescent Moon in Night/Blizzard modes
+        if (mode === "weather-aurora" || mode === "weather-blizzard") {
+          const mx = w * 0.14;
+          const my = 62;
+          const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 68);
+          halo.addColorStop(0, "rgba(254, 249, 195, 0.36)");
+          halo.addColorStop(0.5, "rgba(186, 230, 253, 0.12)");
+          halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, mode === "weather-blizzard" ? f.r * 1.15 : f.r, 0, Math.PI * 2);
-          if (mode === "weather-sunset") {
-            ctx.fillStyle = `rgba(254, 240, 199, ${f.alpha * 0.85})`;
-          } else if (mode === "weather-day") {
-            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha * 0.9})`;
-          } else {
-            ctx.fillStyle = `rgba(226, 242, 255, ${f.alpha})`;
-          }
+          ctx.arc(mx, my, 68, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.fillStyle = "#fef9c3";
+          ctx.beginPath();
+          ctx.arc(mx, my, 18, 0, Math.PI * 2);
+          ctx.fill();
+          // Crescent shadow cutout matching sky tone
+          ctx.fillStyle = mode === "weather-aurora" ? "#071127" : "#15253d";
+          ctx.beginPath();
+          ctx.arc(mx + 7, my - 4, 15, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mode === "weather-sunset") {
+          // Warm low horizon winter sun glow
+          const sx = w * 0.5;
+          const sy = 128;
+          const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 170);
+          sg.addColorStop(0, "rgba(254, 215, 170, 0.72)");
+          sg.addColorStop(0.4, "rgba(251, 146, 60, 0.28)");
+          sg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 170, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (mode === "weather-day") {
+          // Crisp Nordic Morning Sun with gentle rotating light beams
+          const sx = w * 0.16;
+          const sy = 56;
+          const sg = ctx.createRadialGradient(sx, sy, 6, sx, sy, 115);
+          sg.addColorStop(0, "rgba(255, 251, 235, 0.92)");
+          sg.addColorStop(0.35, "rgba(254, 240, 138, 0.36)");
+          sg.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 115, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2) Soft Drifting Winter Clouds
+        const cloudColor =
+          mode === "weather-day"
+            ? "rgba(255, 255, 255, 0.34)"
+            : mode === "weather-sunset"
+            ? "rgba(253, 186, 116, 0.16)"
+            : mode === "weather-blizzard"
+            ? "rgba(203, 213, 225, 0.18)"
+            : "rgba(148, 163, 184, 0.08)";
+        for (const c of clouds) {
+          c.x += c.speed * (mode === "weather-blizzard" ? 3.2 : 1);
+          if (c.x - c.w > w + 40) c.x = -c.w - 30;
+          ctx.fillStyle = cloudColor;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(c.x - c.w * 0.25, c.y + 5, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
+          ctx.ellipse(c.x + c.w * 0.26, c.y + 4, c.w * 0.34, c.h * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3) Occasional Quiet Shooting Star on Clear Aurora Nights
+        if (mode === "weather-aurora" && Math.random() < 0.005) {
+          shootingStars.push({
+            x: w * (0.3 + Math.random() * 0.6),
+            y: 16 + Math.random() * 55,
+            vx: -7.5 - Math.random() * 3.5,
+            vy: 2.2 + Math.random() * 1.8,
+            life: 1.0
+          });
         }
 
         for (let i = shootingStars.length - 1; i >= 0; i--) {
           const s = shootingStars[i];
           s.x += s.vx;
           s.y += s.vy;
-          s.life -= 0.028;
+          s.life -= 0.024;
           if (s.life <= 0) { shootingStars.splice(i, 1); continue; }
-          const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 8, s.y - s.vy * 8);
+          const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 9, s.y - s.vy * 9);
           grad.addColorStop(0, `rgba(255, 255, 255, ${s.life})`);
           grad.addColorStop(1, "rgba(254, 240, 138, 0)");
           ctx.strokeStyle = grad;
-          ctx.lineWidth = 2.4;
+          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(s.x, s.y);
-          ctx.lineTo(s.x - s.vx * 8, s.y - s.vy * 8);
+          ctx.lineTo(s.x - s.vx * 9, s.y - s.vy * 9);
           ctx.stroke();
+        }
+
+        // 4) 3-Depth Natural Parallax Snowfall
+        const windBase = mode === "weather-blizzard" ? -3.8 : mode === "weather-sunset" ? 0.35 : -0.22;
+        const speedMult = mode === "weather-blizzard" ? 2.4 : mode === "weather-day" ? 0.65 : 0.9;
+        const activeCount = mode === "weather-blizzard" ? flakes.length : Math.floor(flakes.length * 0.62);
+
+        for (let i = 0; i < activeCount; i++) {
+          const f = flakes[i];
+          const sway = Math.sin(frameT * 1.4 + f.swayPhase) * f.swayAmp;
+          f.x += windBase * (0.5 + f.depth) + sway;
+          f.y += f.vy * speedMult;
+          if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+          if (f.x < -10) f.x = w + 8;
+          if (f.x > w + 10) f.x = -8;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, mode === "weather-blizzard" ? f.r * 1.12 : f.r, 0, Math.PI * 2);
+          ctx.fillStyle =
+            mode === "weather-sunset"
+              ? `rgba(254, 240, 199, ${f.alpha * 0.85})`
+              : `rgba(241, 245, 249, ${f.alpha})`;
+          ctx.fill();
         }
       }
     }
@@ -1309,13 +1407,12 @@ function initJulehusWeatherEngine() {
     if (currentMainPage === "calendar") {
       applyJulehusWeather((julehusWeatherIdx + 1) % JULEHUS_WEATHERS.length, false);
     }
-  }, 28000);
+  }, 32000);
 }
 
 function applyJulehusWeather(idx, withSound = false) {
   const sceneEl = document.getElementById("julehusScene");
   const weatherBtn = document.getElementById("houseWeatherBtn");
-  const moonBtn = document.getElementById("houseMoonBtn");
   if (!sceneEl) return;
 
   julehusWeatherIdx = idx % JULEHUS_WEATHERS.length;
@@ -1323,173 +1420,14 @@ function applyJulehusWeather(idx, withSound = false) {
   const active = JULEHUS_WEATHERS[julehusWeatherIdx];
   sceneEl.classList.add(active.cls);
   if (weatherBtn) weatherBtn.textContent = active.pill;
-  if (moonBtn) moonBtn.textContent = active.orb;
-  if (withSound) {
-    playSound("weather");
-    setJulehusToast(active.toast);
-  }
-}
-
-const STAR_WISHES = [
-  "🌟 Ønskestjernen blinker: Din nisseven har allerede noget sjovt i ærmet!",
-  "✨ Stjernestøv! Måske gemmer dagens bedste spor sig på en post-it i klassen?",
-  "🌠 Du ønskede dig ekstra julemagi – held og lykke i næste Nisse-Stratego kamp!",
-  "⭐ Stjernen hvisker: Husk at tjekke din nissevens ønsker på forsiden!"
-];
-
-const CHIMNEY_QUOTES = [
-  "🎅 Ho-ho-ho! Nissen sad fast i skorstenen med en hel pose pebernødder!",
-  "💨 Puf! Der fløj kanel-røg og en lille nissehue op af skorstenen!",
-  "🍪 Nissen i skorstenen råber: 'Hvem spiste mine brunkager i går?!'"
-];
-
-const SNOWMAN_QUOTES = [
-  "⛄ Brrr! Snemanden ryster sne af næsen og kaster en venlig snebold tilbage!",
-  "❄️ Snemanden siger: 'Jeg fryser ikke – men din hemmelige nisse sveder lidt nu!'",
-  "🥕 Pas på gulerodsnæsen! Snemanden griner og sender frost-konfetti i luften!"
-];
-
-const DOORBELL_QUOTES = [
-  "🔔 Ding-dong! Ingen åbner endnu – nisserne pakker gaver ind bag låge 24!",
-  "🔔 Kling-klang! En drillenisse kigger hurtigt ud gennem brevsprækken og fniser!",
-  "🔔 Ding-dong! Det dufter af risengrød og varme æbleskiver inde fra stuen!"
-];
-
-function setJulehusToast(msg) {
-  const toast = document.getElementById("julehusFunToast");
-  if (!toast) return;
-  toast.textContent = msg;
-  toast.style.transform = "scale(1.03)";
-  setTimeout(() => {
-    toast.style.transform = "";
-  }, 180);
+  if (withSound) playSound("weather");
 }
 
 function setupJulehusInteractiveProps() {
-  const moonBtn = document.getElementById("houseMoonBtn");
-  const sleighEl = document.getElementById("houseFlyingSleigh");
-  const starBtn = document.getElementById("houseStarBtn");
-  const chimneyBtn = document.getElementById("houseChimneyBtn");
-  const chimneyElf = document.getElementById("chimneyElfIcon");
-  const treeBtn = document.getElementById("houseTreeBtn");
-  const bellBtn = document.getElementById("houseBellBtn");
-  const snowmanBtn = document.getElementById("houseSnowmanBtn");
-  const sceneEl = document.getElementById("julehusScene");
-
-  if (moonBtn && sleighEl) {
-    moonBtn.addEventListener("click", () => {
-      playSound("sleigh");
-      sleighEl.classList.remove("soaring");
-      void sleighEl.offsetWidth;
-      sleighEl.classList.add("soaring");
-      setJulehusToast("🦌🛷 Julemandens slæde suser forbi fuldmånen over klassens Julehus!");
-      setTimeout(() => sleighEl.classList.remove("soaring"), 3900);
-    });
-  }
-
-  if (starBtn) {
-    starBtn.addEventListener("click", () => {
-      playSound("suspect");
-      if (triggerWeatherShootingStar) triggerWeatherShootingStar();
-      const rect = starBtn.getBoundingClientRect();
-      triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      const quote = STAR_WISHES[Math.floor(Math.random() * STAR_WISHES.length)];
-      setJulehusToast(quote);
-    });
-  }
-
   const weatherBtn = document.getElementById("houseWeatherBtn");
   if (weatherBtn) {
     weatherBtn.addEventListener("click", () => {
       applyJulehusWeather((julehusWeatherIdx + 1) % JULEHUS_WEATHERS.length, true);
-    });
-  }
-
-  if (chimneyBtn) {
-    chimneyBtn.addEventListener("click", () => {
-      playSound("bubble");
-      if (chimneyElf) {
-        chimneyElf.style.transform = "translateY(-14px) scale(1.38) rotate(-10deg)";
-        setTimeout(() => {
-          chimneyElf.style.transform = "";
-        }, 650);
-      }
-      const rect = chimneyBtn.getBoundingClientRect();
-      triggerConfettiBurst(rect.left + rect.width / 2, rect.top + 8);
-      const quote = CHIMNEY_QUOTES[Math.floor(Math.random() * CHIMNEY_QUOTES.length)];
-      setJulehusToast(quote);
-    });
-  }
-
-  if (treeBtn && sceneEl) {
-    treeBtn.addEventListener("click", () => {
-      playSound("lights");
-      julehusLightThemeIdx = (julehusLightThemeIdx + 1) % JULEHUS_LIGHT_THEMES.length;
-      JULEHUS_LIGHT_THEMES.forEach((t) => sceneEl.classList.remove(t.cls));
-      const active = JULEHUS_LIGHT_THEMES[julehusLightThemeIdx];
-      sceneEl.classList.add(active.cls);
-      setJulehusToast(active.label);
-    });
-  }
-
-  if (bellBtn) {
-    bellBtn.addEventListener("click", () => {
-      playSound("bell");
-      const door24 = document.querySelector(".cal-door-frame.door-24");
-      if (door24) {
-        door24.style.transform = "scale(1.06)";
-        setTimeout(() => {
-          door24.style.transform = "";
-        }, 280);
-      }
-      const quote = DOORBELL_QUOTES[Math.floor(Math.random() * DOORBELL_QUOTES.length)];
-      setJulehusToast(quote);
-    });
-  }
-
-const FIREPLACE_QUOTES = [
-  "🔥 Knitre-knit! Du smed et ekstra stykke julebrænde på pejsen – nu spreder varmen sig i hele huset!",
-  "🪵 Dejlig pejsevarme! Nisserne varmer fødderne og rister skumfiduser inde i stuen!",
-  "✨ Gyldne gløder flyver op gennem skorstenen – ægte dansk december-hygge!"
-];
-
-const MAILBOX_TIPS = [
-  "📬 Nisse-Tip: Læg et sjovt lille rim på din nissevens plads, når ingen ser det!",
-  "💌 Nisse-Tip: En enkelt pebernød pakket ind i 5 lag gavepapir er altid et hit!",
-  "📬 Post fra Nordpolen: Husk at tjekke din nissevens ønskeliste på forsiden!",
-  "🎅 Hemmeligt Nisse-Tip: Skriv et kort fra 'En du kender godt...' med et falsk spor for at drille!",
-  "📬 Nisse-Post: Tjek Dagens Jule-Quiz inde under din Profil for et gratis stykke tøj i dag!"
-];
-
-  if (snowmanBtn) {
-    snowmanBtn.addEventListener("click", () => {
-      playSound("freeze");
-      const rect = snowmanBtn.getBoundingClientRect();
-      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
-      const quote = SNOWMAN_QUOTES[Math.floor(Math.random() * SNOWMAN_QUOTES.length)];
-      setJulehusToast(quote);
-    });
-  }
-
-  const fireplaceBtn = document.getElementById("houseFireplaceBtn");
-  if (fireplaceBtn) {
-    fireplaceBtn.addEventListener("click", () => {
-      playSound("weather");
-      const rect = fireplaceBtn.getBoundingClientRect();
-      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
-      const quote = FIREPLACE_QUOTES[Math.floor(Math.random() * FIREPLACE_QUOTES.length)];
-      setJulehusToast(quote);
-    });
-  }
-
-  const mailboxBtn = document.getElementById("houseMailboxBtn");
-  if (mailboxBtn) {
-    mailboxBtn.addEventListener("click", () => {
-      playSound("door");
-      const rect = mailboxBtn.getBoundingClientRect();
-      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
-      const tip = MAILBOX_TIPS[Math.floor(Math.random() * MAILBOX_TIPS.length)];
-      setJulehusToast(tip);
     });
   }
 }
@@ -1518,15 +1456,7 @@ function handleAdventCalendarClick(e) {
   markDoorAsOpened(day);
 
   if (!alreadyOpen && currentUser) {
-    awardSnowPointsAndDrop({ pointsEarned: 25, guaranteeDrop: false, dropChance: 0.25 }).then((res) => {
-      if (res) {
-        setJulehusToast(
-          res.unlockedItem
-            ? `🎁 Låge ${day} åbnet! +25 ❄️ Sne-Point & GRATIS tøj-drop: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
-            : `✨ Låge ${day} åbnet! Du fik +25 ❄️ Sne-Point til din snemand!`
-        );
-      }
-    });
+    awardSnowPointsAndDrop({ pointsEarned: 25, guaranteeDrop: false, dropChance: 0.25 });
   }
 
   setTimeout(() => {
@@ -1627,9 +1557,6 @@ function renderHomeSnowmanWidget() {
   const homePrev = document.getElementById("homeSnowmanPreview");
   if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 86, { initials: myInitials });
 
-  const yardPrev = document.getElementById("julehusYardSnowmanWrap");
-  if (yardPrev) yardPrev.innerHTML = renderSnowmanSvg(sm, 76, { initials: myInitials });
-
   const ptsPill = document.getElementById("homeSnowmanPointsPill");
   if (ptsPill) ptsPill.textContent = `❄️ ${sm.points} pt`;
 
@@ -1704,25 +1631,28 @@ function renderSnowmanStudio() {
   const ballsWrap = document.getElementById("studioBallsSectionWrap");
   if (ballsWrap) ballsWrap.classList.toggle("hidden", sm.avatarType !== "snowman");
 
-  // Avatar Type Selector (Snemand / Julekugle / Engel — og KUN William ser ⚡👑 GUD!)
+  // Avatar Type Selector (Snemand / Julekugle / Engel — og KUN William ser ⚡👑 GUD! Skift koster 20 pt!)
   const typeBar = document.getElementById("studioAvatarTypeBar");
   if (typeBar) {
     const canBeGod = isWilliamPerson(currentUser.name);
     const allowedTypes = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
     typeBar.innerHTML = allowedTypes
-      .map(
-        (t) => `
+      .map((t) => {
+        const isCurrent = sm.avatarType === t.id;
+        return `
           <button
             type="button"
-            class="avatar-type-card ${sm.avatarType === t.id ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
+            class="avatar-type-card ${isCurrent ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
             data-select-avatar-type="${t.id}"
           >
-            <span style="font-size: 1.6rem;">${t.emoji}</span>
+            <span style="font-size: 1.55rem;">${t.emoji}</span>
             <strong style="font-size: 0.84rem;">${escapeHtml(t.name)}</strong>
-            <span style="font-size: 0.68rem; color: var(--text-muted);">${escapeHtml(t.desc)}</span>
+            <span style="font-size: 0.7rem; font-weight: 700; color: ${isCurrent ? "var(--emerald-light)" : "var(--gold-light)"};">
+              ${isCurrent ? "✅ Valgt" : `🔄 Skift (${AVATAR_SWITCH_COST} ❄️ pt)`}
+            </span>
           </button>
-        `
-      )
+        `;
+      })
       .join("");
   }
 
@@ -1761,23 +1691,43 @@ function renderSnowmanStudio() {
     }).join("");
   }
 
-  // Wardrobe Category Tabs
+  // Figure-Specific Wardrobe Category Tabs (Snemand / Julekugle / Engel / GUD!)
+  const figureCats = getCategoriesForAvatarType(sm.avatarType);
+  if (!figureCats.some((c) => c.id === activeWardrobeCategory)) {
+    activeWardrobeCategory = figureCats[0].id;
+  }
+
+  const headingEl = document.getElementById("wardrobeHeadingTitle");
+  if (headingEl) {
+    headingEl.textContent =
+      sm.avatarType === "bauble"
+        ? "Julekugle-Tilbehør & Mønstre"
+        : sm.avatarType === "angel"
+        ? "Jule-Englens Vinger, Glorie & Ting"
+        : sm.avatarType === "god"
+        ? "GUD's Himmel-Kraft"
+        : "Snemands-Tøjskab";
+  }
+
   const catTabs = document.getElementById("wardrobeCatTabs");
   if (catTabs) {
-    catTabs.innerHTML = SNOWMAN_CATEGORIES.map(
-      (cat) => `
+    catTabs.innerHTML = figureCats
+      .map(
+        (cat) => `
         <button type="button" class="wardrobe-cat-btn ${cat.id === activeWardrobeCategory ? "active" : ""}" data-wardrobe-cat="${cat.id}">
           ${cat.label}
         </button>
       `
-    ).join("");
+      )
+      .join("");
   }
 
-  // Unlocked items count
-  const allItems = getAllCatalogItemsFlat();
+  // Unlocked items count for this figure
+  const figItems = getAllCatalogItemsFlat(sm.avatarType);
   const ownedSet = new Set(sm.unlockedItems);
+  const ownedForFig = figItems.filter((i) => ownedSet.has(i.id)).length;
   const countEl = document.getElementById("wardrobeUnlockedCount");
-  if (countEl) countEl.textContent = `${ownedSet.size} / ${allItems.length} låst op`;
+  if (countEl) countEl.textContent = `${ownedForFig} / ${figItems.length} låst op`;
 
   // Wardrobe Items Grid for current category
   const grid = document.getElementById("wardrobeItemsGrid");
@@ -1923,13 +1873,37 @@ function setupSnowmanStudioInteractions() {
       playSound("quiz_wrong");
       return;
     }
-    const sm = { ...getMySnowman(), avatarType: nextType };
-    playSound(nextType === "god" ? "unlock" : "equip");
-    if (nextType === "god") {
-      triggerConfettiBurst();
-      showStudioRewardBanner("⚡👑 VELKOMMEN, GUD WILLIAM! Hele klassen kan nu se din himmelske figur!");
+
+    const currentSm = getMySnowman();
+    if (currentSm.avatarType === nextType) return;
+
+    // Switching figure costs 20 Snow Points so people don't spam-switch constantly!
+    if (currentSm.points < AVATAR_SWITCH_COST) {
+      playSound("quiz_wrong");
+      showStudioRewardBanner(
+        `🔒 Det koster ${AVATAR_SWITCH_COST} ❄️ Sne-Point at skifte figur (du har ${currentSm.points} pt — spil et hurtigt minigame eller tag Dagens Quiz!).`
+      );
+      return;
     }
+
+    const sm = {
+      ...currentSm,
+      points: currentSm.points - AVATAR_SWITCH_COST,
+      avatarType: nextType
+    };
+    const nextCats = getCategoriesForAvatarType(nextType);
+    if (nextCats.length) activeWardrobeCategory = nextCats[0].id;
+
+    playSound("unlock");
+    triggerConfettiBurst();
     await saveMySnowman(sm);
+
+    const typeMeta = AVATAR_TYPES.find((t) => t.id === nextType);
+    showStudioRewardBanner(
+      nextType === "god"
+        ? `⚡👑 VELKOMMEN, GUD WILLIAM! (-${AVATAR_SWITCH_COST} ❄️ pt)`
+        : `✨ Du skiftede til ${typeMeta?.emoji || ""} ${typeMeta?.name || nextType} for ${AVATAR_SWITCH_COST} ❄️ Sne-Point — se dine nye tilbehør nedenfor!`
+    );
   });
 
   document.getElementById("studioAvatarColorBar")?.addEventListener("click", async (e) => {

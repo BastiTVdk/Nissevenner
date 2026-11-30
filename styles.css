@@ -2556,3 +2556,68 @@ h1, h2 {
 .garden-mini-snowman-btn:hover .mailbox-svg {
   transform: rotate(-5deg) scale(1.06);
 }
+
+
+/* ============================================================================
+   🏔️ CLEAN SERENE NORDIC CABIN & CINEMATIC WEATHER FOREGROUND
+   ============================================================================ */
+.julehus-sky-clean {
+  height: 118px;
+  position: relative;
+  z-index: 3;
+}
+
+.chimney-static {
+  position: absolute;
+  top: -30px;
+  right: 17%;
+  width: 54px;
+  height: 68px;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 12px),
+    linear-gradient(90deg, #6b1d24, #88262e, #6b1d24);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-top: 9px solid #f8fafc;
+  border-radius: 6px 6px 0 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cabin-stone-base-clean {
+  margin: 18px -18px -26px;
+  height: 22px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0px, rgba(255, 255, 255, 0.06) 1px, transparent 1px, transparent 44px),
+    linear-gradient(180deg, #272d3b 0%, #161b26 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0 0 15px 15px;
+}
+
+.julehus-snow-foreground {
+  position: relative;
+  margin: -18px -18px 0;
+  height: 92px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.snow-foreground-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.foreground-pines-row {
+  position: relative;
+  z-index: 6;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 100%;
+  transform: translateY(-10px);
+}

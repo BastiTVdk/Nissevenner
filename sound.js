@@ -9,40 +9,37 @@ const MUSIC_VOLUME_KEY = "nisse_music_volume_v2";
 let isMuted = localStorage.getItem(SOUND_MUTE_KEY) === "true";
 
 // ============================================================================
-// 1. 22 DISTINCT STUDIO-RECORDED SFX SAMPLES (Zero repetition!)
+// 1. DISTINCT, CRISP & SUBTLE STUDIO SFX SAMPLES (Zero weird or repetitive sounds!)
 // ============================================================================
 const STUDIO_SFX = {
-  // UI & Navigation
-  pop:        { url: "https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3", vol: 0.24, maxMs: 320, varyPitch: true },  // Crisp modern interface select
-  bubble:     { url: "https://assets.mixkit.co/active_storage/sfx/2357/2357-preview.mp3", vol: 0.32, maxMs: 420, varyPitch: true },  // Playful bubble pop (chimney, baubles)
-  slide:      { url: "https://assets.mixkit.co/active_storage/sfx/1474/1474-preview.mp3", vol: 0.18, maxMs: 380, varyPitch: true },  // Airy silk transition whoosh
+  // Subtle modern UI interactions (short, quiet & tactile)
+  pop:        { url: "https://assets.mixkit.co/active_storage/sfx/2580/2580-preview.mp3", vol: 0.18, maxMs: 220, varyPitch: true },  // Clean light button tap
+  slide:      { url: "https://assets.mixkit.co/active_storage/sfx/2574/2574-preview.mp3", vol: 0.14, maxMs: 240 },                   // Quiet modern tab switch
+  bubble:     { url: "https://assets.mixkit.co/active_storage/sfx/2357/2357-preview.mp3", vol: 0.24, maxMs: 360, varyPitch: true },  // Playful soft pop
 
-  // Snowman Wardrobe & Daily Quiz
-  equip:      { url: "https://assets.mixkit.co/active_storage/sfx/2820/2820-preview.mp3", vol: 0.38, maxMs: 900, varyPitch: true },  // Warm magic marimba outfit equip
-  unlock:     { url: "https://assets.mixkit.co/active_storage/sfx/2068/2068-preview.mp3", vol: 0.46, maxMs: 1800 },                  // Achievement / item unlocked
-  quiz_ok:    { url: "https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3", vol: 0.40, maxMs: 950 },                   // Crisp quiz correct answer tone
-  quiz_wrong: { url: "https://assets.mixkit.co/active_storage/sfx/946/946-preview.mp3",   vol: 0.34, maxMs: 850 },                   // Soft quiz wrong answer cue
+  // Wardrobe, Quiz & Rewards
+  equip:      { url: "https://assets.mixkit.co/active_storage/sfx/2820/2820-preview.mp3", vol: 0.34, maxMs: 750, varyPitch: true },  // Warm marimba equip
+  unlock:     { url: "https://assets.mixkit.co/active_storage/sfx/2068/2068-preview.mp3", vol: 0.42, maxMs: 1500 },                  // Reward / figure unlocked
+  quiz_ok:    { url: "https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3", vol: 0.36, maxMs: 850 },                   // Crisp quiz correct chime
+  quiz_wrong: { url: "https://assets.mixkit.co/active_storage/sfx/946/946-preview.mp3",   vol: 0.28, maxMs: 650 },                   // Gentle quiz wrong cue
 
-  // Julekalender House Interactive Props
-  door:       { url: "https://assets.mixkit.co/active_storage/sfx/195/195-preview.mp3",   vol: 0.36, maxMs: 900 },                   // Real wooden door creak opening
-  bell:       { url: "https://assets.mixkit.co/active_storage/sfx/109/109-preview.mp3",   vol: 0.44, maxMs: 1700 },                  // Authentic "Ding-Dong!" house doorbell
-  sleigh:     { url: "https://assets.mixkit.co/active_storage/sfx/939/939-preview.mp3",   vol: 0.46, maxMs: 2100 },                  // Christmas magic sleigh bells
-  weather:    { url: "https://assets.mixkit.co/active_storage/sfx/1461/1461-preview.mp3", vol: 0.34, maxMs: 1100 },                  // Nordic winter wind gust
-  lights:     { url: "https://assets.mixkit.co/active_storage/sfx/2344/2344-preview.mp3", vol: 0.38, maxMs: 1300 },                  // Sparkling fairy-light magic ring
+  // Julekalender & Weather
+  door:       { url: "https://assets.mixkit.co/active_storage/sfx/960/960-preview.mp3",   vol: 0.36, maxMs: 950 },                   // Warm magical calendar door reveal
+  weather:    { url: "https://assets.mixkit.co/active_storage/sfx/1461/1461-preview.mp3", vol: 0.22, maxMs: 850 },                   // Gentle winter breeze
 
   // Nissevenner Reveal & Detective Board
-  reveal:     { url: "https://assets.mixkit.co/active_storage/sfx/2988/2988-preview.mp3", vol: 0.48, maxMs: 2600 },                  // Grand orchestral Christmas reveal
-  suspect:    { url: "https://assets.mixkit.co/active_storage/sfx/871/871-preview.mp3",   vol: 0.42, maxMs: 1600 },                  // Fairy magic sparkle
-  freeze:     { url: "https://assets.mixkit.co/active_storage/sfx/2350/2350-preview.mp3", vol: 0.36, maxMs: 1300 },                  // Frosty magic swirl
+  reveal:     { url: "https://assets.mixkit.co/active_storage/sfx/2988/2988-preview.mp3", vol: 0.44, maxMs: 2200 },                  // Grand Christmas reveal tones
+  suspect:    { url: "https://assets.mixkit.co/active_storage/sfx/933/933-preview.mp3",   vol: 0.32, maxMs: 900 },                   // Crisp bell mark for Suspect
+  freeze:     { url: "https://assets.mixkit.co/active_storage/sfx/2350/2350-preview.mp3", vol: 0.28, maxMs: 700 },                   // Frosty crystal exclude
 
   // 3D Minigames & Nisse-Stratego
-  coin:       { url: "https://assets.mixkit.co/active_storage/sfx/1999/1999-preview.mp3", vol: 0.36, maxMs: 750, varyPitch: true },  // Gold coin clink
-  hit:        { url: "https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3", vol: 0.38, maxMs: 850, varyPitch: true },  // Melodic gift pickup
-  jump:       { url: "https://assets.mixkit.co/active_storage/sfx/2605/2605-preview.mp3", vol: 0.28, maxMs: 420, varyPitch: true },  // Snappy air jump whoosh
-  miss:       { url: "https://assets.mixkit.co/active_storage/sfx/2182/2182-preview.mp3", vol: 0.30, maxMs: 450 },                   // Acoustic wood tap
-  crash:      { url: "https://assets.mixkit.co/active_storage/sfx/788/788-preview.mp3",   vol: 0.46, maxMs: 1150 },                  // Big cinematic snow impact
-  battle:     { url: "https://assets.mixkit.co/active_storage/sfx/2160/2160-preview.mp3", vol: 0.44, maxMs: 1050 },                  // Metallic sword strike
-  win:        { url: "https://assets.mixkit.co/active_storage/sfx/2039/2039-preview.mp3", vol: 0.48, maxMs: 2200 }                   // Triumphant victory fanfare
+  coin:       { url: "https://assets.mixkit.co/active_storage/sfx/1999/1999-preview.mp3", vol: 0.32, maxMs: 650, varyPitch: true },  // Crisp gold coin
+  hit:        { url: "https://assets.mixkit.co/active_storage/sfx/2069/2069-preview.mp3", vol: 0.34, maxMs: 700, varyPitch: true },  // Gift pickup
+  jump:       { url: "https://assets.mixkit.co/active_storage/sfx/2605/2605-preview.mp3", vol: 0.24, maxMs: 360, varyPitch: true },  // Snappy air jump
+  miss:       { url: "https://assets.mixkit.co/active_storage/sfx/2576/2576-preview.mp3", vol: 0.24, maxMs: 320 },                   // Soft muted cancel/miss
+  crash:      { url: "https://assets.mixkit.co/active_storage/sfx/788/788-preview.mp3",   vol: 0.42, maxMs: 950 },                   // Cinematic snow impact
+  battle:     { url: "https://assets.mixkit.co/active_storage/sfx/2160/2160-preview.mp3", vol: 0.38, maxMs: 900 },                   // Steel sword clash
+  win:        { url: "https://assets.mixkit.co/active_storage/sfx/2039/2039-preview.mp3", vol: 0.44, maxMs: 1900 }                   // Joyful victory fanfare
 };
 
 // Polyphonic Audio Pool (3 voices per sound so rapid events never cut each other off!)
