@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=9";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=10";
 import {
   playSound,
   isSoundMuted,
@@ -12,6 +12,20 @@ import {
   toggleChristmasMusic,
   onMusicStateChange
 } from "./sound.js?v=9";
+import {
+  SNOWBALL_TIERS,
+  SNOWMAN_CATEGORIES,
+  SNOWMAN_CATALOG,
+  normalizeSnowmanProfile,
+  getMaxUnlockedSnowballs,
+  getSnowballTierInfo,
+  getActiveSnowballsCount,
+  getAllCatalogItemsFlat,
+  pickRandomLockedItem,
+  getTodayDateKey,
+  getTodaysQuizQuestions,
+  renderSnowmanSvg
+} from "./snowman.js?v=10";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -448,7 +462,8 @@ function getPersonProfile(originalName) {
     onboardingCompleted: Boolean(prof.onboardingCompleted),
     registeredAt: prof.registeredAt || null,
     forceLogoutAt: prof.forceLogoutAt || 0,
-    updatedAt: prof.updatedAt || null
+    updatedAt: prof.updatedAt || null,
+    snowman: normalizeSnowmanProfile(prof.snowman)
   };
 }
 
@@ -877,6 +892,8 @@ function enterAuthenticatedApp() {
   renderAdventCalendarGrid();
   renderSupermarketDeals();
   refreshHeaderAndHomeUI();
+  renderHomeSnowmanWidget();
+  renderSnowmanStudio();
   renderBaubleArenas();
   populateProfileForm();
   navigateToPage("home");
@@ -896,6 +913,7 @@ export function navigateToPage(pageId) {
   const pages = {
     home: document.getElementById("pageHome"),
     calendar: document.getElementById("pageCalendar"),
+    snowman: document.getElementById("pageSnowman"),
     detective: document.getElementById("pageDetective"),
     arcade: document.getElementById("pageArcade"),
     profile: document.getElementById("pageProfile")
@@ -918,9 +936,13 @@ export function navigateToPage(pageId) {
 
   if (pageId === "home") {
     refreshHeaderAndHomeUI();
+    renderHomeSnowmanWidget();
     loadCalendarDays();
   } else if (pageId === "calendar") {
+    renderHomeSnowmanWidget();
     loadCalendarDays();
+  } else if (pageId === "snowman") {
+    renderSnowmanStudio();
   } else if (pageId === "detective") {
     populateFinalGuessDropdown();
     renderBaubleArenas();
@@ -1225,9 +1247,403 @@ function handleAdventCalendarClick(e) {
   frame.classList.remove("ready-pulse");
   markDoorAsOpened(day);
 
+  if (!alreadyOpen && currentUser) {
+    awardSnowPointsAndDrop({ pointsEarned: 25, guaranteeDrop: false, dropChance: 0.25 }).then((res) => {
+      if (res) {
+        setJulehusToast(
+          res.unlockedItem
+            ? `🎁 Låge ${day} åbnet! +25 ❄️ Sne-Point & GRATIS tøj-drop: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
+            : `✨ Låge ${day} åbnet! Du fik +25 ❄️ Sne-Point til din snemand!`
+        );
+      }
+    });
+  }
+
   setTimeout(() => {
     openCalendarDoorModal(day);
   }, alreadyOpen ? 80 : 480);
+}
+
+// ============================================================================
+// ⛄ SNEMANDS-STUDIE, KUGLE-LEVELS, TØJSKAB & DAGENS JULE-QUIZ
+// ============================================================================
+let activeWardrobeCategory = "hat";
+let activeQuizState = {
+  dateKey: "",
+  step: 0,
+  correctCount: 0,
+  answeredCurrent: false
+};
+
+function getMySnowman() {
+  if (!currentUser) return normalizeSnowmanProfile(null);
+  return getPersonProfile(currentUser.name).snowman;
+}
+
+async function saveMySnowman(nextSnowman) {
+  if (!currentUser) return;
+  const normalized = normalizeSnowmanProfile(nextSnowman);
+  const existing = classProfiles[currentUser.name] || {};
+  const merged = {
+    ...existing,
+    snowman: normalized,
+    updatedAt: new Date().toISOString()
+  };
+  classProfiles[currentUser.name] = merged;
+
+  if (isFirebaseConnected) {
+    try {
+      const { doc, setDoc } = firestoreApi;
+      await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [currentUser.name]: merged } }, { merge: true });
+    } catch (e) {
+      console.warn("Kunne ikke gemme snemand i Firebase:", e);
+    }
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  renderHomeSnowmanWidget();
+  renderSnowmanStudio();
+  renderBaubleArenas();
+}
+
+async function awardSnowPointsAndDrop({ pointsEarned = 0, guaranteeDrop = false, dropChance = 0.3 }) {
+  if (!currentUser) return null;
+  const sm = { ...getMySnowman() };
+  const prevMaxBalls = getMaxUnlockedSnowballs(sm.points);
+  sm.points = Math.max(0, (Number(sm.points) || 0) + Math.max(0, Math.round(pointsEarned)));
+  const nextMaxBalls = getMaxUnlockedSnowballs(sm.points);
+
+  let leveledUpBalls = null;
+  if (nextMaxBalls > prevMaxBalls) {
+    leveledUpBalls = nextMaxBalls;
+    sm.selectedBalls = nextMaxBalls;
+  }
+
+  let unlockedItem = null;
+  if (guaranteeDrop || Math.random() < dropChance) {
+    const pick = pickRandomLockedItem(sm);
+    if (pick) {
+      sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, pick.id]));
+      unlockedItem = pick;
+    } else if (guaranteeDrop) {
+      // Already owns everything -> bonus Snow Points!
+      sm.points += 50;
+    }
+  }
+
+  await saveMySnowman(sm);
+  return { pointsEarned: Math.round(pointsEarned), unlockedItem, leveledUpBalls, totalPoints: sm.points };
+}
+
+function showStudioRewardBanner(message) {
+  const el = document.getElementById("studioRewardToast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(() => el.classList.add("hidden"), 6500);
+}
+
+function renderHomeSnowmanWidget() {
+  if (!currentUser) return;
+  const sm = getMySnowman();
+  const tier = getSnowballTierInfo(sm.points);
+  const activeBalls = getActiveSnowballsCount(sm);
+  const quizDoneToday = sm.lastQuizDate === getTodayDateKey();
+
+  const homePrev = document.getElementById("homeSnowmanPreview");
+  if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 122);
+
+  const yardPrev = document.getElementById("julehusYardSnowmanWrap");
+  if (yardPrev) yardPrev.innerHTML = renderSnowmanSvg(sm, 74);
+
+  const ptsPill = document.getElementById("homeSnowmanPointsPill");
+  if (ptsPill) ptsPill.textContent = `❄️ ${sm.points} pt`;
+
+  const tierLbl = document.getElementById("homeSnowmanTierLabel");
+  if (tierLbl) tierLbl.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
+
+  const bar = document.getElementById("homeSnowmanProgressBar");
+  if (bar) bar.style.width = `${tier.progressPct}%`;
+
+  const hint = document.getElementById("homeSnowmanNextHint");
+  if (hint) {
+    hint.textContent = tier.next
+      ? `${tier.next.minPoints - sm.points} pt til ${tier.next.balls} kugler! ${quizDoneToday ? "" : "• 🧠 Dagens Quiz klar!"}`
+      : `👑 Maks-level opnået! ${quizDoneToday ? "" : "• 🧠 Tag Dagens Quiz for tøj!"}`;
+  }
+
+  const quizDot = document.getElementById("headerQuizDot");
+  if (quizDot) quizDot.classList.toggle("hidden", quizDoneToday);
+}
+
+function renderSnowmanStudio() {
+  if (!currentUser) return;
+  const sm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const tier = getSnowballTierInfo(sm.points);
+  const maxUnlocked = getMaxUnlockedSnowballs(sm.points);
+  const activeBalls = getActiveSnowballsCount(sm);
+
+  const stage = document.getElementById("studioSnowmanStage");
+  if (stage) stage.innerHTML = renderSnowmanSvg(sm, 215);
+
+  const ownerEl = document.getElementById("studioSnowmanOwnerName");
+  if (ownerEl) ownerEl.textContent = prof.displayName;
+
+  const ptsBadge = document.getElementById("studioPointsBadge");
+  if (ptsBadge) ptsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
+
+  const tierTitle = document.getElementById("studioTierTitle");
+  if (tierTitle) tierTitle.textContent = `${activeBalls} Kugler • ${tier.current.title}`;
+
+  const tierBar = document.getElementById("studioTierBar");
+  if (tierBar) tierBar.style.width = `${tier.progressPct}%`;
+
+  const tierHint = document.getElementById("studioTierHint");
+  if (tierHint) {
+    tierHint.textContent = tier.next
+      ? `Mangler ${tier.next.minPoints - sm.points} Sne-Point for at vokse til ${tier.next.balls} snemandskugler!`
+      : "👑 Legendarisk! Du har låst op for alle 5 snemandskugler!";
+  }
+
+  // Clickable Snowball Count Tier Selector (2, 3, 4, 5 Kugler)
+  const ballsBar = document.getElementById("studioBallTiersBar");
+  if (ballsBar) {
+    ballsBar.innerHTML = SNOWBALL_TIERS.map((t) => {
+      const unlocked = t.balls <= maxUnlocked;
+      const isActive = t.balls === activeBalls;
+      return `
+        <button
+          type="button"
+          class="ball-tier-btn ${isActive ? "active" : ""} ${unlocked ? "" : "locked"}"
+          data-select-balls="${t.balls}"
+          ${unlocked ? "" : `title="Kræver ${t.minPoints} Sne-Point"`}
+        >
+          ${unlocked ? `⛄ ${t.balls} Kugler` : `🔒 ${t.balls} (${t.minPoints} pt)`}
+        </button>
+      `;
+    }).join("");
+  }
+
+  // Wardrobe Category Tabs
+  const catTabs = document.getElementById("wardrobeCatTabs");
+  if (catTabs) {
+    catTabs.innerHTML = SNOWMAN_CATEGORIES.map(
+      (cat) => `
+        <button type="button" class="wardrobe-cat-btn ${cat.id === activeWardrobeCategory ? "active" : ""}" data-wardrobe-cat="${cat.id}">
+          ${cat.label}
+        </button>
+      `
+    ).join("");
+  }
+
+  // Unlocked items count
+  const allItems = getAllCatalogItemsFlat();
+  const ownedSet = new Set(sm.unlockedItems);
+  const countEl = document.getElementById("wardrobeUnlockedCount");
+  if (countEl) countEl.textContent = `${ownedSet.size} / ${allItems.length} låst op`;
+
+  // Wardrobe Items Grid for current category
+  const grid = document.getElementById("wardrobeItemsGrid");
+  if (grid) {
+    const catItems = SNOWMAN_CATALOG[activeWardrobeCategory] || [];
+    grid.innerHTML = catItems
+      .map((item) => {
+        const owned = ownedSet.has(item.id);
+        const equipped = sm[activeWardrobeCategory] === item.id;
+        const canAfford = sm.points >= item.cost;
+        return `
+          <button
+            type="button"
+            class="wardrobe-item-card ${equipped ? "equipped" : ""} ${owned ? "" : "locked-item"}"
+            data-wardrobe-item="${item.id}"
+            data-wardrobe-cat="${activeWardrobeCategory}"
+          >
+            <div style="font-size: 1.9rem; line-height: 1;">${item.emoji}</div>
+            <div style="font-size: 0.8rem; font-weight: 800; line-height: 1.25;">${escapeHtml(item.name)}</div>
+            <div style="font-size: 0.72rem; font-weight: 800; color: ${equipped ? "var(--emerald-light)" : owned ? "var(--ice-light)" : canAfford ? "var(--gold-light)" : "var(--text-dim)"};">
+              ${equipped ? "✅ På nu" : owned ? "👗 Tag på" : `🔒 ${item.cost} ❄️ pt`}
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  renderDailyQuiz();
+}
+
+function renderDailyQuiz() {
+  const container = document.getElementById("dailyQuizContainer");
+  const badge = document.getElementById("dailyQuizBadge");
+  if (!container || !currentUser) return;
+
+  const sm = getMySnowman();
+  const todayKey = getTodayDateKey();
+
+  if (sm.lastQuizDate === todayKey) {
+    if (badge) badge.textContent = `✅ Klaret i dag • 🔥 ${sm.quizStreak || 1} dages streak`;
+    container.innerHTML = `
+      <div style="padding: 14px 4px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <div>
+          <div style="font-size: 1rem; font-weight: 800; color: var(--emerald-light); margin-bottom: 4px;">
+            🎉 Du har allerede klaret Dagens Jule-Quiz!
+          </div>
+          <p style="font-size: 0.86rem; color: var(--text-muted);">
+            Kom tilbage i morgen for 3 splinternye spørgsmål og endnu et gratis tøj-drop til din snemand — eller tjen flere Sne-Point i 3D-Spillene nu!
+          </p>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm" data-quiz-go-arcade="1">🎮 Spil 3D-Spil for flere point →</button>
+      </div>
+    `;
+    const goBtn = container.querySelector("[data-quiz-go-arcade]");
+    if (goBtn) goBtn.addEventListener("click", () => { playSound("slide"); navigateToPage("arcade"); });
+    return;
+  }
+
+  if (activeQuizState.dateKey !== todayKey) {
+    activeQuizState = { dateKey: todayKey, step: 0, correctCount: 0, answeredCurrent: false };
+  }
+
+  const questions = getTodaysQuizQuestions();
+  const qObj = questions[activeQuizState.step];
+  if (badge) badge.textContent = `Spørgsmål ${activeQuizState.step + 1} af ${questions.length} • 🎁 Gratis Tøj-Drop`;
+
+  container.innerHTML = `
+    <div style="font-size: 1.02rem; font-weight: 800; color: #fff; line-height: 1.45;">
+      ${activeQuizState.step + 1}. ${escapeHtml(qObj.q)}
+    </div>
+    <div class="quiz-options-grid">
+      ${qObj.options
+        .map(
+          (opt, idx) => `
+          <button type="button" class="quiz-option-btn" data-quiz-opt="${idx}">
+            ${escapeHtml(opt)}
+          </button>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+async function handleDailyQuizAnswerClick(optIdx) {
+  if (!currentUser || activeQuizState.answeredCurrent) return;
+  const questions = getTodaysQuizQuestions();
+  const qObj = questions[activeQuizState.step];
+  if (!qObj) return;
+
+  activeQuizState.answeredCurrent = true;
+  const isCorrect = optIdx === qObj.correct;
+
+  const buttons = document.querySelectorAll("#dailyQuizContainer .quiz-option-btn");
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if (i === qObj.correct) b.classList.add("correct");
+    else if (i === optIdx && !isCorrect) b.classList.add("wrong");
+  });
+
+  if (isCorrect) {
+    activeQuizState.correctCount += 1;
+    playSound("coin");
+  } else {
+    playSound("miss");
+  }
+
+  setTimeout(async () => {
+    if (activeQuizState.step + 1 < questions.length) {
+      activeQuizState.step += 1;
+      activeQuizState.answeredCurrent = false;
+      renderDailyQuiz();
+    } else {
+      // Quiz finished! Award Snow Points + Guaranteed Daily Clothing Drop!
+      const correct = activeQuizState.correctCount;
+      const earned = Math.max(25, correct * 30 + (correct === questions.length ? 30 : 0));
+
+      const sm = { ...getMySnowman() };
+      sm.lastQuizDate = getTodayDateKey();
+      sm.quizStreak = (sm.quizStreak || 0) + 1;
+      await saveMySnowman(sm);
+
+      const res = await awardSnowPointsAndDrop({ pointsEarned: earned, guaranteeDrop: true });
+      playSound("win");
+      triggerConfettiBurst();
+
+      const dropText = res?.unlockedItem
+        ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
+        : " + 50 ekstra bonus-point (du ejer allerede alt tøj!)";
+      const levelText = res?.leveledUpBalls ? ` ⛄ NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
+      showStudioRewardBanner(`🧠 Dagens Quiz klaret (${correct}/${questions.length} rigtige)! +${earned} ❄️ Sne-Point${dropText}${levelText}`);
+    }
+  }, 850);
+}
+
+function setupSnowmanStudioInteractions() {
+  document.getElementById("studioBallTiersBar")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-select-balls]");
+    if (!btn || !currentUser) return;
+    const targetBalls = Number(btn.getAttribute("data-select-balls"));
+    const sm = { ...getMySnowman() };
+    const maxUnlocked = getMaxUnlockedSnowballs(sm.points);
+    if (targetBalls > maxUnlocked) {
+      playSound("miss");
+      const tier = SNOWBALL_TIERS.find((t) => t.balls === targetBalls);
+      showStudioRewardBanner(`🔒 Du mangler ${tier.minPoints - sm.points} ❄️ Sne-Point for at låse op for ${targetBalls} kugler! Spil 3D-spil eller tag Dagens Quiz!`);
+      return;
+    }
+    playSound("pop");
+    sm.selectedBalls = targetBalls;
+    await saveMySnowman(sm);
+  });
+
+  document.getElementById("wardrobeCatTabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wardrobe-cat]");
+    if (!btn) return;
+    playSound("slide");
+    activeWardrobeCategory = btn.getAttribute("data-wardrobe-cat");
+    renderSnowmanStudio();
+  });
+
+  document.getElementById("wardrobeItemsGrid")?.addEventListener("click", async (e) => {
+    const card = e.target.closest("[data-wardrobe-item]");
+    if (!card || !currentUser) return;
+    const itemId = card.getAttribute("data-wardrobe-item");
+    const cat = card.getAttribute("data-wardrobe-cat");
+    const itemObj = (SNOWMAN_CATALOG[cat] || []).find((i) => i.id === itemId);
+    if (!itemObj) return;
+
+    const sm = { ...getMySnowman() };
+    const ownedSet = new Set(sm.unlockedItems);
+
+    if (ownedSet.has(itemId)) {
+      playSound("pop");
+      sm[cat] = itemId;
+      await saveMySnowman(sm);
+      return;
+    }
+
+    if (sm.points < itemObj.cost) {
+      playSound("miss");
+      showStudioRewardBanner(`🔒 ${itemObj.emoji} ${itemObj.name} koster ${itemObj.cost} ❄️ Sne-Point (du mangler ${itemObj.cost - sm.points} pt — eller vind den gratis i Dagens Quiz / Minigames!)`);
+      return;
+    }
+
+    sm.points -= itemObj.cost;
+    sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, itemId]));
+    sm[cat] = itemId;
+    playSound("suspect");
+    triggerConfettiBurst();
+    await saveMySnowman(sm);
+    showStudioRewardBanner(`✨ Låst op & taget på: ${itemObj.emoji} ${itemObj.name}!`);
+  });
+
+  document.getElementById("dailyQuizContainer")?.addEventListener("click", (e) => {
+    const optBtn = e.target.closest("[data-quiz-opt]");
+    if (!optBtn) return;
+    handleDailyQuizAnswerClick(Number(optBtn.getAttribute("data-quiz-opt")));
+  });
 }
 
 function openCalendarDoorModal(day) {
@@ -1400,13 +1816,11 @@ function renderWizardStep4Summary() {
   const nisseWish = document.getElementById("wizNisseWishInput").value.trim();
   const christmasWish = document.getElementById("wizChristmasWishInput").value.trim();
 
+  const sm = getMySnowman();
   document.getElementById("wizFinalBaublePreview").innerHTML = `
-    <div class="julekugle-item bauble-color-${wizardColorIdx}" style="cursor: default; width: 155px;">
-      <div class="bauble-visual-wrap">
-        <div class="bauble-cap"></div>
-        ${getNissehueSvg()}
-        <div class="bauble-sphere"><div class="bauble-initials">${escapeHtml(initials)}</div></div>
-      </div>
+    <div class="snowman-detective-card" style="cursor: default; width: 170px;">
+      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler</div>
+      ${renderSnowmanSvg(sm, 108)}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
     </div>
@@ -1983,9 +2397,9 @@ function createBaubleHtml(originalName, index) {
   const status = getClassmateStatus(originalName);
   const note = getClassmateNote(originalName);
   const prof = getPersonProfile(originalName);
-  const initials = getBaubleInitials(prof.displayName);
   const isSelf = currentUser && originalName === currentUser.name;
   const isTopGuess = currentUser && currentUser.topGuess === originalName;
+  const activeBalls = getActiveSnowballsCount(prof.snowman);
 
   const pos =
     detectiveLayoutMode === "free" && currentUser.positions && currentUser.positions[originalName]
@@ -1996,20 +2410,16 @@ function createBaubleHtml(originalName, index) {
 
   return `
     <div
-      class="julekugle-item bauble-color-${prof.colorIdx} ${statusClass} ${isTopGuess ? "is-top-guess" : ""}"
+      class="snowman-detective-card ${statusClass} ${isTopGuess ? "is-top-guess" : ""}"
       data-person="${escapeHtml(originalName)}"
       data-dx="${pos.dx || 0}"
       data-dy="${pos.dy || 0}"
       style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.02}s;"
     >
       ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 HOVEDGÆT</div>` : ""}
-      <div class="bauble-visual-wrap">
-        <div class="bauble-cap"></div>
-        ${getNissehueSvg()}
-        <div class="bauble-sphere">
-          <div class="bauble-initials">${escapeHtml(initials)}</div>
-          ${isSelf ? `<div style="font-size: 0.6rem; background: rgba(0,0,0,0.45); padding: 1px 6px; border-radius: 99px;">Dig</div>` : ""}
-        </div>
+      <div class="snowman-ball-pill">⛄ ${activeBalls} Kugler${isSelf ? " • Dig" : ""}</div>
+      <div style="margin: 2px 0 4px;">
+        ${renderSnowmanSvg(prof.snowman, 94)}
       </div>
 
       <div class="bauble-person-name" title="${escapeHtml(prof.displayName)}">${escapeHtml(prof.displayName)}</div>
@@ -2017,7 +2427,7 @@ function createBaubleHtml(originalName, index) {
       ${note ? `<div class="bauble-note-snippet" title="${escapeHtml(note)}">📝 ${escapeHtml(note)}</div>` : ""}
 
       <div class="bauble-action-row">
-        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">🎄 Mulig</button>` : ""}
+        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">⛄ Mulig</button>` : ""}
         ${status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">⭐ Mistænk</button>` : ""}
         ${status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">❄️ Udeluk</button>` : ""}
       </div>
@@ -2099,11 +2509,15 @@ function handleBaublePointerDown(e) {
   const quickBtn = e.target.closest("[data-quick-status]");
   if (quickBtn) {
     e.stopPropagation();
-    animateAndChangePersonStatus(quickBtn.getAttribute("data-person"), quickBtn.getAttribute("data-quick-status"), quickBtn.closest(".julekugle-item"));
+    animateAndChangePersonStatus(
+      quickBtn.getAttribute("data-person"),
+      quickBtn.getAttribute("data-quick-status"),
+      quickBtn.closest(".snowman-detective-card, .julekugle-item")
+    );
     return;
   }
 
-  const bauble = e.target.closest(".julekugle-item");
+  const bauble = e.target.closest(".snowman-detective-card, .julekugle-item");
   if (!bauble || !currentUser) return;
 
   e.preventDefault();
@@ -2299,13 +2713,11 @@ function renderProfileBaublePreview() {
   const disp = buildLockedDisplayName(currentUser.name, lastName);
   const nick = document.getElementById("profileNicknameInput").value.trim();
 
+  const sm = getMySnowman();
   document.getElementById("profileBaublePreview").innerHTML = `
-    <div class="julekugle-item bauble-color-${selectedProfileColorIdx}" style="cursor: default; width: 150px;">
-      <div class="bauble-visual-wrap">
-        <div class="bauble-cap"></div>
-        ${getNissehueSvg()}
-        <div class="bauble-sphere"><div class="bauble-initials">${escapeHtml(getBaubleInitials(disp))}</div></div>
-      </div>
+    <div class="snowman-detective-card" style="cursor: default; width: 175px;">
+      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler • ❄️ ${sm.points} pt</div>
+      ${renderSnowmanSvg(sm, 118)}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
     </div>
@@ -2840,6 +3252,7 @@ function attachEventListeners() {
 
 initSnowAndParticles();
 attachEventListeners();
+setupSnowmanStudioInteractions();
 setupBaubleInteractions();
 initArcadeSystem({
   getDb: () => db,
@@ -2850,6 +3263,19 @@ initArcadeSystem({
   getDisplayName: (name) => getDisplayName(name),
   getNickname: (name) => getNickname(name),
   triggerConfetti: () => triggerConfettiBurst(),
-  navigateToPage: (p) => navigateToPage(p)
+  navigateToPage: (p) => navigateToPage(p),
+  onGameReward: async (gameId, score, isStrategoWin = false) => {
+    const earned = isStrategoWin
+      ? 95
+      : gameId === "sleigh3d"
+      ? Math.max(20, Math.min(140, Math.round(score * 3.2)))
+      : Math.max(20, Math.min(140, Math.round(score * 2.5)));
+    const goodScore = isStrategoWin || score >= 18;
+    return await awardSnowPointsAndDrop({
+      pointsEarned: earned,
+      guaranteeDrop: isStrategoWin,
+      dropChance: goodScore ? 0.65 : 0.3
+    });
+  }
 });
 initDatabase();

@@ -1,33 +1,34 @@
 :root {
-  --bg-deep: #06120d;
-  --bg-pine: #0b2017;
-  --bg-surface: rgba(14, 34, 25, 0.72);
-  --bg-surface-soft: rgba(255, 255, 255, 0.035);
-  --hairline: rgba(255, 255, 255, 0.1);
-  --hairline-gold: rgba(232, 194, 107, 0.38);
+  /* 2026 "Frost & Velvet" Liquid Glass Palette */
+  --bg-deep: #070b14;
+  --bg-pine: #0d1424;
+  --bg-surface: rgba(255, 255, 255, 0.042);
+  --bg-surface-soft: rgba(255, 255, 255, 0.03);
+  --hairline: rgba(255, 255, 255, 0.11);
+  --hairline-gold: rgba(250, 228, 168, 0.34);
 
-  --crimson: #c8233c;
-  --crimson-light: #f43f5e;
-  --crimson-dark: #881327;
-  --gold: #e8c26b;
-  --gold-light: #fae4a8;
-  --gold-dark: #9c7422;
+  --crimson: #e11d48;
+  --crimson-light: #fb7185;
+  --crimson-dark: #9f1239;
+  --gold: #f5cf7b;
+  --gold-light: #fef0c7;
+  --gold-dark: #b48628;
   --emerald: #10b981;
   --emerald-light: #6ee7b7;
   --ice: #38bdf8;
   --ice-light: #bae6fd;
 
-  --text-main: #f7f4ec;
-  --text-muted: rgba(247, 244, 236, 0.68);
-  --text-dim: rgba(247, 244, 236, 0.44);
+  --text-main: #f8fafc;
+  --text-muted: rgba(226, 232, 240, 0.72);
+  --text-dim: rgba(148, 163, 184, 0.65);
 
   --font-serif: 'Playfair Display', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --radius-2xl: 24px;
-  --radius-xl: 18px;
+  --radius-2xl: 26px;
+  --radius-xl: 20px;
   --radius-lg: 14px;
-  --radius-md: 10px;
+  --radius-md: 11px;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -41,14 +42,16 @@
 body {
   font-family: var(--font-sans);
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(200, 35, 60, 0.14) 0%, transparent 48%),
-    radial-gradient(ellipse at 80% 0%, rgba(232, 194, 107, 0.12) 0%, transparent 48%),
-    linear-gradient(180deg, #0d261b 0%, #07150f 55%, #040c08 100%);
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 85% 5%, rgba(56, 189, 248, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 50% 100%, rgba(225, 29, 72, 0.13) 0%, transparent 68%),
+    linear-gradient(180deg, #0b1120 0%, #070b14 55%, #050810 100%);
   background-color: var(--bg-deep);
+  background-attachment: fixed;
   color: var(--text-main);
   min-height: 100vh;
   overflow-x: hidden;
-  padding-bottom: 90px;
+  padding-bottom: 96px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -62,51 +65,46 @@ body {
   z-index: 1;
 }
 
-h1, h2, .serif-title {
+h1, h2 {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.serif-title {
   font-family: var(--font-serif);
   letter-spacing: -0.01em;
 }
 
 /* ============================================================================
-   SUBTLE TOP STRING LIGHTS & MINIMAL NORDIC NAVBAR
+   MODERN AURORA TOP BAR & LIQUID GLASS NAVBAR (Zero retro blinking bulbs!)
    ============================================================================ */
 .christmas-lights {
-  display: flex;
-  justify-content: center;
-  gap: 38px;
-  padding: 3px 0 0;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #34d399, #38bdf8, #f5cf7b, #fb7185, #38bdf8, #34d399);
+  background-size: 200% 100%;
+  animation: auroraBarMove 9s linear infinite;
   position: relative;
   z-index: 60;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.light-bulb {
-  width: 8px;
-  height: 12px;
-  border-radius: 50%;
   opacity: 0.85;
-  animation: twinkleBulb 2.8s infinite ease-in-out alternate;
 }
-.light-bulb:nth-child(4n+1) { background: #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.65); animation-delay: 0s; }
-.light-bulb:nth-child(4n+2) { background: #fae4a8; box-shadow: 0 0 10px rgba(250, 228, 168, 0.65); animation-delay: 0.7s; }
-.light-bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, 0.65); animation-delay: 1.4s; }
-.light-bulb:nth-child(4n+4) { background: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.65); animation-delay: 2.1s; }
+.christmas-lights .light-bulb { display: none; }
 
-@keyframes twinkleBulb {
-  0% { opacity: 0.35; transform: scale(0.88); }
-  100% { opacity: 1; transform: scale(1.06); }
+@keyframes auroraBarMove {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
 .top-navbar {
   position: sticky;
   top: 0;
   z-index: 55;
-  background: rgba(6, 18, 13, 0.82);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid var(--hairline);
-  padding: 12px 22px;
+  background: rgba(7, 11, 20, 0.72);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 11px 22px;
 }
 
 .top-navbar-inner {
@@ -285,12 +283,13 @@ h1, h2, .serif-title {
   position: fixed;
   top: 0;
   right: 0;
-  width: 300px;
+  width: 310px;
   max-width: 88vw;
   height: 100vh;
-  background: rgba(7, 20, 14, 0.97);
-  backdrop-filter: blur(28px);
-  border-left: 1px solid var(--hairline);
+  background: rgba(9, 14, 26, 0.94);
+  backdrop-filter: blur(34px) saturate(160%);
+  -webkit-backdrop-filter: blur(34px) saturate(160%);
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: -20px 0 60px rgba(0, 0, 0, 0.7);
   z-index: 160;
   padding: 28px 24px;
@@ -461,14 +460,18 @@ h1, h2, .serif-title {
    PAGE 1: 🏠 FORSIDE (CLEAN NORDIC MISSION + JULEKALENDER INTRO + TILBUD)
    ============================================================================ */
 .cabin-hero-card {
+  position: relative;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 90% 10%, rgba(232, 194, 107, 0.2) 0%, transparent 50%),
-    linear-gradient(135deg, rgba(145, 20, 42, 0.88) 0%, rgba(82, 12, 26, 0.94) 100%);
-  border: 1px solid rgba(232, 194, 107, 0.42);
+    radial-gradient(circle at 88% 12%, rgba(251, 113, 133, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 12% 92%, rgba(56, 189, 248, 0.16) 0%, transparent 50%),
+    rgba(255, 255, 255, 0.042);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: var(--radius-2xl);
-  padding: 30px;
-  margin-bottom: 28px;
-  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.42);
+  padding: 28px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .hero-mission-grid {
@@ -1108,14 +1111,297 @@ h1, h2, .serif-title {
    FROSTED BLURRED SECTIONS & LIVE NORDPOL / SUPERMARKED RADAR
    ============================================================================ */
 .frosted-panel {
-  background: rgba(9, 26, 19, 0.56);
-  backdrop-filter: blur(28px) saturate(135%);
-  -webkit-backdrop-filter: blur(28px) saturate(135%);
+  background: rgba(255, 255, 255, 0.036);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: var(--radius-2xl);
   padding: 26px 28px;
-  margin-bottom: 26px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  margin-bottom: 24px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 0.25s ease;
+}
+.frosted-panel:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ============================================================================
+   🧊 2026 WINTER BENTO GRID (FORSIDE)
+   ============================================================================ */
+.home-bento-top {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+  align-items: stretch;
+}
+
+.bento-snowman-card {
+  background:
+    radial-gradient(circle at 50% 15%, rgba(56, 189, 248, 0.16) 0%, transparent 65%),
+    rgba(255, 255, 255, 0.042);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: var(--radius-2xl);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.snowman-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.snowman-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399, #fde68a);
+  transition: width 0.55s var(--spring);
+}
+
+.gradient-hero-text {
+  background: linear-gradient(135deg, #ffffff 20%, #bae6fd 65%, #fde68a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ============================================================================
+   ⛄ SNEMANDS-STUDIE, TØJSKAB & DAGENS JULE-QUIZ
+   ============================================================================ */
+.snowman-studio-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.35fr;
+  gap: 22px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.snowman-stage-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.2) 0%, transparent 62%),
+    radial-gradient(circle at 50% 95%, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
+    rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-2xl);
+  padding: 26px 22px;
+  text-align: center;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.snowman-svg-art {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.42));
+  transition: transform 0.3s var(--bounce);
+}
+.snowman-svg-art:hover {
+  transform: scale(1.04) translateY(-3px);
+}
+
+.points-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.ball-selector-pills {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.ball-tier-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ball-tier-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: var(--ice);
+  color: #e0f2fe;
+}
+.ball-tier-btn.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wardrobe-cat-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.wardrobe-cat-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.wardrobe-cat-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.2));
+  border-color: var(--ice);
+  color: #ffffff;
+}
+
+.wardrobe-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 11px;
+}
+
+.wardrobe-item-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s var(--spring);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-main);
+  font-family: inherit;
+}
+.wardrobe-item-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.065);
+}
+.wardrobe-item-card.equipped {
+  border-color: var(--emerald-light);
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+}
+.wardrobe-item-card.locked-item {
+  border-style: dashed;
+  border-color: rgba(250, 228, 168, 0.28);
+}
+
+.quiz-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.quiz-option-btn {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s var(--spring);
+}
+.quiz-option-btn:hover:not(:disabled) {
+  border-color: var(--ice);
+  background: rgba(56, 189, 248, 0.12);
+  transform: translateY(-2px);
+}
+.quiz-option-btn.correct {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: var(--emerald-light);
+  color: #a7f3d0;
+}
+.quiz-option-btn.wrong {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+
+/* Detective Snowman Cards */
+.snowman-detective-card {
+  width: 158px;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 22px;
+  padding: 12px 10px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.22s var(--spring), border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+}
+.snowman-detective-card:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+.snowman-detective-card.is-suspect {
+  border-color: var(--gold);
+  background: rgba(245, 207, 123, 0.08);
+  box-shadow: 0 0 26px rgba(245, 207, 123, 0.2);
+}
+.snowman-detective-card.is-excluded {
+  opacity: 0.62;
+  filter: saturate(0.45);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.snowman-detective-card.is-top-guess {
+  border: 2px solid var(--gold-light);
+  box-shadow: 0 0 32px rgba(250, 228, 168, 0.35);
+}
+.snowman-detective-card.dragging {
+  z-index: 80;
+  cursor: grabbing;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6);
+}
+.snowman-detective-card.fly-right { animation: flyRightOut 0.36s ease forwards; }
+.snowman-detective-card.fly-left { animation: flyLeftOut 0.36s ease forwards; }
+
+.snowman-ball-pill {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  margin-bottom: 4px;
 }
 
 .location-radar-grid {
@@ -1150,28 +1436,143 @@ h1, h2, .serif-title {
 }
 
 /* ============================================================================
-   🏠 INTERAKTIVT JULEHUS (JULEKALENDER MED 24 LÅGER & SJOVE KLIKBARE TING!)
+   🏠 ARCHITECTURAL ILLUSTRATED JULEHUS (NORDLYS, SPIDSTAG, ISTAPPER & LYS!)
    ============================================================================ */
 .julehus-wrapper {
   position: relative;
-  border-radius: var(--radius-2xl);
+  border-radius: 30px;
   overflow: hidden;
-  background: linear-gradient(180deg, #071326 0%, #0d233a 32%, #132a24 100%);
-  border: 1px solid rgba(232, 194, 107, 0.3);
-  box-shadow: 0 26px 65px rgba(0, 0, 0, 0.55);
-  padding: 18px 18px 26px;
+  background:
+    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(16, 185, 129, 0.24) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 35% at 80% 10%, rgba(56, 189, 248, 0.22) 0%, transparent 58%),
+    linear-gradient(180deg, #060d1f 0%, #0b1833 36%, #0f172a 78%, #1e293b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  padding: 16px 18px 0;
 }
 
-/* Starry Sky above the House with Interactive Moon, Star & Flying Sleigh */
+/* Aurora Borealis animated glow curtain in the Julehus night sky */
+.julehus-aurora {
+  position: absolute;
+  top: -20px;
+  left: -10%;
+  right: -10%;
+  height: 220px;
+  background: linear-gradient(115deg, transparent 10%, rgba(52, 211, 153, 0.22) 32%, rgba(56, 189, 248, 0.24) 55%, rgba(192, 132, 252, 0.18) 76%, transparent 92%);
+  filter: blur(28px);
+  pointer-events: none;
+  animation: auroraWave 10s ease-in-out infinite alternate;
+  z-index: 1;
+}
+
+@keyframes auroraWave {
+  0% { transform: translateX(-4%) skewX(-8deg) scaleY(0.95); opacity: 0.7; }
+  100% { transform: translateX(4%) skewX(8deg) scaleY(1.12); opacity: 1; }
+}
+
 .julehus-sky {
   position: relative;
-  height: 112px;
+  height: 118px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
+  padding: 0 18px;
   overflow: hidden;
+  z-index: 3;
 }
+
+.julehus-roof-svg-cap {
+  width: 100%;
+  max-width: 920px;
+  margin: -18px auto -6px;
+  display: block;
+  position: relative;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+}
+
+.julehus-roof-gable {
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 18px),
+    linear-gradient(180deg, #5c1222 0%, #3d0c18 100%);
+  border: 1.5px solid rgba(250, 228, 168, 0.34);
+  border-top: none;
+  border-radius: 6px 6px 8px 8px;
+  padding: 16px 20px 20px;
+  position: relative;
+  z-index: 4;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+}
+
+.house-garland-strip {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 8px 10px;
+  margin-top: -4px;
+}
+.garland-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 12px #fde68a;
+  animation: twinkleBulb 2.2s infinite alternate;
+}
+.garland-dot:nth-child(even) { animation-delay: 1.1s; }
+.julehus-wrapper.lights-ice .garland-dot { background: #38bdf8; box-shadow: 0 0 14px #38bdf8; }
+.julehus-wrapper.lights-ruby .garland-dot { background: #fb7185; box-shadow: 0 0 14px #fb7185; }
+
+.julehus-body {
+  max-width: 860px;
+  margin: 0 auto;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 2px, transparent 2px, transparent 26px),
+    linear-gradient(180deg, #3c1e18 0%, #24120f 100%);
+  border-left: 3px solid rgba(250, 228, 168, 0.25);
+  border-right: 3px solid rgba(250, 228, 168, 0.25);
+  border-bottom: 10px solid #f1f5f9;
+  border-radius: 0 0 18px 18px;
+  padding: 18px 18px 26px;
+  position: relative;
+  z-index: 4;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+}
+
+.julehus-snow-ground {
+  margin: 18px -18px 0;
+  padding: 16px 20px 24px;
+  background: radial-gradient(ellipse 110% 70% at 50% 100%, #e2e8f0 0%, #cbd5e1 42%, rgba(30, 41, 59, 0.92) 43%);
+  position: relative;
+  z-index: 4;
+}
+
+.julehus-garden-stage {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.garden-mini-snowman-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.25s var(--bounce);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.garden-mini-snowman-btn:hover { transform: scale(1.08) translateY(-4px); }
 
 .sky-clickable {
   background: transparent;
@@ -1261,45 +1662,22 @@ h1, h2, .serif-title {
 }
 
 /* Snow-covered Triangular Roof Peak */
-.julehus-roof-gable {
-  background: linear-gradient(180deg, #8b1627 0%, #5e0d1a 100%);
-  border: 2px solid rgba(232, 194, 107, 0.4);
-  border-top: 10px solid #f8fafc;
-  border-radius: 36px 36px 8px 8px;
-  padding: 20px 20px 18px;
-  position: relative;
-  z-index: 4;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-}
+/* (Styled above in Architectural Julehus section) */
 
 .house-floor-label {
   font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: rgba(250, 228, 168, 0.78);
+  color: rgba(250, 228, 168, 0.85);
   text-align: center;
   margin-bottom: 12px;
 }
 
-/* Main Timber Body of the Christmas House */
-.julehus-body {
-  max-width: 840px;
-  margin: 0 auto;
-  background: linear-gradient(180deg, rgba(61, 25, 19, 0.94) 0%, rgba(36, 17, 14, 0.96) 100%);
-  border-left: 3px solid rgba(232, 194, 107, 0.32);
-  border-right: 3px solid rgba(232, 194, 107, 0.32);
-  border-bottom: 8px solid #e2e8f0;
-  border-radius: 0 0 18px 18px;
-  padding: 20px 18px 24px;
-  position: relative;
-  z-index: 4;
-}
-
 /* House Light Garland Theme Variations (Toggled by clicking the Garden Tree!) */
-.julehus-wrapper.lights-gold .julehus-roof-gable { box-shadow: 0 0 32px rgba(250, 228, 168, 0.45); }
-.julehus-wrapper.lights-ice .julehus-roof-gable { box-shadow: 0 0 32px rgba(56, 189, 248, 0.5); }
-.julehus-wrapper.lights-ruby .julehus-roof-gable { box-shadow: 0 0 32px rgba(244, 63, 94, 0.55); }
+.julehus-wrapper.lights-gold .julehus-roof-gable { box-shadow: 0 0 36px rgba(250, 228, 168, 0.42); }
+.julehus-wrapper.lights-ice .julehus-roof-gable { box-shadow: 0 0 38px rgba(56, 189, 248, 0.52); }
+.julehus-wrapper.lights-ruby .julehus-roof-gable { box-shadow: 0 0 38px rgba(251, 113, 133, 0.55); }
 
 .house-floor-row {
   padding: 14px 0 18px;
@@ -1393,13 +1771,13 @@ h1, h2, .serif-title {
   left: 0;
   right: 0;
   z-index: 90;
-  background: rgba(6, 18, 13, 0.88);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  background: rgba(7, 11, 20, 0.88);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
 }
 
 .mobile-tab-btn {
@@ -1438,6 +1816,9 @@ h1, h2, .serif-title {
   .frosted-panel, .cabin-hero-card, .glass-card { padding: 20px 16px; border-radius: 20px; }
 
   .hero-mission-grid,
+  .home-bento-top,
+  .snowman-studio-grid,
+  .quiz-options-grid,
   .calendar-intro-grid,
   .arcade-games-grid,
   .profile-grid,
@@ -1446,6 +1827,8 @@ h1, h2, .serif-title {
   .stratego-fullscreen-layout {
     grid-template-columns: 1fr;
   }
+
+  .snowman-detective-card { width: 100%; }
 
   .stratego-legend { border-left: none; border-top: 1px solid var(--hairline); padding-left: 0; padding-top: 16px; }
   .detective-subtabs { grid-template-columns: 1fr; }

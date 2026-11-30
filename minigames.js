@@ -317,6 +317,10 @@ async function launchFullscreenStratego(gameId, vsAI) {
     ctx: arcadeCtx,
     onWinRecorded: async (winnerName) => {
       await recordLeaderboardScore(winnerName, "stratego", null, true);
+      const user = arcadeCtx.getCurrentUser();
+      if (user && winnerName === user.name && typeof arcadeCtx.onGameReward === "function") {
+        await arcadeCtx.onGameReward("stratego", 120, true);
+      }
     }
   });
 }
@@ -330,6 +334,11 @@ async function launchFullscreen3DGame(config) {
     if (!user) return;
 
     await recordLeaderboardScore(user.name, config.gameId, finalScore, false);
+
+    let rewardSummary = null;
+    if (typeof arcadeCtx.onGameReward === "function") {
+      rewardSummary = await arcadeCtx.onGameReward(config.gameId, finalScore, false);
+    }
 
     let subtitle = "Din nye rekord er gemt på Klassens Nisse-Rangliste!";
     let headline = `🎉 Flot spillet! Du fik ${meta.formatScore(finalScore)}!`;
@@ -368,12 +377,23 @@ async function launchFullscreen3DGame(config) {
       arcadeCtx.triggerConfetti();
     }
 
+    const rewardBannerHtml = rewardSummary
+      ? `
+        <div style="margin: 14px auto 20px; padding: 14px 16px; border-radius: 16px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.34); color: #e0f2fe; font-size: 0.9rem;">
+          <div style="font-weight: 800; margin-bottom: 3px;">⛄ Snemands-Belønning: +${rewardSummary.pointsEarned} ❄️ Sne-Point!</div>
+          ${rewardSummary.unlockedItem ? `<div style="color: #fde68a; font-weight: 800;">🎁 BONUS TØJ-DROP: Du vandt ${rewardSummary.unlockedItem.emoji} ${escapeHtml(rewardSummary.unlockedItem.name)}!</div>` : ""}
+          ${rewardSummary.leveledUpBalls ? `<div style="color: #6ee7b7; font-weight: 800;">✨ NYT LEVEL: Din snemand voksede til ${rewardSummary.leveledUpBalls} kugler!</div>` : ""}
+        </div>
+      `
+      : "";
+
     stageEl.innerHTML = `
       <div style="height:100%; display:flex; align-items:center; justify-content:center; padding:24px;">
-        <div style="max-width:460px; text-align:center;">
-          <div style="font-size:3.6rem; margin-bottom:10px;">🎄🏆</div>
+        <div style="max-width:480px; text-align:center;">
+          <div style="font-size:3.6rem; margin-bottom:10px;">⛄🏆</div>
           <h2 style="font-size:1.7rem; font-weight:900; margin-bottom:8px; color:#fff;">${escapeHtml(headline)}</h2>
-          <p style="color:var(--text-muted); margin-bottom:24px; font-size:0.95rem;">${escapeHtml(subtitle)}</p>
+          <p style="color:var(--text-muted); margin-bottom:14px; font-size:0.95rem;">${escapeHtml(subtitle)}</p>
+          ${rewardBannerHtml}
           <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
             <button type="button" id="fsPlayAgainBtn" class="btn btn-gold">🔄 Spil igen</button>
             <button type="button" id="fsExitDoneBtn" class="btn btn-outline">← Tilbage til Minigames</button>
