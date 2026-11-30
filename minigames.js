@@ -1,6 +1,7 @@
 // ============================================================================
-// 🎮 NISSE-ARKADEN & MULTIPLAYER UDFORDRINGER
+// 🎮 NISSE-ARKADEN & MULTIPLAYER UDFORDRINGER (Med Lydeffekter & Podie)
 // ============================================================================
+import { playSound } from "./sound.js";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v2";
 const LOCAL_LEADERBOARD_KEY = "nisse_local_leaderboard_v2";
@@ -17,7 +18,7 @@ const GAME_META = {
     id: "reflex",
     title: "⚡ Nisse-Refleks",
     unit: "ms",
-    higherIsBetter: false, // Lower reaction time in ms is better!
+    higherIsBetter: false,
     formatScore: (s) => `${s} ms`
   },
   catcher: {
@@ -35,7 +36,10 @@ let arcadeCtx = {
   isFirebase: () => false,
   getCurrentUser: () => null,
   getClassRoster: () => [],
-  triggerConfetti: () => {}
+  getDisplayName: (name) => name,
+  getNickname: () => "",
+  triggerConfetti: () => {},
+  navigateToPage: () => {}
 };
 
 let activeCleanup = null;
@@ -43,22 +47,41 @@ let activeCleanup = null;
 export function initArcadeSystem(contextCallbacks) {
   arcadeCtx = { ...arcadeCtx, ...contextCallbacks };
 
-  // Attach UI listeners
   document.getElementById("startChallengeBtn").addEventListener("click", handleCreateChallengeClick);
-  document.getElementById("refreshChallengesBtn").addEventListener("click", () => refreshArcadeData());
+  document.getElementById("refreshChallengesBtn").addEventListener("click", () => {
+    playSound("pop");
+    refreshArcadeData();
+  });
   document.getElementById("closeMinigameModalBtn").addEventListener("click", closeMinigameModal);
 
+  // Solo buttons
   document.querySelectorAll("[data-play-solo]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      playSound("pop");
       const gameId = btn.getAttribute("data-play-solo");
-      launchMinigame({
-        gameId,
-        mode: "solo"
-      });
+      launchMinigame({ gameId, mode: "solo" });
     });
   });
 
-  document.getElementById("challengesList").addEventListener("click", handleChallengeListClick);
+  // Quick Duel buttons on each game card
+  document.querySelectorAll("[data-quick-duel]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("pop");
+      const gameId = btn.getAttribute("data-quick-duel");
+      const gameSelect = document.getElementById("challengeGameSelect");
+      const oppSelect = document.getElementById("challengeOpponentSelect");
+      if (gameSelect) gameSelect.value = gameId;
+      if (oppSelect) {
+        oppSelect.scrollIntoView({ behavior: "smooth", block: "center" });
+        oppSelect.focus();
+      }
+    });
+  });
+
+  // Delegate accept challenge clicks in both Arcade inbox and Home preview
+  document.getElementById("incomingChallengesList").addEventListener("click", handleChallengeListClick);
+  document.getElementById("recentChallengesList").addEventListener("click", handleChallengeListClick);
+  document.getElementById("homeChallengesPreview").addEventListener("click", handleChallengeListClick);
 
   seedDemoChallengesIfEmpty();
 }
@@ -125,14 +148,15 @@ export async function refreshArcadeData() {
     fetchLeaderboard()
   ]);
 
-  renderChallengesList(challenges, user.name);
-  renderLeaderboard(leaderboard);
+  renderChallengesHierarchy(challenges, user.name);
+  renderLeaderboardAndPodium(leaderboard, user.name);
 }
 
 export function openChallengeForPerson(opponentName) {
   const select = document.getElementById("challengeOpponentSelect");
   if (select) {
     select.value = opponentName;
+    select.focus();
   }
 }
 
@@ -147,7 +171,14 @@ function populateOpponentDropdown() {
 
   select.innerHTML =
     `<option value="">-- Vælg klassekammerat (${others.length}) --</option>` +
-    others.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    others
+      .map((n) => {
+        const disp = arcadeCtx.getDisplayName(n);
+        const nick = arcadeCtx.getNickname(n);
+        const label = nick ? `${disp} ("${nick}")` : disp;
+        return `<option value="${escapeHtml(n)}">${escapeHtml(label)}</option>`;
+      })
+      .join("");
 
   if (others.includes(currentVal)) {
     select.value = currentVal;
@@ -155,7 +186,7 @@ function populateOpponentDropdown() {
 }
 
 // ============================================================================
-// CHALLENGES DATA STORAGE (Firestore + Local Fallback)
+// FIRESTORE & LOCAL CHALLENGE STORAGE
 // ============================================================================
 async function fetchAllChallenges() {
   if (arcadeCtx.isFirebase()) {
@@ -280,70 +311,60 @@ async function recordLeaderboardScore(playerName, gameId, score, addWin = false)
 
 function applyScoreToEntry(entry, gameId, score, addWin) {
   const next = { ...entry };
-  if (addWin) {
-    next.wins = (next.wins || 0) + 1;
-  }
+  if (addWin) next.wins = (next.wins || 0) + 1;
   if (score !== null && score !== undefined) {
-    if (gameId === "snowball") {
-      next.bestSnowball = Math.max(next.bestSnowball || 0, score);
-    } else if (gameId === "catcher") {
-      next.bestCatcher = Math.max(next.bestCatcher || 0, score);
-    } else if (gameId === "reflex") {
-      if (!next.bestReflex || score < next.bestReflex) {
-        next.bestReflex = score;
-      }
+    if (gameId === "snowball") next.bestSnowball = Math.max(next.bestSnowball || 0, score);
+    else if (gameId === "catcher") next.bestCatcher = Math.max(next.bestCatcher || 0, score);
+    else if (gameId === "reflex") {
+      if (!next.bestReflex || score < next.bestReflex) next.bestReflex = score;
     }
   }
   return next;
 }
 
 // ============================================================================
-// RENDER CHALLENGES & LEADERBOARD
+// RENDER CHALLENGES WITH CLEAR VISUAL HIERARCHY
 // ============================================================================
-function renderChallengesList(challenges, myName) {
-  const container = document.getElementById("challengesList");
-  const badge = document.getElementById("navChallengeBadge");
+function renderChallengesHierarchy(challenges, myName) {
+  const incomingEl = document.getElementById("incomingChallengesList");
+  const recentEl = document.getElementById("recentChallengesList");
+  const homePreviewEl = document.getElementById("homeChallengesPreview");
+  const headerAlert = document.getElementById("headerChallengeAlert");
 
   const incomingPending = challenges.filter(
     (c) => c.status === "pending" && c.opponent === myName
   );
 
+  // Header alert badge
   if (incomingPending.length > 0) {
-    badge.textContent = incomingPending.length;
-    badge.classList.remove("hidden");
+    headerAlert.textContent = incomingPending.length;
+    headerAlert.classList.remove("hidden");
   } else {
-    badge.classList.add("hidden");
+    headerAlert.classList.add("hidden");
   }
 
-  const relevant = challenges.filter(
-    (c) => c.challenger === myName || c.opponent === myName || c.status === "completed"
-  );
-
-  if (!relevant.length) {
-    container.innerHTML = `
-      <div style="text-align: center; padding: 18px; color: var(--text-muted-light); font-size: 0.88rem;">
-        Ingen udfordringer endnu – vælg en klassekammerat ovenfor og start den første duel!
+  // 1. Level 1 Inbox (Incoming challenges waiting for YOU)
+  if (!incomingPending.length) {
+    const emptyHtml = `
+      <div style="padding: 16px; border-radius: 12px; background: rgba(5,14,10,0.45); border: 1px dashed rgba(255,255,255,0.14); color: var(--text-muted); font-size: 0.86rem; text-align: center;">
+        ✨ Du har ingen ventende udfordringer lige nu. Send selv en duel til en klassekammerat!
       </div>
     `;
-    return;
-  }
-
-  container.innerHTML = relevant
-    .slice(0, 12)
-    .map((c) => {
-      const meta = GAME_META[c.gameId] || GAME_META.snowball;
-      const isIncoming = c.status === "pending" && c.opponent === myName;
-      const isOutgoing = c.status === "pending" && c.challenger === myName;
-
-      if (isIncoming) {
+    incomingEl.innerHTML = emptyHtml;
+    homePreviewEl.innerHTML = emptyHtml;
+  } else {
+    const itemsHtml = incomingPending
+      .map((c) => {
+        const meta = GAME_META[c.gameId] || GAME_META.snowball;
+        const challengerDisp = arcadeCtx.getDisplayName(c.challenger);
         return `
           <div class="challenge-item incoming-hot">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase;">
-                🔥 NY UDFORDRING TIL DIG! • ${escapeHtml(meta.title)}
+              <div style="font-size: 0.72rem; font-weight: 900; color: var(--gold-light); text-transform: uppercase;">
+                🔥 ${escapeHtml(meta.title)}
               </div>
-              <div style="font-size: 0.94rem; font-weight: 700; margin-top: 2px;">
-                <strong>${escapeHtml(c.challenger)}</strong> fik <strong>${meta.formatScore(c.challengerScore)}</strong> – kan du slå den?
+              <div style="font-size: 0.92rem; font-weight: 700; margin-top: 2px;">
+                <strong>${escapeHtml(challengerDisp)}</strong> fik <strong>${meta.formatScore(c.challengerScore)}</strong>
               </div>
             </div>
             <button
@@ -351,43 +372,70 @@ function renderChallengesList(challenges, myName) {
               class="btn btn-gold btn-sm"
               data-accept-challenge="${escapeHtml(c.id)}"
             >
-              ⚔️ Accepter & Spil!
+              ⚔️ Spil Duel!
             </button>
           </div>
         `;
-      }
+      })
+      .join("");
 
-      if (isOutgoing) {
+    incomingEl.innerHTML = itemsHtml;
+    homePreviewEl.innerHTML = `<div class="challenge-list">${itemsHtml}</div>`;
+  }
+
+  // 2. Level 3 Bottom-Right: Outgoing & Completed Duels in the class
+  const othersAndHistory = challenges.filter(
+    (c) => !(c.status === "pending" && c.opponent === myName)
+  );
+
+  if (!othersAndHistory.length) {
+    recentEl.innerHTML = `
+      <div style="text-align: center; padding: 18px; color: var(--text-muted); font-size: 0.86rem;">
+        Ingen afsluttede dueller i klassen endnu.
+      </div>
+    `;
+    return;
+  }
+
+  recentEl.innerHTML = othersAndHistory
+    .slice(0, 10)
+    .map((c) => {
+      const meta = GAME_META[c.gameId] || GAME_META.snowball;
+      const chDisp = arcadeCtx.getDisplayName(c.challenger);
+      const opDisp = arcadeCtx.getDisplayName(c.opponent);
+
+      if (c.status === "pending") {
         return `
           <div class="challenge-item">
             <div>
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted-light);">
-                ⏳ Venter på ${escapeHtml(c.opponent)} • ${escapeHtml(meta.title)}
+              <div style="font-size: 0.73rem; font-weight: 700; color: var(--text-muted);">
+                ⏳ Afventer ${escapeHtml(opDisp)} • ${escapeHtml(meta.title)}
               </div>
-              <div style="font-size: 0.9rem; margin-top: 2px;">
-                Du udfordrede <strong>${escapeHtml(c.opponent)}</strong> med <strong>${meta.formatScore(c.challengerScore)}</strong>
+              <div style="font-size: 0.88rem; margin-top: 2px;">
+                <strong>${escapeHtml(chDisp)}</strong> lagde ud med <strong>${meta.formatScore(c.challengerScore)}</strong>
               </div>
             </div>
-            <span style="font-size: 0.78rem; color: var(--gold-light); font-weight: 700;">Afventer svar</span>
+            <span style="font-size: 0.76rem; color: var(--gold-light); font-weight: 700;">Venter</span>
           </div>
         `;
       }
 
-      // Completed duel
+      const winnerDisp = c.winner === "Uafgjort" ? "Uafgjort" : arcadeCtx.getDisplayName(c.winner);
       const wonByMe = c.winner === myName;
+
       return `
         <div class="challenge-item">
           <div>
-            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted-light);">
-              🏁 Afsluttet Duel • ${escapeHtml(meta.title)}
+            <div style="font-size: 0.73rem; font-weight: 700; color: var(--text-muted);">
+              🏁 ${escapeHtml(meta.title)}
             </div>
-            <div style="font-size: 0.9rem; margin-top: 2px;">
-              <strong>${escapeHtml(c.challenger)}</strong> (${meta.formatScore(c.challengerScore)}) vs.
-              <strong>${escapeHtml(c.opponent)}</strong> (${meta.formatScore(c.opponentScore)})
+            <div style="font-size: 0.88rem; margin-top: 2px;">
+              <strong>${escapeHtml(chDisp)}</strong> (${meta.formatScore(c.challengerScore)}) vs.
+              <strong>${escapeHtml(opDisp)}</strong> (${meta.formatScore(c.opponentScore)})
             </div>
           </div>
-          <span style="font-size: 0.82rem; font-weight: 800; color: ${wonByMe ? "#34d399" : "var(--gold-light)"};">
-            🏆 Vinder: ${escapeHtml(c.winner)}
+          <span style="font-size: 0.8rem; font-weight: 800; color: ${wonByMe ? "var(--emerald-light)" : "var(--gold-light)"};">
+            🏆 ${escapeHtml(winnerDisp)}
           </span>
         </div>
       `;
@@ -395,10 +443,22 @@ function renderChallengesList(challenges, myName) {
     .join("");
 }
 
-function renderLeaderboard(entries) {
+function renderLeaderboardAndPodium(entries, myName) {
   const tbody = document.getElementById("leaderboardBody");
+  const podiumEl = document.getElementById("leaderboardPodium");
+
+  // Update personal record tags on the 3 game cards
+  const myEntry = entries.find((e) => e.name === myName);
+  document.getElementById("prBadgeSnowball").textContent =
+    myEntry && myEntry.bestSnowball ? `Din PR: ${myEntry.bestSnowball}p` : "Din PR: -";
+  document.getElementById("prBadgeReflex").textContent =
+    myEntry && myEntry.bestReflex ? `Din PR: ${myEntry.bestReflex}ms` : "Din PR: -";
+  document.getElementById("prBadgeCatcher").textContent =
+    myEntry && myEntry.bestCatcher ? `Din PR: ${myEntry.bestCatcher}p` : "Din PR: -";
+
   if (!entries.length) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted-light);">Ingen rekorder endnu!</td></tr>`;
+    podiumEl.innerHTML = "";
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Ingen rekorder endnu!</td></tr>`;
     return;
   }
 
@@ -408,10 +468,34 @@ function renderLeaderboard(entries) {
     return (b.bestSnowball || 0) - (a.bestSnowball || 0);
   });
 
+  // Top 3 Podium Cards
+  const top3 = sorted.slice(0, 3);
+  const medals = ["🥇", "🥈", "🥉"];
+  podiumEl.innerHTML = top3
+    .map((p, i) => {
+      const disp = arcadeCtx.getDisplayName(p.name);
+      const nick = arcadeCtx.getNickname(p.name);
+      return `
+        <div class="podium-box ${i === 0 ? "podium-1" : ""}">
+          <div style="font-size: 1.5rem;">${medals[i]}</div>
+          <div style="font-weight: 900; font-size: 0.9rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            ${escapeHtml(disp)}
+          </div>
+          ${nick ? `<div style="font-size: 0.7rem; color: var(--gold-light); font-weight: 700;">"${escapeHtml(nick)}"</div>` : ""}
+          <div style="font-size: 0.78rem; font-weight: 800; color: var(--emerald-light); margin-top: 4px;">
+            ${p.wins || 0} sejre
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
   tbody.innerHTML = sorted
-    .slice(0, 10)
+    .slice(0, 12)
     .map((row, idx) => {
       const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}.`;
+      const disp = arcadeCtx.getDisplayName(row.name);
+      const nick = arcadeCtx.getNickname(row.name);
       const badges = [];
       if (row.bestSnowball) badges.push(`🎯 ${row.bestSnowball}p`);
       if (row.bestReflex) badges.push(`⚡ ${row.bestReflex}ms`);
@@ -420,9 +504,12 @@ function renderLeaderboard(entries) {
       return `
         <tr>
           <td><strong>${medal}</strong></td>
-          <td><strong>${escapeHtml(row.name)}</strong></td>
-          <td><span style="color: var(--gold-light); font-weight: 800;">${row.wins || 0} sejre</span></td>
-          <td style="font-size: 0.8rem; color: var(--text-muted-light);">${badges.join(" • ") || "-"}</td>
+          <td>
+            <strong>${escapeHtml(disp)}</strong>
+            ${nick ? `<span style="display: block; font-size: 0.72rem; color: var(--gold-light);">"${escapeHtml(nick)}"</span>` : ""}
+          </td>
+          <td><span style="color: var(--gold-light); font-weight: 800;">${row.wins || 0}</span></td>
+          <td style="font-size: 0.78rem; color: var(--text-muted);">${badges.join(" • ") || "-"}</td>
         </tr>
       `;
     })
@@ -430,7 +517,7 @@ function renderLeaderboard(entries) {
 }
 
 // ============================================================================
-// CREATE OR ACCEPT A CHALLENGE
+// CREATE OR ACCEPT CHALLENGE
 // ============================================================================
 function handleCreateChallengeClick() {
   const user = arcadeCtx.getCurrentUser();
@@ -440,10 +527,12 @@ function handleCreateChallengeClick() {
   const gameId = document.getElementById("challengeGameSelect").value;
 
   if (!opponent) {
+    playSound("miss");
     alert("Vælg først hvilken klassekammerat du vil udfordre!");
     return;
   }
 
+  playSound("pop");
   launchMinigame({
     gameId,
     mode: "create_challenge",
@@ -455,6 +544,7 @@ async function handleChallengeListClick(e) {
   const btn = e.target.closest("[data-accept-challenge]");
   if (!btn) return;
 
+  playSound("pop");
   const challengeId = btn.getAttribute("data-accept-challenge");
   const all = await fetchAllChallenges();
   const challenge = all.find((c) => c.id === challengeId);
@@ -468,7 +558,7 @@ async function handleChallengeListClick(e) {
 }
 
 // ============================================================================
-// MINIGAME MODAL LAUNCHER & FINISH HANDLER
+// MINIGAME MODAL LAUNCHER
 // ============================================================================
 function launchMinigame(config) {
   if (activeCleanup) {
@@ -484,9 +574,11 @@ function launchMinigame(config) {
 
   titleEl.textContent = meta.title;
   if (config.mode === "create_challenge") {
-    badgeEl.textContent = `⚔️ UDFORDRING MOD ${config.opponent.toUpperCase()}`;
+    const oppDisp = arcadeCtx.getDisplayName(config.opponent);
+    badgeEl.textContent = `⚔️ UDFORDRING MOD ${oppDisp.toUpperCase()}`;
   } else if (config.mode === "respond_challenge") {
-    badgeEl.textContent = `🔥 DUEL MOD ${config.challenge.challenger.toUpperCase()} (SLÅ ${meta.formatScore(config.challenge.challengerScore)})`;
+    const chDisp = arcadeCtx.getDisplayName(config.challenge.challenger);
+    badgeEl.textContent = `🔥 DUEL MOD ${chDisp.toUpperCase()} (SLÅ ${meta.formatScore(config.challenge.challengerScore)})`;
   } else {
     badgeEl.textContent = "🎮 SOLO & HIGHSCORE TRÆNING";
   }
@@ -513,16 +605,18 @@ function launchMinigame(config) {
         createdAt: new Date().toISOString()
       };
       await saveNewChallengeRecord(newChallenge);
+      playSound("win");
       arcadeCtx.triggerConfetti();
 
+      const oppDisp = arcadeCtx.getDisplayName(config.opponent);
       resultHtml = `
         <div style="text-align: center; padding: 22px 12px;">
           <div style="font-size: 3rem; margin-bottom: 8px;">📨🔥</div>
           <h4 style="font-size: 1.35rem; font-weight: 900; margin-bottom: 6px;">
             Du fik ${meta.formatScore(finalScore)}!
           </h4>
-          <p style="color: var(--text-muted-light); margin-bottom: 18px;">
-            Udfordringen er nu sendt til <strong>${escapeHtml(config.opponent)}</strong>! Når ${escapeHtml(config.opponent)} logger ind, ligger duellen klar.
+          <p style="color: var(--text-muted); margin-bottom: 18px;">
+            Udfordringen er nu sendt til <strong>${escapeHtml(oppDisp)}</strong>!
           </p>
           <button type="button" class="btn btn-gold" id="finishModalCloseBtn">Fedt! Tilbage til Arkaden</button>
         </div>
@@ -530,22 +624,31 @@ function launchMinigame(config) {
     } else if (config.mode === "respond_challenge") {
       const updated = await completeChallengeRecord(config.challenge, finalScore);
       const didWin = updated.winner === user.name;
-      if (didWin) arcadeCtx.triggerConfetti();
+      if (didWin) {
+        playSound("win");
+        arcadeCtx.triggerConfetti();
+      } else {
+        playSound("miss");
+      }
+
+      const chDisp = arcadeCtx.getDisplayName(config.challenge.challenger);
+      const winDisp = updated.winner === "Uafgjort" ? "Uafgjort" : arcadeCtx.getDisplayName(updated.winner);
 
       resultHtml = `
         <div style="text-align: center; padding: 22px 12px;">
           <div style="font-size: 3.2rem; margin-bottom: 8px;">${didWin ? "🏆🎉" : "⛄"}</div>
           <h4 style="font-size: 1.4rem; font-weight: 900; margin-bottom: 6px;">
-            ${didWin ? "DU VANDT DUELLEN!" : `Vinder: ${escapeHtml(updated.winner)}`}
+            ${didWin ? "DU VANDT DUELLEN!" : `Vinder: ${escapeHtml(winDisp)}`}
           </h4>
-          <p style="color: var(--text-muted-light); margin-bottom: 18px;">
+          <p style="color: var(--text-muted); margin-bottom: 18px;">
             Din score: <strong>${meta.formatScore(finalScore)}</strong> •
-            ${escapeHtml(config.challenge.challenger)}s score: <strong>${meta.formatScore(config.challenge.challengerScore)}</strong>
+            ${escapeHtml(chDisp)}s score: <strong>${meta.formatScore(config.challenge.challengerScore)}</strong>
           </p>
           <button type="button" class="btn btn-gold" id="finishModalCloseBtn">Se Ranglisten</button>
         </div>
       `;
     } else {
+      playSound("win");
       arcadeCtx.triggerConfetti();
       resultHtml = `
         <div style="text-align: center; padding: 22px 12px;">
@@ -553,11 +656,11 @@ function launchMinigame(config) {
           <h4 style="font-size: 1.35rem; font-weight: 900; margin-bottom: 6px;">
             Resultat: ${meta.formatScore(finalScore)}!
           </h4>
-          <p style="color: var(--text-muted-light); margin-bottom: 18px;">
+          <p style="color: var(--text-muted); margin-bottom: 18px;">
             Din score er gemt på Klassens Nisse-Rangliste!
           </p>
           <div style="display: flex; gap: 10px; justify-content: center;">
-            <button type="button" class="btn btn-primary" id="playAgainModalBtn" style="width: auto;">🔄 Spil igen</button>
+            <button type="button" class="btn btn-primary" id="playAgainModalBtn">🔄 Spil igen</button>
             <button type="button" class="btn btn-outline" id="finishModalCloseBtn">Luk</button>
           </div>
         </div>
@@ -592,13 +695,13 @@ function closeMinigameModal() {
 }
 
 // ============================================================================
-// MINIGAME 1: 🎯 SNEBOLD-SKYDNING (Whack-a-Nisse)
+// MINIGAME 1: 🎯 SNEBOLD-SKYDNING
 // ============================================================================
 function startSnowballGame(stageEl, onFinish) {
   let score = 0;
   let timeLeft = 20;
   let activeHole = -1;
-  let activeType = "elf"; // "elf" (+1), "gold" (+3), "reindeer" (-2)
+  let activeType = "elf";
   let popTimeout = null;
   let gameTimer = null;
   let finished = false;
@@ -609,7 +712,7 @@ function startSnowballGame(stageEl, onFinish) {
   statRight.textContent = `Tid: 20s`;
 
   stageEl.innerHTML = `
-    <p style="font-size: 0.85rem; color: var(--text-muted-light); text-align: center;">
+    <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
       Klik/tryk på nisserne! 🎅 = +1p | 🌟 = +3p | 🦌 Rudolf = -2p
     </p>
     <div class="snowball-grid" id="snowballGrid">
@@ -648,7 +751,6 @@ function startSnowballGame(stageEl, onFinish) {
     }
 
     holes[nextIdx].classList.add("up");
-
     const stayTime = Math.max(460, 820 - score * 10);
     popTimeout = setTimeout(popNext, stayTime);
   }
@@ -663,9 +765,16 @@ function startSnowballGame(stageEl, onFinish) {
     hole.classList.add("bonked");
     setTimeout(() => hole.classList.remove("bonked"), 240);
 
-    if (activeType === "gold") score += 3;
-    else if (activeType === "reindeer") score = Math.max(0, score - 2);
-    else score += 1;
+    if (activeType === "gold") {
+      score += 3;
+      playSound("suspect");
+    } else if (activeType === "reindeer") {
+      score = Math.max(0, score - 2);
+      playSound("miss");
+    } else {
+      score += 1;
+      playSound("hit");
+    }
 
     activeHole = -1;
     statLeft.textContent = `Point: ${score}`;
@@ -690,13 +799,13 @@ function startSnowballGame(stageEl, onFinish) {
 }
 
 // ============================================================================
-// MINIGAME 2: ⚡ NISSE-REFLEKS (3 Runder Reaktionstid i ms)
+// MINIGAME 2: ⚡ NISSE-REFLEKS
 // ============================================================================
 function startReflexGame(stageEl, onFinish) {
   const TOTAL_ROUNDS = 3;
   let round = 0;
   let times = [];
-  let state = "idle"; // "idle" | "wait" | "go"
+  let state = "idle";
   let goTimestamp = 0;
   let waitTimer = null;
 
@@ -720,6 +829,7 @@ function startReflexGame(stageEl, onFinish) {
   const subText = document.getElementById("reflexSubText");
 
   function beginWait() {
+    playSound("pop");
     state = "wait";
     pad.className = "reflex-pad state-wait";
     mainText.textContent = "🛑 VENT PÅ GRØNT LYS...";
@@ -732,6 +842,7 @@ function startReflexGame(stageEl, onFinish) {
       pad.className = "reflex-pad state-go";
       mainText.textContent = "🟢 KLIK NU!";
       subText.textContent = "Hurtigt!";
+      playSound("hit");
     }, delay);
   }
 
@@ -740,12 +851,14 @@ function startReflexGame(stageEl, onFinish) {
       beginWait();
     } else if (state === "wait") {
       if (waitTimer) clearTimeout(waitTimer);
+      playSound("miss");
       state = "idle";
       pad.className = "reflex-pad state-idle";
-      mainText.textContent = "⚠️ For tidligt! (+100 ms straf eller prøv runden igen)";
-      subText.textContent = "Klik for at prøve runden igen";
+      mainText.textContent = "⚠️ For tidligt! Prøv runden igen";
+      subText.textContent = "Klik for at starte runden igen";
     } else if (state === "go") {
       const elapsed = Math.max(80, Math.round(performance.now() - goTimestamp));
+      playSound("suspect");
       times.push(elapsed);
       round += 1;
 
@@ -772,7 +885,7 @@ function startReflexGame(stageEl, onFinish) {
 }
 
 // ============================================================================
-// MINIGAME 3: 🎁 GAVE-GRIBEREN (Canvas Arcade Game)
+// MINIGAME 3: 🎁 GAVE-GRIBEREN
 // ============================================================================
 function startCatcherGame(stageEl, onFinish) {
   let score = 0;
@@ -787,10 +900,10 @@ function startCatcherGame(stageEl, onFinish) {
   statRight.textContent = `Tid: ${timeLeft}s`;
 
   stageEl.innerHTML = `
-    <p style="font-size: 0.84rem; color: var(--text-muted-light); text-align: center;">
-      Bevæg musen eller fingeren for at styre kanen 🛷! Grib 🎁 (+2p) & ⭐ (+4p), undgå 🧊 (-3p)!
+    <p style="font-size: 0.84rem; color: var(--text-muted); text-align: center;">
+      Styr kanen 🛷 med musen eller fingeren! Grib 🎁 (+2p) & 🌟 (+4p), undgå 🧊 (-3p)!
     </p>
-    <canvas id="catcherCanvas" width="520" height="320"></canvas>
+    <canvas id="catcherCanvas" width="520" height="310"></canvas>
   `;
 
   const canvas = document.getElementById("catcherCanvas");
@@ -843,17 +956,13 @@ function startCatcherGame(stageEl, onFinish) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     spawnCounter++;
-    if (spawnCounter % 24 === 0) {
-      spawnItem();
-    }
+    if (spawnCounter % 24 === 0) spawnItem();
 
-    // Draw sleigh
     ctx.font = "38px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("🛷", playerX, canvas.height - 28);
 
-    // Update & draw falling items
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       it.y += it.speed;
@@ -861,17 +970,16 @@ function startCatcherGame(stageEl, onFinish) {
       ctx.font = "28px sans-serif";
       ctx.fillText(it.emoji, it.x, it.y);
 
-      // Collision check with sleigh
       if (it.y > canvas.height - 52 && it.y < canvas.height - 10 && Math.abs(it.x - playerX) < 38) {
         score = Math.max(0, score + it.pts);
+        if (it.pts > 0) playSound("hit");
+        else playSound("miss");
         statLeft.textContent = `Point: ${score}`;
         items.splice(i, 1);
         continue;
       }
 
-      if (it.y > canvas.height + 25) {
-        items.splice(i, 1);
-      }
+      if (it.y > canvas.height + 25) items.splice(i, 1);
     }
 
     animId = requestAnimationFrame(loop);
