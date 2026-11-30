@@ -2418,3 +2418,141 @@ h1, h2 {
   .admin-kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .profile-subtab-btn { min-width: 115px; font-size: 0.78rem; padding: 9px 10px; }
 }
+
+
+/* ============================================================================
+   ✨ FINAL HANDCRAFTED NORDIC POLISH (FARVEL TIL "AI-LOOK" & ROD!)
+   ============================================================================ */
+/* Calm, confident, solid crisp typography instead of noisy multi-color AI gradients */
+.gradient-hero-text {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #f8fafc !important;
+}
+
+.christmas-lights {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 207, 123, 0.45), transparent);
+  animation: none;
+  opacity: 0.7;
+}
+
+.frosted-panel,
+.hub-mini-card,
+.admin-kpi-card {
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.cabin-hero-card.nisse-main-stage {
+  background:
+    radial-gradient(ellipse 70% 55% at 100% 0%, rgba(201, 42, 66, 0.16) 0%, transparent 65%),
+    radial-gradient(ellipse 65% 50% at 0% 100%, rgba(245, 207, 123, 0.11) 0%, transparent 65%),
+    rgba(16, 22, 34, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================================================
+   🏠 HÅNDILLUSTRERET JULEHUS: VINDUSKARME, PEJS, LANTERNER & POSTKASSE!
+   ============================================================================ */
+.julehus-wrapper .cal-door-frame {
+  border-bottom: 5px solid #e2e8f0; /* Snow resting on every window sill! */
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
+}
+
+.julehus-wrapper .cal-door-front {
+  background:
+    linear-gradient(90deg, transparent 48%, rgba(255, 255, 255, 0.08) 49%, rgba(255, 255, 255, 0.08) 51%, transparent 52%),
+    linear-gradient(180deg, transparent 48%, rgba(255, 255, 255, 0.08) 49%, rgba(255, 255, 255, 0.08) 51%, transparent 52%),
+    linear-gradient(160deg, #1b283b 0%, #0f172a 100%);
+  border: 1.5px solid rgba(250, 228, 168, 0.24);
+}
+
+.julehus-wrapper .cal-door-frame:not(.locked) .cal-door-front {
+  background:
+    linear-gradient(90deg, transparent 48%, rgba(254, 240, 199, 0.18) 49%, rgba(254, 240, 199, 0.18) 51%, transparent 52%),
+    linear-gradient(180deg, transparent 48%, rgba(254, 240, 199, 0.18) 49%, rgba(254, 240, 199, 0.18) 51%, transparent 52%),
+    radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.34), rgba(120, 53, 15, 0.65) 75%, #2b140d 100%);
+  border-color: rgba(250, 228, 168, 0.6);
+  box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.28);
+}
+
+.julehus-wrapper .cal-door-frame.door-24 {
+  border-bottom: 5px solid #cbd5e1;
+  box-shadow: 0 0 28px rgba(250, 228, 168, 0.35);
+}
+
+/* Stone Foundation with Interactive Flickering Fireplace & Lantern Bell */
+.cabin-stone-foundation {
+  margin: 18px -18px -26px;
+  padding: 14px 18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0px, rgba(255, 255, 255, 0.05) 1px, transparent 1px, transparent 42px),
+    linear-gradient(180deg, #272c38 0%, #1a1e28 100%);
+  border-top: 3px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0 0 15px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cabin-fireplace-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 18% 50%, rgba(249, 115, 22, 0.55), rgba(124, 45, 18, 0.8) 60%, #1c1917 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.5);
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.35);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.2s var(--bounce), box-shadow 0.2s;
+}
+.cabin-fireplace-window:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 32px rgba(249, 115, 22, 0.6);
+}
+
+.fireplace-flames {
+  font-size: 1.35rem;
+  display: inline-block;
+  animation: flameFlicker 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes flameFlicker {
+  0% { transform: scale(0.94) rotate(-4deg); filter: drop-shadow(0 0 6px #f97316); }
+  100% { transform: scale(1.12) rotate(4deg); filter: drop-shadow(0 0 14px #fde047); }
+}
+
+.cabin-lantern-bell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(250, 228, 168, 0.42);
+  color: #fef0c7;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s var(--bounce);
+}
+.cabin-lantern-bell:hover {
+  transform: translateY(-2px);
+  background: rgba(250, 228, 168, 0.16);
+  box-shadow: 0 0 20px rgba(250, 228, 168, 0.32);
+}
+
+.mailbox-svg {
+  transition: transform 0.25s var(--bounce);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.32));
+}
+.garden-mini-snowman-btn:hover .mailbox-svg {
+  transform: rotate(-5deg) scale(1.06);
+}

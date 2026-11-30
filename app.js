@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=13";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=14";
 import {
   playSound,
   isSoundMuted,
@@ -12,7 +12,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=13";
+} from "./sound.js?v=14";
 import {
   AVATAR_TYPES,
   AVATAR_COLORS,
@@ -29,7 +29,7 @@ import {
   getTodayDateKey,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=13";
+} from "./snowman.js?v=14";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -79,6 +79,7 @@ let adminParsedRows = [];
 // Onboarding Wizard state
 let wizardCurrentStep = 0;
 let wizardColorIdx = 0;
+let wizardAvatarType = "snowman";
 let wizardSelectedLikeTags = new Set();
 
 const DEFAULT_CALENDAR_DAYS = {
@@ -1037,9 +1038,7 @@ export function navigateToPage(pageId) {
   } else if (targetPage === "arcade") {
     refreshArcadeData();
   } else if (targetPage === "profile") {
-    renderSnowmanStudio();
-    populateProfileForm();
-    renderMySavedNotesList();
+    switchProfileTab("info");
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1448,6 +1447,20 @@ function setupJulehusInteractiveProps() {
     });
   }
 
+const FIREPLACE_QUOTES = [
+  "🔥 Knitre-knit! Du smed et ekstra stykke julebrænde på pejsen – nu spreder varmen sig i hele huset!",
+  "🪵 Dejlig pejsevarme! Nisserne varmer fødderne og rister skumfiduser inde i stuen!",
+  "✨ Gyldne gløder flyver op gennem skorstenen – ægte dansk december-hygge!"
+];
+
+const MAILBOX_TIPS = [
+  "📬 Nisse-Tip: Læg et sjovt lille rim på din nissevens plads, når ingen ser det!",
+  "💌 Nisse-Tip: En enkelt pebernød pakket ind i 5 lag gavepapir er altid et hit!",
+  "📬 Post fra Nordpolen: Husk at tjekke din nissevens ønskeliste på forsiden!",
+  "🎅 Hemmeligt Nisse-Tip: Skriv et kort fra 'En du kender godt...' med et falsk spor for at drille!",
+  "📬 Nisse-Post: Tjek Dagens Jule-Quiz inde under din Profil for et gratis stykke tøj i dag!"
+];
+
   if (snowmanBtn) {
     snowmanBtn.addEventListener("click", () => {
       playSound("freeze");
@@ -1455,6 +1468,28 @@ function setupJulehusInteractiveProps() {
       triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
       const quote = SNOWMAN_QUOTES[Math.floor(Math.random() * SNOWMAN_QUOTES.length)];
       setJulehusToast(quote);
+    });
+  }
+
+  const fireplaceBtn = document.getElementById("houseFireplaceBtn");
+  if (fireplaceBtn) {
+    fireplaceBtn.addEventListener("click", () => {
+      playSound("weather");
+      const rect = fireplaceBtn.getBoundingClientRect();
+      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
+      const quote = FIREPLACE_QUOTES[Math.floor(Math.random() * FIREPLACE_QUOTES.length)];
+      setJulehusToast(quote);
+    });
+  }
+
+  const mailboxBtn = document.getElementById("houseMailboxBtn");
+  if (mailboxBtn) {
+    mailboxBtn.addEventListener("click", () => {
+      playSound("door");
+      const rect = mailboxBtn.getBoundingClientRect();
+      triggerConfettiBurst(rect.left + rect.width / 2, rect.top);
+      const tip = MAILBOX_TIPS[Math.floor(Math.random() * MAILBOX_TIPS.length)];
+      setJulehusToast(tip);
     });
   }
 }
@@ -2066,13 +2101,36 @@ async function handleAdminCalendarSubmit(e) {
 // ============================================================================
 // 🪄 STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 PAGE AT A TIME)
 // ============================================================================
+function renderWizardAvatarTypeBar() {
+  const bar = document.getElementById("wizAvatarTypeBar");
+  if (!bar || !currentUser) return;
+  const canBeGod = isWilliamPerson(currentUser.name);
+  const allowed = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
+  bar.innerHTML = allowed
+    .map(
+      (t) => `
+        <button
+          type="button"
+          class="avatar-type-card ${wizardAvatarType === t.id ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
+          data-wiz-avatar-type="${t.id}"
+          style="padding: 9px 8px;"
+        >
+          <span style="font-size: 1.4rem;">${t.emoji}</span>
+          <strong style="font-size: 0.78rem;">${escapeHtml(t.name)}</strong>
+        </button>
+      `
+    )
+    .join("");
+}
+
 function openOnboardingWizard() {
   if (!currentUser) return;
   const prof = getPersonProfile(currentUser.name);
   const isEmil = isEmilPerson(currentUser.name);
 
   wizardCurrentStep = 0;
-  wizardColorIdx = prof.colorIdx;
+  wizardColorIdx = prof.snowman.colorIdx ?? prof.colorIdx;
+  wizardAvatarType = prof.snowman.avatarType || "snowman";
   wizardSelectedLikeTags = new Set(prof.likeTags || []);
 
   document.getElementById("wizLockedFirstName").textContent = prof.firstName;
@@ -2082,6 +2140,7 @@ function openOnboardingWizard() {
   document.getElementById("wizStandardNameBox").classList.toggle("hidden", isEmil);
 
   document.getElementById("wizLikesTextInput").value = prof.likesText;
+  renderWizardAvatarTypeBar();
   updateWizardLikeChipsUI();
   updateWizardColorSwatchesUI();
 
@@ -2144,11 +2203,20 @@ function renderWizardStep4Summary() {
   const nisseWish = document.getElementById("wizNisseWishInput").value.trim();
   const christmasWish = document.getElementById("wizChristmasWishInput").value.trim();
 
-  const sm = getMySnowman();
+  const smPreview = { ...getMySnowman(), avatarType: wizardAvatarType, colorIdx: wizardColorIdx };
+  const pillLabel =
+    wizardAvatarType === "god"
+      ? "⚡👑 GUD"
+      : wizardAvatarType === "angel"
+      ? "👼 Jule-Engel"
+      : wizardAvatarType === "bauble"
+      ? "🎄 Julekugle"
+      : `⛄ ${getActiveSnowballsCount(smPreview)} Kugler`;
+
   document.getElementById("wizFinalBaublePreview").innerHTML = `
-    <div class="snowman-detective-card" style="cursor: default; width: 170px;">
-      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler</div>
-      ${renderSnowmanSvg(sm, 108)}
+    <div class="snowman-detective-card" style="cursor: default; width: 174px;">
+      <div class="snowman-ball-pill">${pillLabel}</div>
+      ${renderSnowmanSvg(smPreview, 112, { initials })}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
     </div>
@@ -2175,11 +2243,15 @@ async function handleFinishOnboardingWizard() {
     const likesCombined = getCombinedWizardLikesString();
     const wishNote = document.getElementById("wizNisseWishInput").value.trim();
     const christmasWish = document.getElementById("wizChristmasWishInput").value.trim();
+    const safeAvatarType =
+      wizardAvatarType === "god" && !isWilliamPerson(currentUser.name) ? "snowman" : wizardAvatarType;
+    const nextSnowman = { ...getMySnowman(), avatarType: safeAvatarType, colorIdx: wizardColorIdx };
 
     await savePublicPersonProfile(currentUser.name, {
       lastName,
       nickname,
       colorIdx: wizardColorIdx,
+      snowman: nextSnowman,
       likeTags: Array.from(wizardSelectedLikeTags),
       likesText: likesCombined,
       wishNote,
@@ -2191,6 +2263,8 @@ async function handleFinishOnboardingWizard() {
     document.getElementById("onboardingModal").classList.add("hidden");
 
     refreshHeaderAndHomeUI();
+    renderHomeSnowmanWidget();
+    renderSnowmanStudio();
     renderBaubleArenas();
     populateProfileForm();
     renderStudentDropdown();
@@ -3205,6 +3279,19 @@ function attachEventListeners() {
   });
 
   // Profile Form & Wizard
+  document.getElementById("profileQuickEditAvatarBtn")?.addEventListener("click", () => {
+    playSound("slide");
+    switchProfileTab("avatar");
+  });
+  document.getElementById("wizAvatarTypeBar")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wiz-avatar-type]");
+    if (!btn || !currentUser) return;
+    const picked = btn.getAttribute("data-wiz-avatar-type");
+    if (picked === "god" && !isWilliamPerson(currentUser.name)) return;
+    wizardAvatarType = picked;
+    playSound(picked === "god" ? "unlock" : "equip");
+    renderWizardAvatarTypeBar();
+  });
   document.getElementById("profileForm").addEventListener("submit", handleSaveProfileForm);
   document.getElementById("profileLastNameInput").addEventListener("input", renderProfileBaublePreview);
   document.getElementById("profileNicknameInput").addEventListener("input", renderProfileBaublePreview);

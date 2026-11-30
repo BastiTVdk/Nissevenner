@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -361,21 +361,30 @@
           </div>
         </div>
 
-        <!-- THE LIVING ANIMATED WINTER CABIN WITH DYNAMIC WEATHER -->
+        <!-- HANDCRAFTED NORDIC WINTER CABIN WITH DYNAMIC WEATHER & GIMMICKS -->
         <div id="julehusScene" class="julehus-wrapper weather-aurora lights-gold">
-          <!-- Live Dynamic Weather Canvas (Snowstorm, Shooting Stars, Golden Dusk Dust, Sunny Sparkles) -->
+          <!-- Live Dynamic Weather Canvas -->
           <canvas id="julehusWeatherCanvas" class="julehus-weather-canvas" aria-hidden="true"></canvas>
 
-          <!-- Animated Northern Lights Curtain (visible in Aurora & Blizzard modes) -->
+          <!-- Animated Northern Lights Curtain -->
           <div class="julehus-aurora" aria-hidden="true"></div>
 
-          <!-- Layered Nordic Snow Mountains & Pine Forest Backdrop SVG -->
-          <svg class="julehus-mountains-bg" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 220 L0 140 L125 65 L240 148 L360 45 L490 135 L640 52 L790 142 L910 68 L1000 132 L1000 220 Z" fill="rgba(15, 23, 42, 0.55)"/>
-            <path d="M0 220 L0 165 L95 105 L210 172 L340 96 L470 168 L615 92 L765 170 L895 112 L1000 164 L1000 220 Z" fill="rgba(7, 13, 28, 0.72)"/>
+          <!-- Layered Alpine Peaks & Dense Nordic Pine Forest Backdrop SVG -->
+          <svg class="julehus-mountains-bg" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 260 L0 155 L110 72 L225 162 L355 48 L495 148 L645 55 L795 152 L915 74 L1000 144 L1000 260 Z" fill="rgba(15, 23, 42, 0.56)"/>
+            <path d="M0 260 L0 185 L88 118 L196 192 L328 104 L465 186 L610 100 L760 188 L890 124 L1000 180 L1000 260 Z" fill="rgba(8, 14, 28, 0.78)"/>
+            <!-- Snow caps on peaks -->
+            <polygon points="355,48 318,86 340,78 355,90 372,77 392,85" fill="rgba(226,232,240,0.28)"/>
+            <polygon points="645,55 608,92 630,84 645,95 662,83 682,91" fill="rgba(226,232,240,0.26)"/>
+            <!-- Pine treeline silhouettes -->
+            <g fill="rgba(6, 20, 18, 0.85)">
+              <polygon points="35,260 55,175 75,260"/><polygon points="65,260 88,162 111,260"/>
+              <polygon points="102,260 120,190 138,260"/><polygon points="862,260 882,188 902,260"/>
+              <polygon points="890,260 914,160 938,260"/><polygon points="928,260 948,176 968,260"/>
+            </g>
           </svg>
 
-          <!-- Interactive Sky: Moon/Sun, Flying Sleigh & Shooting Star -->
+          <!-- Interactive Sky: Moon/Sun, Flying Sleigh & Wishing Star -->
           <div class="julehus-sky">
             <button type="button" id="houseMoonBtn" class="sky-clickable sky-orb" title="Klik på Månen / Solen for at sende Julemandens slæde afsted!">🌙</button>
             <div id="houseFlyingSleigh" class="flying-sleigh-prop">🦌🦌🛷🎅✨</div>
@@ -383,10 +392,10 @@
           </div>
 
           <div id="julehusFunToast" class="julehus-fun-toast">
-            ✨ Klik på en åben låge — eller skift vejr, lys og find hemmelige animationer i huset!
+            ✨ Åbn en låge — eller udforsk pejsen, postkassen, skorstenen, juletræet, månen & vejret!
           </div>
 
-          <!-- Roof & Animated Multi-Puff Chimney -->
+          <!-- Roof & Detailed Brick Chimney -->
           <div class="julehus-roof-area">
             <button type="button" id="houseChimneyBtn" class="chimney-btn" title="Klik på skorstenen!">
               <span class="chimney-smoke smoke-1">☁️</span>
@@ -395,32 +404,45 @@
               <span id="chimneyElfIcon" style="font-size: 1.35rem; margin-top: 6px; transition: transform 0.28s var(--bounce);">🎅</span>
             </button>
 
-            <!-- Illustrated Architectural Pitched Snowy Gable Roof + Glowing Star + Icicles SVG -->
-            <svg class="julehus-roof-svg-cap" viewBox="0 0 920 124" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Handcrafted Architectural Shingled Gable Roof + Glowing Rosette Window + Icicles SVG -->
+            <svg class="julehus-roof-svg-cap" viewBox="0 0 920 142" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <defs>
                 <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#9f1239"/>
-                  <stop offset="60%" stop-color="#6b0f26"/>
-                  <stop offset="100%" stop-color="#3f0816"/>
+                  <stop offset="0%" stop-color="#8b1730"/>
+                  <stop offset="55%" stop-color="#5d0e20"/>
+                  <stop offset="100%" stop-color="#350812"/>
                 </linearGradient>
                 <linearGradient id="snowSlope" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#ffffff"/>
                   <stop offset="100%" stop-color="#dbeafe"/>
                 </linearGradient>
+                <radialGradient id="rosetteGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.65"/>
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                </radialGradient>
               </defs>
-              <!-- Steep Timber Gable Roof -->
-              <polygon points="460,10 14,112 906,112" fill="url(#roofGrad)" stroke="rgba(254,240,199,0.45)" stroke-width="2.5"/>
-              <!-- Decorative Wooden Roof Trim Beams -->
-              <line x1="460" y1="18" x2="460" y2="112" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>
-              <line x1="250" y1="62" x2="670" y2="62" stroke="rgba(255,255,255,0.07)" stroke-width="2"/>
-              <!-- Thick Fluffy Snow Along Roof Slopes -->
-              <path d="M 460 4 L 6 106 Q 38 122 78 107 Q 116 97 152 110 L 460 32 L 768 110 Q 804 97 842 107 Q 882 122 914 106 Z" fill="url(#snowSlope)"/>
-              <!-- Warm Glowing Attic Medallion Window -->
-              <circle cx="460" cy="70" r="24" fill="rgba(254,240,138,0.22)" stroke="#fde68a" stroke-width="2.2"/>
-              <circle cx="460" cy="70" r="16" fill="rgba(251,191,36,0.38)"/>
-              <text x="460" y="78" text-anchor="middle" font-size="22">⭐</text>
-              <!-- Crystal Icicles Hanging from Eaves -->
-              <path d="M 38 111 L 44 128 L 50 111 M 102 111 L 106 122 L 110 111 M 192 111 L 198 129 L 204 111 M 310 111 L 314 121 L 318 111 M 602 111 L 606 121 L 610 111 M 716 111 L 722 129 L 728 111 M 810 111 L 814 122 L 818 111 M 870 111 L 876 128 L 882 111" fill="rgba(186,230,253,0.9)"/>
+              <!-- Steep Nordic Roof Pediment -->
+              <polygon points="460,10 10,126 910,126" fill="url(#roofGrad)" stroke="rgba(254,240,199,0.4)" stroke-width="2.5"/>
+              <!-- Carved Timber Roof Shingles & Beams -->
+              <g stroke="rgba(255,255,255,0.075)" stroke-width="1.6">
+                <line x1="360" y1="36" x2="560" y2="36"/>
+                <line x1="270" y1="60" x2="650" y2="60"/>
+                <line x1="180" y1="84" x2="740" y2="84"/>
+                <line x1="92" y1="108" x2="828" y2="108"/>
+                <line x1="460" y1="16" x2="460" y2="126"/>
+              </g>
+              <!-- Thick Scalloped Fluffy Snow Overhang -->
+              <path d="M 460 3 L 2 119 Q 36 138 78 122 Q 118 110 156 125 L 460 36 L 764 125 Q 802 110 842 122 Q 884 138 918 119 Z" fill="url(#snowSlope)"/>
+              <!-- Warm Glowing Stained-Glass Attic Rosette Window -->
+              <circle cx="460" cy="82" r="36" fill="url(#rosetteGlow)"/>
+              <circle cx="460" cy="82" r="24" fill="#3b160d" stroke="#f5cf7b" stroke-width="2.6"/>
+              <circle cx="460" cy="82" r="19" fill="rgba(254,240,138,0.34)"/>
+              <line x1="460" y1="58" x2="460" y2="106" stroke="#f5cf7b" stroke-width="1.6"/>
+              <line x1="436" y1="82" x2="484" y2="82" stroke="#f5cf7b" stroke-width="1.6"/>
+              <text x="460" y="90" text-anchor="middle" font-size="21">⭐</text>
+              <!-- Translucent Crystal Icicles along the Eaves -->
+              <path d="M 32 125 L 38 142 L 44 125 M 96 125 L 100 137 L 104 125 M 186 125 L 192 142 L 198 125 M 298 125 L 302 136 L 306 125 M 614 125 L 618 136 L 622 125 M 722 125 L 728 142 L 734 125 M 816 125 L 820 137 L 824 125 M 876 125 L 882 142 L 888 125" fill="rgba(186,230,253,0.9)"/>
             </svg>
 
             <!-- Floor 0: Loftet under Taget (Låge 1–4) -->
@@ -435,37 +457,49 @@
             </div>
           </div>
 
-          <!-- Main Warm Timber Cabin Body (Floors 2, 1 & Ground Floor) -->
+          <!-- Main Handcrafted Timber Cabin Facade (Floors 2, 1 & Ground Floor) -->
           <div class="julehus-body">
-            <!-- 2. Sal (Låge 5–11) -->
+            <!-- Timber Corner Columns & Cozy Lantern Trim -->
             <div class="house-floor-row">
               <div class="house-floor-label">🪟 2. Sal • Nisse-Værkstedet (Låge 5 – 11)</div>
               <div id="houseFloor2" class="house-doors-floor"></div>
             </div>
 
-            <!-- 1. Sal (Låge 12–18) -->
             <div class="house-floor-row">
               <div class="house-floor-label">🪟 1. Sal • Julemandens Stue (Låge 12 – 18)</div>
               <div id="houseFloor1" class="house-doors-floor"></div>
             </div>
 
-            <!-- Stueetagen & Den Gyldne Hoveddør 24 (Låge 19–24) -->
             <div class="house-floor-row">
               <div class="house-floor-label">🚪 Stueetagen & Juleaftens Hoveddør (Låge 19 – 24)</div>
               <div id="houseFloorGround" class="house-doors-ground"></div>
             </div>
+
+            <!-- Stone Foundation Strip with Interactive Glowing Fireplace Window! -->
+            <div class="cabin-stone-foundation">
+              <button type="button" id="houseFireplaceBtn" class="cabin-fireplace-window" title="Klik på pejsen for at kaste mere brænde på bålet!">
+                <span class="fireplace-flames">🔥</span>
+                <span style="font-size: 0.72rem; font-weight: 800; color: #fef08a;">Knitrende Pejs • Klik for gnister!</span>
+              </button>
+              <button type="button" id="houseBellBtn" class="cabin-lantern-bell" title="Ring på husets messing-dørklokke!">
+                <span>🏮</span>
+                <span>🔔 Ring på Dørklokken</span>
+                <span>🏮</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Snowy Front Yard with Swaying Animated SVG Christmas Tree, Doorbell & YOUR Live Snowman! -->
+          <!-- Snowy Front Yard with Curved Path, Swaying Tree, Interactive Nisse-Mailbox & YOUR Live Figure! -->
           <div class="julehus-snow-ground">
             <div class="julehus-garden-stage">
               <button type="button" id="houseTreeBtn" class="garden-mini-snowman-btn" title="Klik på juletræet for at skifte husets lys!">
-                <svg width="78" height="92" viewBox="0 0 90 106" class="swaying-tree-svg" aria-hidden="true">
+                <svg width="82" height="96" viewBox="0 0 90 106" class="swaying-tree-svg" aria-hidden="true">
                   <ellipse cx="45" cy="99" rx="26" ry="5" fill="rgba(15,23,42,0.35)"/>
                   <rect x="38" y="84" width="14" height="15" rx="3" fill="#78350f"/>
                   <polygon points="45,10 14,50 76,50" fill="#065f46"/>
                   <polygon points="45,28 10,70 80,70" fill="#047857"/>
                   <polygon points="45,46 6,88 84,88" fill="#059669"/>
+                  <path d="M 30 34 Q 45 42 60 34 M 22 54 Q 45 64 68 54 M 14 74 Q 45 84 76 74" stroke="rgba(254,240,199,0.55)" stroke-width="2" fill="none"/>
                   <circle cx="34" cy="44" r="3.6" class="tree-ornament o1"/>
                   <circle cx="56" cy="48" r="3.6" class="tree-ornament o2"/>
                   <circle cx="28" cy="64" r="3.8" class="tree-ornament o3"/>
@@ -479,13 +513,24 @@
                 <span class="yard-pill-tag">🎄 Skift Julelys</span>
               </button>
 
-              <button type="button" id="houseBellBtn" class="garden-prop-btn" style="background: rgba(15,23,42,0.84); color: #fef0c7; border-color: rgba(250,228,168,0.35); padding: 11px 18px;">
-                🔔 Ring på Dørklokken
+              <!-- Interactive Nisse-Postkasse (Secret Nisse-tips & Letters!) -->
+              <button type="button" id="houseMailboxBtn" class="garden-mini-snowman-btn" title="Tjek Nisse-Postkassen for et hemmeligt nisse-tip!">
+                <svg width="70" height="84" viewBox="0 0 76 92" class="mailbox-svg" aria-hidden="true">
+                  <ellipse cx="38" cy="86" rx="18" ry="4" fill="rgba(15,23,42,0.32)"/>
+                  <rect x="34" y="48" width="8" height="38" rx="3" fill="#78350f"/>
+                  <path d="M 14 34 A 24 18 0 0 1 62 34 L 62 52 L 14 52 Z" fill="#be123c" stroke="#fda4af" stroke-width="1.5"/>
+                  <rect x="18" y="34" width="14" height="14" rx="3" fill="#881337"/>
+                  <path d="M 14 26 Q 38 14 62 26 Q 50 32 38 28 Q 26 32 14 26 Z" fill="#f8fafc"/>
+                  <rect x="54" y="20" width="4" height="18" rx="2" fill="#fbbf24"/>
+                  <polygon points="58,20 70,24 58,29" fill="#fbbf24"/>
+                  <text x="43" y="45" text-anchor="middle" font-size="13">✉️</text>
+                </svg>
+                <span class="yard-pill-tag">📬 Nisse-Postkasse</span>
               </button>
 
-              <button type="button" id="houseSnowmanBtn" class="garden-mini-snowman-btn" title="Dril din snemand i haven!">
+              <button type="button" id="houseSnowmanBtn" class="garden-mini-snowman-btn" title="Klik på din figur i haven!">
                 <div id="julehusYardSnowmanWrap"></div>
-                <span class="yard-pill-tag">⛄ Dril Snemanden</span>
+                <span class="yard-pill-tag">⛄ Dril Din Figur</span>
               </button>
             </div>
           </div>
@@ -726,27 +771,27 @@
           </div>
         </div>
 
-        <!-- Clean 4-Tab Sub-Menu Bar inside Profile -->
+        <!-- Clean 4-Tab Sub-Menu Bar inside Profile (Min Profil FIRST!) -->
         <div class="profile-subtabs-bar" role="tablist" aria-label="Profil-sektioner">
-          <button type="button" class="profile-subtab-btn active" id="profileTabBtnAvatar" data-profile-tab="avatar">
-            🎭 Min Figur & Tøj
+          <button type="button" class="profile-subtab-btn active" id="profileTabBtnInfo" data-profile-tab="info">
+            👤 Min Profil
+          </button>
+          <button type="button" class="profile-subtab-btn" id="profileTabBtnAvatar" data-profile-tab="avatar">
+            🎭 Figur & Tøj
           </button>
           <button type="button" class="profile-subtab-btn" id="profileTabBtnQuiz" data-profile-tab="quiz">
-            🧠 Dagens Jule-Quiz
-          </button>
-          <button type="button" class="profile-subtab-btn" id="profileTabBtnInfo" data-profile-tab="info">
-            👤 Navn & Ønsker
+            🧠 Dagens Quiz
           </button>
           <button type="button" class="profile-subtab-btn" id="profileTabBtnNotes" data-profile-tab="notes">
-            📝 Mine Noter & Gæt
+            📝 Mine Noter
           </button>
         </div>
 
         <div id="studioRewardToast" class="alert alert-success hidden"></div>
         <div id="profileSaveAlert" class="alert alert-success hidden"></div>
 
-        <!-- TAB 1: 🎭 MIN FIGUR, FARVE, KUGLER & TØJSKAB -->
-        <div id="profilePanelAvatar" class="profile-tab-panel">
+        <!-- TAB 2: 🎭 MIN FIGUR, FARVE, KUGLER & TØJSKAB -->
+        <div id="profilePanelAvatar" class="profile-tab-panel hidden">
           <div class="snowman-studio-grid">
             <!-- Left: Live Avatar Stage -->
             <div class="snowman-stage-card">
@@ -829,8 +874,8 @@
           </div>
         </div>
 
-        <!-- TAB 3: 👤 NAVN, FAVORITTER & ØNSKELISTE -->
-        <div id="profilePanelInfo" class="profile-tab-panel hidden">
+        <!-- TAB 1 (DEFAULT!): 👤 MIN PROFIL, NAVN, FAVORITTER & ØNSKELISTE -->
+        <div id="profilePanelInfo" class="profile-tab-panel">
           <div class="frosted-panel">
             <div style="margin-bottom: 18px;">
               <span class="kicker-label">🎅 Dine Nisse-Oplysninger & Ønsker</span>
@@ -840,9 +885,12 @@
 
             <div class="profile-grid">
               <div class="profile-preview-card">
-                <span class="kicker-label" style="margin-bottom: 12px;">Dit Kort i Klassen</span>
+                <span class="kicker-label" style="margin-bottom: 12px;">Din Figur i Klassen</span>
                 <div id="profileBaublePreview"></div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 14px;">
+                <button type="button" class="btn btn-outline btn-sm" style="margin-top: 12px; width: 100%;" id="profileQuickEditAvatarBtn">
+                  🎭 Skift Figur & Tøj →
+                </button>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 12px;">
                   Klasseliste: <strong id="profileOriginalName" style="color: #fff;">-</strong>
                 </div>
                 <div id="profileRegisteredAtText" style="font-size: 0.74rem; color: var(--emerald-light); margin-top: 6px; font-weight: 700;"></div>
@@ -934,7 +982,7 @@
           </div>
         </div>
 
-        <!-- Lock Screen (only shown if opened manually without 3520 login) -->
+        <!-- Lock Screen (only shown if opened manually without admin PIN login) -->
         <div id="adminLockBox" class="frosted-panel" style="max-width: 460px; margin: 24px auto; text-align: center;">
           <div style="font-size: 2.6rem; margin-bottom: 8px;">🔐</div>
           <h2 style="font-size: 1.35rem; margin-bottom: 6px;">Lås Nissechef Kontrolcenter op</h2>
@@ -1132,9 +1180,9 @@
 
         <!-- STEP 1 -->
         <div id="wizPage0" class="wizard-step-page">
-          <h3 class="serif-title" style="font-size: 1.55rem; margin-bottom: 6px;">Hvad skal der stå på din Julekugle?</h3>
-          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 16px;">
-            Dit fornavn ligger fast fra klasselisten, men du kan tilføje dit efternavn og et sjovt nisse-kaldenavn!
+          <h3 style="font-size: 1.45rem; margin-bottom: 6px;">Vælg dit Navn & din Figur</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+            Dit fornavn ligger fast fra klasselisten — vælg efternavn, kaldenavn og om du vil være Snemand, Julekugle eller Engel!
           </p>
 
           <div id="wizEmilBanner" class="emil-kabom-banner hidden">
@@ -1159,14 +1207,20 @@
             <input id="wizNicknameInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Pebernødde-Kongen"' />
           </div>
 
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label">🎭 Vælg din Figur i klassen</label>
+            <div id="wizAvatarTypeBar" class="avatar-type-grid"></div>
+          </div>
+
           <div class="form-group" style="margin-bottom: 18px;">
-            <label class="form-label">🎨 Farve på din 3D-Julekugle</label>
+            <label class="form-label">🎨 Farve på din Figur</label>
             <div class="color-swatch-row" id="wizColorSwatches">
-              <button type="button" class="color-swatch-btn active" data-wiz-color="0" style="background: radial-gradient(circle at 30% 30%, #f43f5e, #881327);"></button>
-              <button type="button" class="color-swatch-btn" data-wiz-color="1" style="background: radial-gradient(circle at 30% 30%, #34d399, #064e3b);"></button>
-              <button type="button" class="color-swatch-btn" data-wiz-color="2" style="background: radial-gradient(circle at 30% 30%, #60a5fa, #1e3a8a);"></button>
-              <button type="button" class="color-swatch-btn" data-wiz-color="3" style="background: radial-gradient(circle at 30% 30%, #c084fc, #3b0764);"></button>
-              <button type="button" class="color-swatch-btn" data-wiz-color="4" style="background: radial-gradient(circle at 30% 30%, #fae4a8, #78350f);"></button>
+              <button type="button" class="color-swatch-btn active" data-wiz-color="0" style="background: radial-gradient(circle at 30% 30%, #ffffff, #f43f5e);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="1" style="background: radial-gradient(circle at 30% 30%, #e0f2fe, #0284c7);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="2" style="background: radial-gradient(circle at 30% 30%, #d1fae5, #059669);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="3" style="background: radial-gradient(circle at 30% 30%, #f3e8ff, #7e22ce);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="4" style="background: radial-gradient(circle at 30% 30%, #fef9c3, #b45309);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="5" style="background: radial-gradient(circle at 30% 30%, #fce7f3, #be185d);"></button>
             </div>
           </div>
 
@@ -1318,6 +1372,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=13"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>
