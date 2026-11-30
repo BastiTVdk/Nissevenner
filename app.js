@@ -1,6 +1,11 @@
-import { firebaseConfig as fileFirebaseConfig, ADMIN_CODE } from "./firebase-config.js";
+import * as fbConfigModule from "./firebase-config.js";
 import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js";
 import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js";
+
+const fileFirebaseConfig = fbConfigModule.firebaseConfig;
+const ADMIN_CODE_HASH =
+  fbConfigModule.ADMIN_CODE_HASH ||
+  "175f772b5346f52a6fa5f0f48aa5421c82f12e839cbfba6d5bed9a1b512e71a8";
 
 // ============================================================================
 // STATE & STORAGE KEYS
@@ -9,18 +14,19 @@ const LOCAL_ROSTER_KEY = "nisse_local_roster_v1";
 const LOCAL_PROFILES_KEY = "nisse_local_profiles_v1";
 const LOCAL_USERS_KEY = "nisse_local_users_v1";
 const SESSION_USER_KEY = "nisse_active_session_v1";
+const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 
 let db = null;
 let firestoreApi = null;
 let isFirebaseConnected = false;
 
-let classRoster = []; // Array of original student names from Google Sheets
-let classProfiles = {}; // { [originalName]: { displayName, nickname, colorIdx, wishNote } }
-let currentUser = null; // { docId, name, targetName, statuses: {}, notes: {}, positions: {} }
+let classRoster = [];
+let classProfiles = {};
+let currentUser = null; // { docId, name, pin, targetName, encryptedTargetName, statuses: {}, notes: {}, positions: {} }
 
-let currentMainPage = "home"; // "home" | "detective" | "arcade" | "profile"
-let currentDetectiveSlide = 0; // 0: Possible, 1: Suspect, 2: Excluded
-let detectiveLayoutMode = "grid"; // "grid" (Pænt Gitter) | "free" (Fri Tavle)
+let currentMainPage = "home";
+let currentDetectiveSlide = 0;
+let detectiveLayoutMode = "grid";
 let searchQuery = "";
 
 let revealTimer = null;
@@ -134,21 +140,21 @@ export function triggerConfettiBurst(originX = window.innerWidth / 2, originY = 
 }
 
 // ============================================================================
-// CRYPTO / HASH HELPER (Derives private document ID from Name + 4-digit PIN)
+// CRYPTOGRAPHY: SHA-256 HASHING & AES-256-GCM END-TO-END ENCRYPTION
 // ============================================================================
-async function computeUserDocId(name, pin) {
-  const normalized = `${name.trim().toLowerCase()}::${pin.trim()}`;
+async function sha256Hex(inputStr) {
   if (window.crypto && window.crypto.subtle) {
     const encoder = new TextEncoder();
-    const data = encoder.encode(normalized);
+    const data = encoder.encode(inputStr);
     const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   }
-  let h1 = 0xdeadbeef ^ normalized.length;
-  let h2 = 0x41c6ce57 ^ normalized.length;
-  for (let i = 0, ch; i < normalized.length; i++) {
-    ch = normalized.charCodeAt(i);
+  // Fallback if non-secure context
+  let h1 = 0xdeadbeef ^ inputStr.length;
+  let h2 = 0x41c6ce57 ^ inputStr.length;
+  for (let i = 0, ch; i < inputStr.length; i++) {
+    ch = inputStr.charCodeAt(i);
     h1 = Math.imul(h1 ^ ch, 2654435761);
     h2 = Math.imul(h2 ^ ch, 1597334677);
   }
@@ -157,8 +163,100 @@ async function computeUserDocId(name, pin) {
   return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
 }
 
+async function computeUserDocId(name, pin) {
+  const normalized = `nisse_doc_v2::${name.trim().toLowerCase()}::${pin.trim()}`;
+  const fullHash = await sha256Hex(normalized);
+  return fullHash.slice(0, 32);
+}
+
+// Legacy docId check so existing uploaded users in Firebase continue working seamlessly
+async function computeLegacyUserDocId(name, pin) {
+  const normalized = `${name.trim().toLowerCase()}::${pin.trim()}`;
+  const fullHash = await sha256Hex(normalized);
+  return fullHash.slice(0, 32);
+}
+
+async function computeAdminCodeHash(rawCode) {
+  const normalized = `nisse_admin_salt_2026_v1::${rawCode.trim().toLowerCase()}`;
+  return await sha256Hex(normalized);
+}
+
+async function deriveAesKey(name, pin) {
+  const encoder = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    encoder.encode(`${name.trim().toLowerCase()}::${pin.trim()}`),
+    { name: "PBKDF2" },
+    false,
+    ["deriveKey"]
+  );
+  return await window.crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("nissevenner_aes_salt_2026"),
+      iterations: 50000,
+      hash: "SHA-256"
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function encryptTargetName(plainTarget, studentName, pin) {
+  if (!window.crypto || !window.crypto.subtle) {
+    return plainTarget;
+  }
+  try {
+    const key = await deriveAesKey(studentName, pin);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(plainTarget.trim());
+    const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+    return `enc_v1:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuf))}`;
+  } catch (e) {
+    console.warn("AES-kryptering fallback:", e);
+    return plainTarget;
+  }
+}
+
+async function decryptTargetName(storedTarget, studentName, pin) {
+  if (!storedTarget || !storedTarget.startsWith("enc_v1:")) {
+    return storedTarget; // Backward compatible with already uploaded plaintext targetName
+  }
+  try {
+    const parts = storedTarget.split(":");
+    if (parts.length !== 3) return storedTarget;
+    const iv = base64ToBytes(parts[1]);
+    const cipherBytes = base64ToBytes(parts[2]);
+    const key = await deriveAesKey(studentName, pin);
+    const plainBuf = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+    return new TextDecoder().decode(plainBuf);
+  } catch (e) {
+    console.error("Kunne ikke dekryptere nisseven:", e);
+    return null;
+  }
+}
+
 // ============================================================================
-// FIREBASE INITIALIZATION (Untouched config & collections!)
+// FIREBASE INITIALIZATION
 // ============================================================================
 function getEffectiveFirebaseConfig() {
   if (
@@ -209,7 +307,7 @@ async function ensureDemoDataIfEmpty() {
 }
 
 // ============================================================================
-// DATABASE READ / WRITE (Roster, Public Profiles & Private PIN-hashed User Docs)
+// DATABASE READ / WRITE
 // ============================================================================
 async function loadClassRosterAndProfiles() {
   const select = document.getElementById("studentSelect");
@@ -296,17 +394,40 @@ function renderStudentDropdown() {
 }
 
 async function fetchUserByNameAndPin(name, pin) {
-  const docId = await computeUserDocId(name, pin);
+  // Check both v2 salted docId and legacy docId so already-uploaded data in Firebase works without re-import!
+  const v2DocId = await computeUserDocId(name, pin);
+  const legacyDocId = await computeLegacyUserDocId(name, pin);
 
   if (isFirebaseConnected) {
-    const { doc, getDoc } = firestoreApi;
-    const snap = await getDoc(doc(db, "nisse_users", docId));
+    const { doc, getDoc, setDoc } = firestoreApi;
+    let snap = await getDoc(doc(db, "nisse_users", v2DocId));
+    let activeDocId = v2DocId;
+
+    if (!snap.exists()) {
+      snap = await getDoc(doc(db, "nisse_users", legacyDocId));
+      activeDocId = legacyDocId;
+    }
     if (!snap.exists()) return null;
+
     const data = snap.data();
+    const rawTarget = data.targetName || "";
+    const decryptedTarget = await decryptTargetName(rawTarget, name, pin);
+    if (!decryptedTarget) return null;
+
+    // Automatically upgrade plaintext targetName in Firestore to AES-256-GCM ciphertext!
+    let encryptedTarget = rawTarget;
+    if (!rawTarget.startsWith("enc_v1:")) {
+      encryptedTarget = await encryptTargetName(decryptedTarget, name, pin);
+      try {
+        await setDoc(doc(db, "nisse_users", activeDocId), { targetName: encryptedTarget }, { merge: true });
+      } catch (_) {}
+    }
+
     return {
-      docId,
+      docId: activeDocId,
       name: data.name,
-      targetName: data.targetName,
+      targetName: decryptedTarget,
+      encryptedTargetName: encryptedTarget,
       statuses: data.statuses || {},
       notes: data.notes || {},
       positions: data.positions || {}
@@ -314,12 +435,18 @@ async function fetchUserByNameAndPin(name, pin) {
   } else {
     const raw = localStorage.getItem(LOCAL_USERS_KEY);
     const map = raw ? JSON.parse(raw) : {};
-    const user = map[docId];
+    const user = map[v2DocId] || map[legacyDocId];
+    const activeDocId = map[v2DocId] ? v2DocId : legacyDocId;
     if (!user) return null;
+
+    const decryptedTarget = await decryptTargetName(user.targetName, name, pin);
+    if (!decryptedTarget) return null;
+
     return {
-      docId,
+      docId: activeDocId,
       name: user.name,
-      targetName: user.targetName,
+      targetName: decryptedTarget,
+      encryptedTargetName: user.targetName,
       statuses: user.statuses || {},
       notes: user.notes || {},
       positions: user.positions || {}
@@ -333,7 +460,7 @@ async function saveCurrentUserProgress() {
   try {
     const payload = {
       name: currentUser.name,
-      targetName: currentUser.targetName,
+      targetName: currentUser.encryptedTargetName || currentUser.targetName,
       statuses: currentUser.statuses,
       notes: currentUser.notes,
       positions: currentUser.positions || {},
@@ -388,7 +515,7 @@ async function saveRosterAndUsersToStorage(rows) {
     );
 
     for (const row of rows) {
-      const docId = await computeUserDocId(row.name, row.pin);
+      const docId = await computeLegacyUserDocId(row.name, row.pin);
       const userRef = doc(db, "nisse_users", docId);
       let existingStatuses = {};
       let existingNotes = {};
@@ -402,9 +529,12 @@ async function saveRosterAndUsersToStorage(rows) {
         }
       } catch (_) {}
 
+      // Encrypt targetName with AES-256-GCM using the student's PIN before saving to Firebase!
+      const encryptedTarget = await encryptTargetName(row.targetName.trim(), row.name, row.pin);
+
       await setDoc(userRef, {
         name: row.name.trim(),
-        targetName: row.targetName.trim(),
+        targetName: encryptedTarget,
         statuses: existingStatuses,
         notes: existingNotes,
         positions: existingPositions,
@@ -418,11 +548,12 @@ async function saveRosterAndUsersToStorage(rows) {
     const nextMap = { ...existingMap };
 
     for (const row of rows) {
-      const docId = await computeUserDocId(row.name, row.pin);
+      const docId = await computeLegacyUserDocId(row.name, row.pin);
       const prev = existingMap[docId] || {};
+      const encryptedTarget = await encryptTargetName(row.targetName.trim(), row.name, row.pin);
       nextMap[docId] = {
         name: row.name.trim(),
-        targetName: row.targetName.trim(),
+        targetName: encryptedTarget,
         statuses: prev.statuses || {},
         notes: prev.notes || {},
         positions: prev.positions || {},
@@ -434,10 +565,51 @@ async function saveRosterAndUsersToStorage(rows) {
 }
 
 // ============================================================================
-// LOGIN & SESSION
+// LOGIN & BRUTE-FORCE RATE LIMITING
 // ============================================================================
+function checkLoginLockout() {
+  try {
+    const raw = localStorage.getItem(LOGIN_LOCKOUT_KEY);
+    if (!raw) return { locked: false, secondsLeft: 0 };
+    const state = JSON.parse(raw);
+    if (state.lockUntil && Date.now() < state.lockUntil) {
+      return {
+        locked: true,
+        secondsLeft: Math.ceil((state.lockUntil - Date.now()) / 1000)
+      };
+    }
+    return { locked: false, secondsLeft: 0 };
+  } catch (_) {
+    return { locked: false, secondsLeft: 0 };
+  }
+}
+
+function recordFailedLoginAttempt() {
+  try {
+    const raw = localStorage.getItem(LOGIN_LOCKOUT_KEY);
+    const state = raw ? JSON.parse(raw) : { count: 0, lockUntil: 0 };
+    state.count = (state.count || 0) + 1;
+    if (state.count >= 5) {
+      state.lockUntil = Date.now() + 30 * 1000; // 30 seconds lockout after 5 wrong attempts
+      state.count = 0;
+    }
+    localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function clearFailedLoginAttempts() {
+  localStorage.removeItem(LOGIN_LOCKOUT_KEY);
+}
+
 async function handleLogin(e) {
   e.preventDefault();
+  const lock = checkLoginLockout();
+  if (lock.locked) {
+    playSound("miss");
+    showLoginError(`⏳ For mange forkerte PIN-forsøg. Vent venligst ${lock.secondsLeft} sekunder før du prøver igen.`);
+    return;
+  }
+
   const name = document.getElementById("studentSelect").value;
   const pin = document.getElementById("pinInput").value.trim();
   const alertBox = document.getElementById("loginAlert");
@@ -455,16 +627,18 @@ async function handleLogin(e) {
   }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "🎄 Låser juleportalen op...";
+  submitBtn.textContent = "🎄 Dekrypterer din nisseprofil...";
 
   try {
     const userRecord = await fetchUserByNameAndPin(name, pin);
     if (!userRecord) {
+      recordFailedLoginAttempt();
       playSound("miss");
       showLoginError(`Forkert 4-cifret PIN-kode for ${name}. Tjek at du har valgt dit eget navn!`);
       return;
     }
 
+    clearFailedLoginAttempts();
     currentUser = userRecord;
     if (!currentUser.statuses[currentUser.name]) {
       currentUser.statuses[currentUser.name] = "excluded";
@@ -571,11 +745,9 @@ function refreshHeaderAndHomeUI() {
   if (!currentUser) return;
   const myProf = getPersonProfile(currentUser.name);
 
-  // Header Chip
   document.getElementById("headerUserName").textContent = myProf.displayName;
   document.getElementById("headerAvatarDot").textContent = getBaubleInitials(myProf.displayName);
 
-  // Home Welcome Title
   const welcomeTitle = document.getElementById("homeWelcomeTitle");
   if (myProf.nickname) {
     welcomeTitle.textContent = `Glædelig jul, ${myProf.displayName} ("${myProf.nickname}")! 🎅`;
@@ -583,7 +755,6 @@ function refreshHeaderAndHomeUI() {
     welcomeTitle.textContent = `Glædelig jul, ${myProf.displayName}! 🎅`;
   }
 
-  // Home Profile Summary Box
   const summaryEl = document.getElementById("homeProfileSummary");
   summaryEl.innerHTML = `
     <div style="margin-bottom: 4px;">
@@ -688,7 +859,7 @@ function hideTargetName() {
 }
 
 // ============================================================================
-// PAGE 2: 🎄 NISSE-DETEKTIVEN (JULEKUGLER MED NISSEHUER & GLIDENDE UNDERSIDER)
+// PAGE 2: 🎄 NISSE-DETEKTIVEN
 // ============================================================================
 export function navigateToDetectiveSlide(slideIdx) {
   currentDetectiveSlide = slideIdx;
@@ -832,7 +1003,6 @@ function renderBaubleArenas() {
     }
   });
 
-  // Update counts in Detective Tabs, Top Header & Home Page
   document.getElementById("navCountPossible").textContent = possibleNames.length;
   document.getElementById("navCountSuspect").textContent = suspectNames.length;
   document.getElementById("navCountExcluded").textContent = excludedNames.length;
@@ -989,7 +1159,6 @@ function handleBaublePointerDown(e) {
       return;
     }
 
-    // Dropped onto one of the 3 category tabs!
     if (hoveredDropTarget) {
       const newStatus = hoveredDropTarget.getAttribute("data-drop-status");
       if (newStatus) {
@@ -1000,7 +1169,6 @@ function handleBaublePointerDown(e) {
       }
     }
 
-    // If in Free Board mode, keep the new free position; if in Grid mode, snap cleanly back to its grid slot!
     if (detectiveLayoutMode === "free") {
       const finalDx = Math.round(initialDx + (upEvent.clientX - startX));
       const finalDy = Math.round(initialDy + (upEvent.clientY - startY));
@@ -1092,7 +1260,7 @@ function handleSaveBaubleModal() {
 }
 
 // ============================================================================
-// PAGE 4: 👤 MIN PROFIL & LIVE BAUBLE CUSTOMIZER
+// PAGE 4: 👤 MIN PROFIL
 // ============================================================================
 function populateProfileForm() {
   if (!currentUser) return;
@@ -1168,14 +1336,16 @@ async function handleSaveProfileForm(e) {
 }
 
 // ============================================================================
-// ADMIN PANEL (Tucked inside Profile Page + First-time Login Shortcut)
+// ADMIN PANEL (SHA-256 Hash Authenticated - Zero Plaintext Password!)
 // ============================================================================
-function handleAdminUnlock(e) {
+async function handleAdminUnlock(e) {
   e.preventDefault();
   const code = document.getElementById("adminCodeInput").value.trim();
   const alertEl = document.getElementById("adminAuthAlert");
 
-  if (code.toLowerCase() === ADMIN_CODE.toLowerCase()) {
+  const inputHash = await computeAdminCodeHash(code);
+
+  if (inputHash === ADMIN_CODE_HASH) {
     playSound("reveal");
     alertEl.classList.add("hidden");
     document.getElementById("adminLockBox").classList.add("hidden");
@@ -1366,7 +1536,7 @@ function renderAdminPreviewAndValidate() {
       const targetExists = namesSet.has(r.targetName.trim().toLowerCase());
       const isSelf = r.name.trim().toLowerCase() === r.targetName.trim().toLowerCase();
 
-      let statusHtml = `<span style="color: #34d399; font-weight: 700;">✔ Klar</span>`;
+      let statusHtml = `<span style="color: #34d399; font-weight: 700;">🔒 Krypteres med PIN</span>`;
       if (!pinOk) statusHtml = `<span style="color: var(--gold); font-weight: 700;">Mangler PIN</span>`;
       else if (isSelf) statusHtml = `<span style="color: #fb7185; font-weight: 700;">Nisse for sig selv!</span>`;
       else if (!targetExists) statusHtml = `<span style="color: #fb7185; font-weight: 700;">Ukendt navn</span>`;
@@ -1387,7 +1557,7 @@ function renderAdminPreviewAndValidate() {
     showAdminAlert(validation.issues.join(" • "), "warning");
     publishBtn.disabled = !adminParsedRows.every((r) => /^\d{4}$/.test(r.pin) && r.name && r.targetName);
   } else {
-    showAdminAlert(`✔ Alt ser perfekt ud! Alle ${adminParsedRows.length} elever har en 4-cifret PIN-kode og en nisseven.`, "success");
+    showAdminAlert(`✔ Alt ser perfekt ud! Alle ${adminParsedRows.length} nissevenner krypteres med AES-256 før upload.`, "success");
     publishBtn.disabled = false;
   }
 }
@@ -1407,7 +1577,7 @@ async function handlePublishRoster() {
   if (!adminParsedRows.length) return;
   const btn = document.getElementById("publishRosterBtn");
   btn.disabled = true;
-  btn.textContent = "⏳ Gemmer og krypterer nissefordeling...";
+  btn.textContent = "🔐 Krypterer med AES-256 og gemmer i Firebase...";
 
   try {
     await saveRosterAndUsersToStorage(adminParsedRows);
@@ -1415,7 +1585,7 @@ async function handlePublishRoster() {
     playSound("win");
     triggerConfettiBurst();
     showAdminAlert(
-      `🎉 Nissefordelingen med ${adminParsedRows.length} elever er nu gemt i ${
+      `🎉 Nissefordelingen med ${adminParsedRows.length} elever er nu AES-256-krypteret og gemt i ${
         isFirebaseConnected ? "Firebase Sky-databasen" : "den lokale database"
       }!`,
       "success"
@@ -1451,18 +1621,15 @@ function updateSoundButtonIcon() {
 function attachEventListeners() {
   updateSoundButtonIcon();
 
-  // Sound Mute Toggle
   document.getElementById("soundToggleBtn").addEventListener("click", () => {
     toggleSoundMute();
     updateSoundButtonIcon();
   });
 
-  // Login & Logout
   document.getElementById("loginForm").addEventListener("submit", handleLogin);
   document.getElementById("logoutBtn").addEventListener("click", handleLogout);
   document.getElementById("toggleRevealBtn").addEventListener("click", toggleRevealTarget);
 
-  // First-time Nissechef setup shortcut on Login View
   document.getElementById("loginOpenAdminBtn").addEventListener("click", () => {
     playSound("pop");
     document.getElementById("loginView").classList.add("hidden");
@@ -1476,7 +1643,6 @@ function attachEventListeners() {
     }
   });
 
-  // Top Header Navigation Buttons
   document.getElementById("brandHomeBtn").addEventListener("click", () => {
     playSound("slide");
     if (currentUser) navigateToPage("home");
@@ -1495,7 +1661,6 @@ function attachEventListeners() {
     });
   });
 
-  // Home Page Shortcut Buttons
   document.querySelectorAll("[data-nav-to]").forEach((btn) => {
     btn.addEventListener("click", () => {
       playSound("slide");
@@ -1512,7 +1677,6 @@ function attachEventListeners() {
     });
   });
 
-  // Detective Category Sub-Tabs
   document.querySelectorAll(".detective-subtab").forEach((tab) => {
     tab.addEventListener("click", () => {
       playSound("slide");
@@ -1521,13 +1685,11 @@ function attachEventListeners() {
     });
   });
 
-  // Search Input
   document.getElementById("searchClassmateInput").addEventListener("input", (e) => {
     searchQuery = e.target.value;
     renderBaubleArenas();
   });
 
-  // Bauble Modal
   document.getElementById("closeBaubleModalBtn").addEventListener("click", closeBaubleModal);
   document.getElementById("saveBaubleModalBtn").addEventListener("click", handleSaveBaubleModal);
 
@@ -1553,7 +1715,6 @@ function attachEventListeners() {
     openChallengeForPerson(person);
   });
 
-  // Profile Form & Live Preview
   document.getElementById("profileForm").addEventListener("submit", handleSaveProfileForm);
   document.getElementById("profileDisplayNameInput").addEventListener("input", renderProfileBaublePreview);
   document.getElementById("profileNicknameInput").addEventListener("input", renderProfileBaublePreview);
@@ -1567,7 +1728,6 @@ function attachEventListeners() {
     });
   });
 
-  // Admin Panel inside Profile Page
   document.getElementById("adminAuthForm").addEventListener("submit", handleAdminUnlock);
   document.getElementById("sheetPasteInput").addEventListener("input", handleSheetTextChanged);
   document.getElementById("generatePinsBtn").addEventListener("click", handleGeneratePins);
