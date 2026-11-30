@@ -10,8 +10,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Offentlig klasseliste, oprettelses-status og profil-ønsker
+    // Offentlig klasseliste, oprettelses-status, forceLogout & profil-ønsker
     match /nisse_meta/{docId} {
+      allow read, write: if true;
+    }
+
+    // Klassens Julekalender (24 låger administreret af Nissechefen)
+    match /nisse_calendar/{docId} {
       allow read, write: if true;
     }
 

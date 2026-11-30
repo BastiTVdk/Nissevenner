@@ -6,14 +6,14 @@
   <title>Klassens Nissevenner 🎅🎄</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
   <canvas id="snowCanvas"></canvas>
 
-  <!-- Twinkling String Lights -->
+  <!-- Subtle Twinkling Lights -->
   <div class="christmas-lights" aria-hidden="true">
     <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
     <span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span><span class="light-bulb"></span>
@@ -22,23 +22,24 @@
   </div>
 
   <!-- ========================================================================
-       STICKY TOP HEADER (Left: Brand | Center: 3 Pages | Right: Profile + Burger)
+       MINIMAL NORDIC TOP HEADER (Brand | 4 Clean Links | Profile + Burger)
        ======================================================================== -->
   <header id="appNavbar" class="top-navbar hidden">
     <div class="top-navbar-inner">
-      <!-- Left: Brand Logo -->
       <div class="brand-logo" id="brandHomeBtn">
         <div class="brand-icon">🏠</div>
         <div>
           <div class="brand-title">Nissehuset</div>
-          <div class="brand-sub">Klassens Nissevenner 🎅</div>
+          <div class="brand-sub">Klassens Nissevenner</div>
         </div>
       </div>
 
-      <!-- Center: 3 Clean Main Tabs -->
       <nav class="header-nav-links" aria-label="Hovednavigation">
         <button type="button" class="header-nav-btn active" data-page="home">
           <span>🏠 Forside</span>
+        </button>
+        <button type="button" class="header-nav-btn" data-page="calendar">
+          <span>📅 Julekalender</span>
         </button>
         <button type="button" class="header-nav-btn" data-page="detective">
           <span>🎄 Mistænkte</span>
@@ -50,13 +51,12 @@
         </button>
       </nav>
 
-      <!-- Top-Right Corner: Profile Pill + Burger Menu Button -->
       <div class="header-right-tools">
-        <button id="headerProfileChip" type="button" class="user-header-chip" title="Din Nisseprofil">
+        <button id="headerProfileChip" type="button" class="user-header-chip" title="Min Nisseprofil">
           <span id="headerAvatarDot" class="mini-avatar-dot">N</span>
-          <span id="headerUserName" style="font-size: 0.86rem; font-weight: 800;">Profil</span>
+          <span id="headerUserName" style="font-size: 0.84rem; font-weight: 700;">Profil</span>
         </button>
-        <button id="openBurgerBtn" type="button" class="burger-btn" title="Åbn Menu" aria-label="Menu">
+        <button id="openBurgerBtn" type="button" class="burger-btn" title="Menu" aria-label="Menu">
           ☰
         </button>
       </div>
@@ -64,7 +64,7 @@
   </header>
 
   <!-- ========================================================================
-       BURGER MENU SLIDE-OUT DRAWER (Clean Hairlines, Zero Clunky Boxes!)
+       BOX-FREE HAIRLINE BURGER MENU DRAWER
        ======================================================================== -->
   <div id="burgerDrawerWrap" class="hidden">
     <div id="burgerBackdrop" class="drawer-backdrop"></div>
@@ -72,45 +72,32 @@
       <div>
         <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1);">
           <div>
-            <div id="drawerUserTitle" style="font-weight: 900; font-size: 1.05rem; color: #fff;">Nisseprofil</div>
-            <div id="drawerUserSub" style="font-size: 0.76rem; color: var(--gold-light); font-weight: 700;">Logget ind</div>
+            <div id="drawerUserTitle" class="serif-title" style="font-weight: 700; font-size: 1.15rem; color: #fff;">Nisseprofil</div>
+            <div id="drawerUserSub" style="font-size: 0.74rem; color: var(--gold); font-weight: 600;">Logget ind</div>
           </div>
           <button id="closeBurgerBtn" type="button" style="background:none; border:none; color:var(--text-muted); font-size:1.3rem; cursor:pointer; padding:4px 8px;">✕</button>
         </div>
 
         <div class="drawer-section-label">Sider</div>
         <div class="drawer-menu-list">
-          <button type="button" class="drawer-item-btn" data-drawer-nav="home">
-            <span>🏠 Forside & Nissehuset</span>
-          </button>
-          <button type="button" class="drawer-item-btn" data-drawer-nav="detective">
-            <span>🎄 Mistænkte & Julekugler</span>
-          </button>
-          <button type="button" class="drawer-item-btn" data-drawer-nav="arcade">
-            <span>🎮 3D Minigames & Stratego</span>
-          </button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="home"><span>🏠 Forside & Nissehuset</span></button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="calendar"><span>📅 Klassens Julekalender</span></button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="detective"><span>🎄 Mistænkte & Julekugler</span></button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="arcade"><span>🎮 3D Minigames & Stratego</span></button>
         </div>
 
-        <div class="drawer-section-label">Din Konto & Genveje</div>
+        <div class="drawer-section-label">Din Konto</div>
         <div class="drawer-menu-list">
-          <button type="button" class="drawer-item-btn" data-drawer-nav="profile">
-            <span>👤 Min Profil, Navn & Ønsker</span>
-          </button>
-          <button type="button" class="drawer-item-btn" id="drawerMyNotesBtn">
-            <span>📝 Mine Gemte Noter & Gæt</span>
-          </button>
-          <button type="button" class="drawer-item-btn" id="drawerDealsBtn">
-            <span>🛒 Supermarked Juleguf-Tilbud</span>
-          </button>
-          <button type="button" class="drawer-item-btn" id="drawerSoundToggleBtn">
-            <span id="drawerSoundLabel">🔊 Lydeffekter: Til</span>
-          </button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="profile"><span>👤 Min Profil, Navn & Ønsker</span></button>
+          <button type="button" class="drawer-item-btn" id="drawerMyNotesBtn"><span>📝 Mine Gemte Noter & Gæt</span></button>
+          <button type="button" class="drawer-item-btn" id="drawerDealsBtn"><span>🛒 Supermarked Juleguf-Tilbud</span></button>
+          <button type="button" class="drawer-item-btn" id="drawerSoundToggleBtn"><span id="drawerSoundLabel">🔊 Lydeffekter: Til</span></button>
         </div>
 
         <div class="drawer-section-label">Nissechef</div>
         <div class="drawer-menu-list">
           <button type="button" class="drawer-item-btn" id="drawerAdminBtn" style="color: var(--gold-light);">
-            <span>🔐 Admin, Oprettelser & Afsløring</span>
+            <span>🔐 Admin, Julekalender & Oprettelser</span>
           </button>
         </div>
       </div>
@@ -130,17 +117,17 @@
     <section id="loginView" class="login-shell">
       <div class="glass-card login-card">
         <div class="login-hero-bauble">🎅</div>
-        <div class="section-badge">✨ Klassens Hemmelige Juleportal</div>
-        <h1 class="card-title" style="font-size: 1.75rem; margin-bottom: 8px;">Klassens Nissevenner</h1>
-        <p class="card-subtitle">
-          Vælg dit navn og indtast din personlige 4-cifrede PIN-kode for at træde ind i Nissehuset.
+        <span class="kicker-label">Klassens Hemmelige Juleportal</span>
+        <h1 class="page-h1" style="font-size: 2rem; margin-bottom: 8px;">Klassens Nissevenner</h1>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+          Vælg dit navn på klasselisten og indtast din 4-cifrede PIN-kode.
         </p>
 
         <div id="loginAlert" class="alert alert-error hidden"></div>
 
         <form id="loginForm">
           <div class="form-group">
-            <label class="form-label" for="studentSelect">Dit navn i klassen</label>
+            <label class="form-label" for="studentSelect">Dit navn</label>
             <select id="studentSelect" class="select-input" required>
               <option value="">Indlæser klasseliste...</option>
             </select>
@@ -161,14 +148,14 @@
             />
           </div>
 
-          <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width: 100%; padding: 14px;">
+          <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width: 100%; padding: 13px;">
             🎄 Træd ind i Nissehuset
           </button>
         </form>
 
         <div style="margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);">
           <button id="loginOpenAdminBtn" type="button" style="background: none; border: none; color: var(--text-dim); font-size: 0.78rem; cursor: pointer;">
-            🔐 Er du Nissechef og skal indlæse klasselisten? Klik her
+            🔐 Er du Nissechef og skal åbne Admin? Klik her
           </button>
         </div>
       </div>
@@ -180,132 +167,107 @@
     <div id="appShell" class="hidden">
 
       <!-- ====================================================================
-           PAGE 1: 🏠 FORSIDE (NISSEHUSET, JULEMANDSNYT, JOKE & TILBUDSRADAR)
+           PAGE 1: 🏠 FORSIDE (NISSE-MISSION + JULEKALENDER INTRO + TILBUD)
            ==================================================================== -->
       <section id="pageHome" class="app-page">
-        <!-- Hero Cabin Mission Card -->
+        <!-- Hero Mission Card -->
         <div class="cabin-hero-card">
           <div class="hero-mission-grid">
             <div>
-              <div class="section-badge" style="background: rgba(0,0,0,0.3); border-color: rgba(251,191,36,0.5);">
-                🏠 Velkommen i Nissehuset
-              </div>
-              <h2 id="homeWelcomeTitle" style="font-size: clamp(1.45rem, 3vw, 2.05rem); font-weight: 900; margin-bottom: 8px;">
+              <span class="kicker-label" style="color: var(--gold-light);">Velkommen i Nissehuset</span>
+              <h1 id="homeWelcomeTitle" class="page-h1" style="font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin-bottom: 10px;">
                 Glædelig jul! 🎅
-              </h2>
-              <p style="color: rgba(255,255,255,0.9); font-size: 0.95rem; margin-bottom: 16px;">
-                Se din hemmelige nisseven til højre, læs dagens Julemandsnyt & julejoke, eller tjek hvor der er billige pebernødder og juleslik nær dig!
+              </h1>
+              <p style="color: rgba(255,255,255,0.86); font-size: 0.94rem; margin-bottom: 20px; max-width: 500px;">
+                Her kan du smugkigge på hvem du er nisseven for, læse dagens låge i klassens julekalender og finde billige overraskelser i supermarkederne.
               </p>
 
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="toggleRevealBtn" type="button" class="btn btn-gold">
-                  👁️ Vis hvem jeg er nisse for
+                  👁️ Vis min nisseven
                 </button>
-                <button type="button" class="btn btn-outline" style="background: rgba(0,0,0,0.25);" data-nav-to="detective">
-                  🎄 Gå til Mistænkte (<span id="homeStatPossible">0</span> mulige)
+                <button type="button" class="btn btn-outline" style="background: rgba(0,0,0,0.22);" data-nav-to="detective">
+                  🎄 Mistænkte (<span id="homeStatPossible">0</span> mulige)
                 </button>
-                <span id="targetCountdownText" style="font-size: 0.8rem; color: rgba(255,255,255,0.8);">
-                  👀 Pas på sidemanden!
+                <span id="targetCountdownText" style="font-size: 0.78rem; color: rgba(255,255,255,0.75);">
+                  👀 Pas på sidemanden
                 </span>
               </div>
             </div>
 
-            <!-- Secret Gift Box Stage -->
+            <!-- Secret Gift Stage -->
             <div id="targetRevealBox" class="secret-gift-stage">
-              <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.78; margin-bottom: 6px;">
-                🎁 Din Hemmelige Nisse-Mission
+              <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.78; margin-bottom: 6px;">
+                🎁 Din Hemmelige Mission
               </div>
-              <div id="targetNameHidden" style="font-size: 1.5rem; font-weight: 900; letter-spacing: 0.22em; padding: 8px 0;">
+              <div id="targetNameHidden" style="font-size: 1.45rem; font-weight: 800; letter-spacing: 0.22em; padding: 10px 0;">
                 •••••• ••••
               </div>
               <div id="targetNameVisibleWrap" class="hidden">
-                <div id="targetNameVisible" style="font-size: 1.75rem; font-weight: 900; color: #be123c;">-</div>
-                <div id="targetNicknameVisible" style="font-size: 0.85rem; font-weight: 800; color: #b45309; margin-top: 2px;"></div>
+                <div id="targetNameVisible" class="serif-title" style="font-size: 1.85rem; font-weight: 700; color: #9f1225;">-</div>
+                <div id="targetNicknameVisible" style="font-size: 0.84rem; font-weight: 800; color: #9c7422; margin-top: 2px;"></div>
                 <div id="targetWishVisible" class="target-wish-box hidden"></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Nissehuset Avisen: Julemandsnyt + Dagens Julemands-Joke -->
-        <div class="nissehuset-news-grid">
-          <!-- Card 1: Julemandsnyt & Nordpols-Telegrafen -->
-          <div class="news-card">
+        <!-- Editorial Section 1: Julemandsnyt & Intro til Klassens Julekalender (No Jokes!) -->
+        <div class="editorial-section" style="border-top: none; padding-top: 8px;">
+          <div class="calendar-intro-grid">
             <div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <span class="section-badge" style="margin-bottom: 0;">📰 Julemandsnyt • Nordpolen</span>
-                <span style="font-size: 0.75rem; color: var(--emerald-light); font-weight: 800;">● LIVE NYT</span>
-              </div>
-              <h3 id="santaNewsHeadline" style="font-size: 1.18rem; font-weight: 900; margin-bottom: 8px; color: #fff;">
-                Indlæser seneste nyt fra Julemandens værksted...
-              </h3>
-              <p id="santaNewsBody" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.55;">
-                -
+              <span class="kicker-label">📰 Julemandsnyt & Klassens Julekalender</span>
+              <h2 id="homeCalendarIntroTitle" class="page-h1" style="font-size: clamp(1.45rem, 2.8vw, 1.95rem); margin-bottom: 10px;">
+                Velkommen til Klassens Egen Julekalender! ✨
+              </h2>
+              <p id="homeCalendarIntroBody" style="font-size: 0.94rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.65;">
+                Hver eneste dag i december åbner en ny låge i vores fælles julekalender med dagens afsnit, hemmelige nisse-drillerier og julehistorie direkte fra klassen. Hold øje med dagens låge – måske gemmer den på et spor om din egen nisseven!
               </p>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-gold" data-nav-to="calendar">
+                  📅 Åbn Julekalenderen (24 låger) →
+                </button>
+                <button type="button" class="btn btn-outline" data-nav-to="arcade">
+                  🎮 Prøv 3D-Spil & Stratego
+                </button>
+              </div>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
-              <span id="santaNewsTag" style="font-size: 0.78rem; color: var(--gold-light); font-weight: 700;">🎅 Kilde: Nordpolens Ritzau</span>
-              <button id="nextSantaNewsBtn" type="button" class="btn btn-outline btn-sm">
-                🔄 Næste nyhed
-              </button>
-            </div>
-          </div>
 
-          <!-- Card 2: Dagens Julemands-Joke -->
-          <div class="news-card" style="background: linear-gradient(155deg, rgba(22, 52, 38, 0.88), rgba(10, 26, 19, 0.92));">
-            <div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <span class="section-badge" style="margin-bottom: 0;">😂 Dagens Julemands-Joke</span>
-                <span style="font-size: 0.76rem; color: var(--gold-light); font-weight: 800;">Ho-Ho-Humor</span>
+            <!-- Live Preview of Latest Published Calendar Day -->
+            <div style="border-left: 1px solid var(--hairline); padding-left: 24px;">
+              <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 8px;">
+                📖 Seneste Afsnit i Kalenderen
               </div>
-              <h3 id="santaJokeQuestion" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 10px; color: #fff;">
-                Hvorfor er Julemanden så god til karate?
-              </h3>
-              <div id="santaJokePunchline" class="joke-punchline-box hidden">
-                Fordi han har det sorte bælte! 🥋🎅
+              <div id="homeLatestCalendarPreview" style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                Låge 1 står klar til december – klik ind på Julekalenderen for at åbne de første låger!
               </div>
-            </div>
-            <div style="display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
-              <button id="revealJokeBtn" type="button" class="btn btn-gold btn-sm" style="flex: 1;">
-                🥁 Vis svar!
-              </button>
-              <button id="nextJokeBtn" type="button" class="btn btn-outline btn-sm">
-                🎲 Ny joke
-              </button>
             </div>
           </div>
         </div>
 
-        <!-- Supermarket Deals Radar ("Tilbud på julemad, slik & kager i et supermarked nær dig") -->
-        <div id="supermarketDealsSection" class="deals-radar-card">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+        <!-- Editorial Section 2: Supermarket Deals Radar -->
+        <div id="supermarketDealsSection" class="editorial-section">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
             <div>
-              <div class="section-badge" style="background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.45); color: #a7f3d0;">
-                🛒 Nisse-Tilbudsradaren nær dig
-              </div>
-              <h3 style="font-size: 1.3rem; font-weight: 900; margin-bottom: 4px;">
-                Ugens Julekager, Slik & Juleguf i Supermarkederne 🍪🍫
-              </h3>
+              <span class="kicker-label">🛒 Nisse-Tilbudsradaren nær dig</span>
+              <h2 class="page-h1" style="font-size: 1.6rem;">Julekager, Slik & Juleguf i Supermarkederne</h2>
               <p style="font-size: 0.88rem; color: var(--text-muted);">
-                Mangler du en billig og lækker overraskelse til din nissevens taske eller bord? Her er de bedste jule-hits i Netto, Rema 1000, Føtex, Lidl og 365discount:
+                Hurtige og budgetvenlige overraskelser til din nisseven i Netto, Rema 1000, Føtex, Lidl og 365discount.
               </p>
             </div>
-
-            <button id="randomGiftIdeaBtn" type="button" class="btn btn-gold btn-sm">
-              🎲 Giv mig en hurtig gave-idé!
+            <button id="randomGiftIdeaBtn" type="button" class="btn btn-outline btn-sm">
+              🎲 Tilfældig gave-idé
             </button>
           </div>
 
-          <div id="randomGiftIdeaToast" class="alert alert-warning hidden" style="margin-top: 12px; margin-bottom: 4px;"></div>
+          <div id="randomGiftIdeaToast" class="alert alert-warning hidden"></div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
-            <div class="deals-filter-pills" id="dealsFilterBar">
-              <button type="button" class="deal-filter-btn active" data-deal-cat="all">Alle jule-hits</button>
-              <button type="button" class="deal-filter-btn" data-deal-cat="kager">🍪 Julekager & Bagværk</button>
-              <button type="button" class="deal-filter-btn" data-deal-cat="slik">🍫 Chokolade & Slik</button>
-              <button type="button" class="deal-filter-btn" data-deal-cat="drikke">🥤 Jule-Drikkevarer</button>
-              <button type="button" class="deal-filter-btn" data-deal-cat="budget">🪙 Under 15 kr.</button>
-            </div>
+          <div class="deals-filter-pills" id="dealsFilterBar">
+            <button type="button" class="deal-filter-btn active" data-deal-cat="all">Alle jule-hits</button>
+            <button type="button" class="deal-filter-btn" data-deal-cat="kager">🍪 Julekager</button>
+            <button type="button" class="deal-filter-btn" data-deal-cat="slik">🍫 Chokolade & Slik</button>
+            <button type="button" class="deal-filter-btn" data-deal-cat="drikke">🥤 Drikkevarer</button>
+            <button type="button" class="deal-filter-btn" data-deal-cat="budget">🪙 Under 15 kr.</button>
           </div>
 
           <div id="dealsGridContainer" class="deals-grid"></div>
@@ -313,143 +275,137 @@
       </section>
 
       <!-- ====================================================================
-           PAGE 2: 🎄 MISTÆNKTE & MULIGE (JULEKUGLER + AFSLØRINGS-GÆT)
+           NEW PAGE: 📅 JULEKALENDER (24 MAGISKE 3D-LÅGER MED EFFEKTER!)
+           ==================================================================== -->
+      <section id="pageCalendar" class="app-page hidden">
+        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <span class="kicker-label">✨ 1. – 24. December</span>
+            <h1 class="page-h1">Klassens Julekalender</h1>
+            <p class="page-lead">
+              Klik på en gylden låge for at åbne den i 3D og læse dagens kapitel fra vores helt egen julekalender!
+            </p>
+          </div>
+          <div id="calendarTodayBadge" style="font-size: 0.84rem; font-weight: 700; color: var(--gold-light); border-bottom: 1px solid var(--hairline-gold); padding-bottom: 4px;">
+            📅 Dagens dato: -
+          </div>
+        </div>
+
+        <div id="adventCalendarGrid" class="calendar-grid"></div>
+      </section>
+
+      <!-- ====================================================================
+           PAGE: 🎄 MISTÆNKTE & MULIGE (JULEKUGLER MED NISSEHUER)
            ==================================================================== -->
       <section id="pageDetective" class="app-page hidden">
-        <!-- Final Reveal Guess & Saved Notes Banner -->
-        <div class="final-guess-banner">
+        <div class="page-header-block">
+          <span class="kicker-label">🕵️‍♂️ Nisse-Detektiven</span>
+          <h1 class="page-h1">Klassens Julekugler</h1>
+          <p class="page-lead">
+            Klik på en julekugle for at skrive spor og alibier til afsløringen, eller udeluk folk du ved ikke er din nisse.
+          </p>
+        </div>
+
+        <!-- Clean Hairline Official Final Guess Strip -->
+        <div class="final-guess-strip">
           <div>
-            <div style="font-size: 0.74rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold-light);">
-              🎉 Gemmes til klassens store Nisse-Afsløring
-            </div>
-            <div style="font-size: 1.05rem; font-weight: 800; margin-top: 2px;">
+            <div style="font-size: 0.95rem; font-weight: 800; color: var(--gold-light);">
               🎯 Hvem er dit officielle hovedgæt på DIN nisse lige nu?
             </div>
             <div style="font-size: 0.82rem; color: var(--text-muted);">
-              Dit gæt og alle dine detektiv-noter på julekuglerne gemmes automatisk i skyen, så vi kan bruge dem til afsløringen!
+              Dit gæt og alle noter gemmes automatisk til klassens store afsløring.
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <select id="finalGuessSelect" class="select-input" style="min-width: 220px; padding: 10px 14px; font-weight: 800; border-color: var(--gold);">
-              <option value="">🤔 Jeg er stadig i tvivl...</option>
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <select id="finalGuessSelect" class="select-input" style="min-width: 225px; padding: 9px 14px; font-weight: 700; border-color: var(--hairline-gold);">
+              <option value="">🤔 Stadig i tvivl...</option>
             </select>
-            <span id="detectiveSyncBadge" style="font-size: 0.78rem; font-weight: 800; color: var(--emerald-light); background: rgba(16,185,129,0.16); padding: 7px 12px; border-radius: 999px;">
-              ☁️ Noter gemt til afsløring
+            <span id="detectiveSyncBadge" style="font-size: 0.78rem; font-weight: 700; color: var(--emerald-light);">
+              ☁️ Gemt
             </span>
           </div>
         </div>
 
-        <div class="glass-card" style="padding: 22px;">
-          <!-- Toolbar -->
-          <div class="detective-toolbar">
+        <!-- Toolbar -->
+        <div class="detective-toolbar">
+          <input
+            id="searchClassmateInput"
+            type="search"
+            class="text-input"
+            style="width: 245px; padding: 8px 13px; font-size: 0.86rem;"
+            placeholder="🔍 Søg navn, kaldenavn, notat..."
+          />
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="view-mode-switch" role="group">
+              <button type="button" class="view-mode-btn active" id="viewModeGridBtn">📐 Pænt Gitter</button>
+              <button type="button" class="view-mode-btn" id="viewModeFreeBtn">✋ Fri Tavle</button>
+            </div>
+            <button id="resetPositionsBtn" type="button" class="btn btn-outline btn-sm hidden">✨ Ryd op</button>
+          </div>
+        </div>
+
+        <!-- 3 Category Tabs -->
+        <div class="detective-subtabs">
+          <button type="button" class="detective-subtab active-possible" data-detective-slide="0" data-drop-status="possible">
             <div>
-              <h2 class="card-title" style="margin-bottom: 2px;">🎄 Klassens Julekugler med Nissehuer</h2>
-              <p style="font-size: 0.86rem; color: var(--text-muted);">
-                Klik på en julekugle for at skrive spor og alibier – eller træk kuglen op på <strong>⭐ Hovedmistænkte</strong> eller <strong>❄️ Udelukkede</strong>!
-              </p>
+              <div style="font-weight: 800; font-size: 0.98rem;">🎄 Mulige Nisser</div>
+              <div style="font-size: 0.75rem; opacity: 0.75;">Kan stadig være din nisse</div>
             </div>
+            <span id="navCountPossible" class="subtab-count-badge">0</span>
+          </button>
 
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <input
-                id="searchClassmateInput"
-                type="search"
-                class="text-input"
-                style="width: 225px; padding: 8px 13px; font-size: 0.86rem;"
-                placeholder="🔍 Søg navn, kaldenavn, notat..."
-              />
-              <div class="view-mode-switch" role="group" aria-label="Visning">
-                <button type="button" class="view-mode-btn active" id="viewModeGridBtn">
-                  📐 Pænt Gitter
-                </button>
-                <button type="button" class="view-mode-btn" id="viewModeFreeBtn">
-                  ✋ Fri Tavle
-                </button>
-              </div>
-              <button id="resetPositionsBtn" type="button" class="btn btn-outline btn-sm hidden">
-                ✨ Ryd op
-              </button>
+          <button type="button" class="detective-subtab" data-detective-slide="1" data-drop-status="suspect">
+            <div>
+              <div style="font-weight: 800; font-size: 0.98rem;">⭐ Hovedmistænkte</div>
+              <div style="font-size: 0.75rem; opacity: 0.75;">Stærkeste spor</div>
             </div>
-          </div>
+            <span id="navCountSuspect" class="subtab-count-badge">0</span>
+          </button>
 
-          <!-- 3 Large Category Tabs (Click to Glide OR Drag Bauble onto them!) -->
-          <div class="detective-subtabs">
-            <button type="button" class="detective-subtab active-possible" data-detective-slide="0" data-drop-status="possible">
-              <div>
-                <div style="font-weight: 900; font-size: 1rem;">🎄 Mulige Nisser</div>
-                <div style="font-size: 0.76rem; opacity: 0.82;">Kan stadig være din nisse</div>
-              </div>
-              <span id="navCountPossible" class="subtab-count-badge">0</span>
-            </button>
-
-            <button type="button" class="detective-subtab" data-detective-slide="1" data-drop-status="suspect">
-              <div>
-                <div style="font-weight: 900; font-size: 1rem;">⭐ Hovedmistænkte</div>
-                <div style="font-size: 0.76rem; opacity: 0.82;">Træk her for at mistænke</div>
-              </div>
-              <span id="navCountSuspect" class="subtab-count-badge">0</span>
-            </button>
-
-            <button type="button" class="detective-subtab" data-detective-slide="2" data-drop-status="excluded">
-              <div>
-                <div style="font-weight: 900; font-size: 1rem;">❄️ Udelukkede</div>
-                <div style="font-size: 0.76rem; opacity: 0.82;">Træk her for at sortere fra</div>
-              </div>
-              <span id="navCountExcluded" class="subtab-count-badge">0</span>
-            </button>
-          </div>
-
-          <!-- Horizontal Sliding Viewport -->
-          <div class="detective-slider-viewport">
-            <div id="detectiveSliderTrack" class="detective-slider-track">
-              <div class="detective-slide">
-                <div id="arenaPossible" class="bauble-arena layout-grid"></div>
-              </div>
-              <div class="detective-slide">
-                <div id="arenaSuspect" class="bauble-arena arena-suspect layout-grid"></div>
-              </div>
-              <div class="detective-slide">
-                <div id="arenaExcluded" class="bauble-arena arena-excluded layout-grid"></div>
-              </div>
+          <button type="button" class="detective-subtab" data-detective-slide="2" data-drop-status="excluded">
+            <div>
+              <div style="font-weight: 800; font-size: 0.98rem;">❄️ Udelukkede</div>
+              <div style="font-size: 0.75rem; opacity: 0.75;">Sorteret fra</div>
             </div>
+            <span id="navCountExcluded" class="subtab-count-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Horizontal Sliding Viewport -->
+        <div class="detective-slider-viewport">
+          <div id="detectiveSliderTrack" class="detective-slider-track">
+            <div class="detective-slide"><div id="arenaPossible" class="bauble-arena layout-grid"></div></div>
+            <div class="detective-slide"><div id="arenaSuspect" class="bauble-arena arena-suspect layout-grid"></div></div>
+            <div class="detective-slide"><div id="arenaExcluded" class="bauble-arena arena-excluded layout-grid"></div></div>
           </div>
         </div>
       </section>
 
       <!-- ====================================================================
-           PAGE 3: 🎮 MINIGAMES (FULLSCREEN 3D-SPIL & 2-SKÆRMS NISSE-STRATEGO)
+           PAGE: 🎮 MINIGAMES (3 FULLSCREEN GAMES + 2-SCREEN STRATEGO)
            ==================================================================== -->
       <section id="pageArcade" class="app-page hidden">
-        <!-- Clean Page Title (No unnecessary outer box!) -->
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
           <div>
-            <div style="font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; color: var(--gold-light); text-transform: uppercase;">
-              🎮 Fuld Skærm • 3D & Live Multiplayer
-            </div>
-            <h2 style="font-size: clamp(1.65rem, 3.2vw, 2.2rem); font-weight: 900; letter-spacing: -0.02em;">
-              Nisse-Arkaden
-            </h2>
+            <span class="kicker-label">Fuld Skærm • 3D & 2-Skærms Multiplayer</span>
+            <h1 class="page-h1">Nisse-Arkaden</h1>
+            <p class="page-lead">Alle spil åbner i ægte fuld skærm, indtil du selv afslutter.</p>
           </div>
-          <span style="font-size: 0.85rem; color: var(--text-muted);">
-            Alle spil åbner i <strong>fuld skærm</strong>, indtil du klikker <em>Afslut</em>.
-          </span>
         </div>
 
-        <!-- THE 3 MAIN SHOWCASE GAMES -->
         <div class="arcade-games-grid">
-          <!-- SPIL 1: 🛷 3D Slæde-Jagt -->
+          <!-- SPIL 1: 3D Slæde-Jagt DX -->
           <div class="arcade-game-card">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(225, 29, 56, 0.22); border: 1px solid rgba(225, 29, 56, 0.45);">🛷</div>
+                <div class="game-icon-box" style="background: rgba(200, 35, 60, 0.2); border: 1px solid rgba(200, 35, 60, 0.4);">🛷</div>
                 <span id="prBadgeSleigh3d" class="game-pr-tag">PR: -</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--crimson-light); text-transform: uppercase; letter-spacing: 0.06em;">
-                3D Åben Vinterverden
-              </div>
-              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">3D Slæde-Jagt</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
-                Kør frit rundt i en <strong>3D-snedækket skov</strong> på din slæde! Fang lysende julepakker (med radar) og undgå 3D-træer, sten og snemænd!
+              <span class="kicker-label" style="margin-bottom: 2px;">3D Åben Verden • Dag & Nat</span>
+              <h3 class="serif-title" style="font-size: 1.4rem; margin-bottom: 8px;">3D Slæde-Jagt DX</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+                Kæmpe 3D-vinterverden med bjerge, is-søer, hop-ramper, <strong>Dag/Nat-cyklus</strong>, powerups (⚡🧲🛡️) og <strong>👻 Onde Ånder</strong> der jagter dig!
               </p>
             </div>
             <button type="button" class="btn btn-primary" style="width: 100%;" data-play-fullscreen="sleigh3d">
@@ -457,19 +413,17 @@
             </button>
           </div>
 
-          <!-- SPIL 2: 🎅 Jule-Surfers 3D (Subway Surfers) -->
+          <!-- SPIL 2: Jule-Surfers 3D DX -->
           <div class="arcade-game-card">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.45);">🎅</div>
+                <div class="game-icon-box" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4);">🎅</div>
                 <span id="prBadgeSurfers3d" class="game-pr-tag">PR: -</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-light); text-transform: uppercase; letter-spacing: 0.06em;">
-                3D Subway Surfers Jul
-              </div>
-              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">Jule-Surfers 3D</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
-                Drøn ned ad <strong>3 snedækkede togspor</strong>! Skift spor fra Jule-Ekspres tog, hop over hegn, duk under istap-portaler og saml guld-pebernødder!
+              <span class="kicker-label" style="margin-bottom: 2px;">3D Juleby • Subway Surfers</span>
+              <h3 class="serif-title" style="font-size: 1.4rem; margin-bottom: 8px;">Jule-Surfers 3D</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+                Blødere start, 3 liv og ægte juleby! Løb op ad ramper på <strong>togtage</strong>, duk under istapper, og saml 🧲 Mønt-Magnet & 🦘 Super-Hop!
               </p>
             </div>
             <button type="button" class="btn btn-primary" style="width: 100%;" data-play-fullscreen="surfers3d">
@@ -477,112 +431,82 @@
             </button>
           </div>
 
-          <!-- SPIL 3: ♟️ Nisse-Stratego (2-Skærms Multiplayer) -->
-          <div class="arcade-game-card" style="border-color: rgba(251, 191, 36, 0.45);">
+          <!-- SPIL 3: Nisse-Stratego (2-Skærms Multiplayer) -->
+          <div class="arcade-game-card" style="border-color: var(--hairline-gold);">
             <div>
               <div class="game-card-header">
-                <div class="game-icon-box" style="background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(251, 191, 36, 0.5);">♟️</div>
-                <span class="game-pr-tag" style="background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color: #fecaca;">🔴 2 SKÆRME</span>
+                <div class="game-icon-box" style="background: rgba(232, 194, 107, 0.18); border: 1px solid var(--hairline-gold);">♟️</div>
+                <span class="game-pr-tag" style="background: rgba(200,35,60,0.22); border-color: rgba(244,63,94,0.45); color: #fecdd3;">🔴 2 SKÆRME</span>
               </div>
-              <div style="font-size: 0.72rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.06em;">
-                Multiplayer Strategi
-              </div>
-              <h3 style="font-size: 1.32rem; font-weight: 900; margin: 3px 0 8px;">Nisse-Stratego</h3>
-              <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px;">
-                Skjulte julebrikker, bomber, spioner & Julemanden! Spil <strong>live mod en klassekammerat på en anden skærm</strong> og fang deres 🚩 Juletræ!
+              <span class="kicker-label" style="margin-bottom: 2px;">Live Strategi • Skak / Stratego</span>
+              <h3 class="serif-title" style="font-size: 1.4rem; margin-bottom: 8px;">Nisse-Stratego</h3>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+                Spil <strong>live mod en klassekammerat på en anden skærm</strong>! Gem dit 🚩 Juletræ bag 💣 Bomber og fang modstanderens med Spioner & Julemanden!
               </p>
             </div>
             <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;">
               <button type="button" class="btn btn-gold btn-sm" data-play-fullscreen="stratego_live">⚔️ 2-Skærms Kamp</button>
-              <button type="button" class="btn btn-outline btn-sm" data-play-fullscreen="stratego_ai">🤖 Øv mod AI</button>
+              <button type="button" class="btn btn-outline btn-sm" data-play-fullscreen="stratego_ai">🤖 Mod AI</button>
             </div>
           </div>
         </div>
 
-        <!-- OPEN LIVE STRATEGO MATCHES STRIP (Clean Hairline Section, No Heavy Box!) -->
+        <!-- Open Live Stratego Battles -->
         <div class="editorial-section">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="live-pulse-dot"></span>
-              <h3 style="font-size: 1.05rem; font-weight: 900;">Åbne Nisse-Stratego Kampe (Deltag på din skærm)</h3>
+              <h3 style="font-size: 1.05rem; font-weight: 800;">Åbne Nisse-Stratego Kampe (Deltag på din skærm)</h3>
             </div>
             <button type="button" class="btn btn-outline btn-sm" data-play-fullscreen="stratego_live">
-              + Opret Nyt Stratego-Bord
+              + Opret Stratego-Bord
             </button>
           </div>
           <div id="liveStrategoRoomsList"></div>
         </div>
 
-        <!-- CLEAN TABBED LOWER SECTION: RANGLISTE & 1v1 UDFORDRINGER (Hairline Style) -->
+        <!-- Tabbed Leaderboard & 1v1 Duels -->
         <div class="editorial-section">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
-            <div class="arcade-subtabs-bar" style="margin-bottom: 0;">
-              <button type="button" class="arcade-subtab-btn active" data-arcade-tab="leaderboard">
-                🏆 Klassens Rangliste
-              </button>
-              <button type="button" class="arcade-subtab-btn" data-arcade-tab="duels">
-                ⚔️ 1-mod-1 Udfordringer (<span id="arcadeDuelsTabCount">0</span>)
-              </button>
+            <div class="arcade-subtabs-bar">
+              <button type="button" class="arcade-subtab-btn active" data-arcade-tab="leaderboard">🏆 Klassens Rangliste</button>
+              <button type="button" class="arcade-subtab-btn" data-arcade-tab="duels">⚔️ 1-mod-1 Dueller (<span id="arcadeDuelsTabCount">0</span>)</button>
             </div>
-
-            <button id="refreshChallengesBtn" type="button" class="btn btn-outline btn-sm">
-              🔄 Opdatér
-            </button>
+            <button id="refreshChallengesBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
           </div>
 
-          <!-- Sub-panel A: Leaderboard -->
           <div id="arcadePanelLeaderboard">
             <div id="leaderboardPodium" class="podium-row"></div>
             <div style="overflow-x: auto;">
               <table class="leaderboard-table">
                 <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Nisse</th>
-                    <th>Sejre</th>
-                    <th>3D Rekorder</th>
-                  </tr>
+                  <tr><th>#</th><th>Nisse</th><th>Sejre</th><th>3D Rekorder</th></tr>
                 </thead>
                 <tbody id="leaderboardBody"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Sub-panel B: 1v1 Challenges -->
           <div id="arcadePanelDuels" class="hidden">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px;">
               <div>
-                <h4 style="font-size: 1rem; font-weight: 900; margin-bottom: 6px; color: var(--gold-light);">
-                  ⚔️ Send 1-mod-1 3D-Udfordring
-                </h4>
-                <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
-                  Sæt en rekord i 3D Slæde-Jagt eller Jule-Surfers og send den til en klassekammerat!
-                </p>
+                <h4 style="font-size: 1rem; font-weight: 800; margin-bottom: 6px; color: var(--gold-light);">⚔️ Send 1-mod-1 3D-Udfordring</h4>
+                <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">Sæt en rekord i 3D Slæde-Jagt eller Jule-Surfers og udfordr en fra klassen!</p>
                 <div class="form-group" style="margin-bottom: 10px;">
-                  <select id="challengeOpponentSelect" class="select-input" style="padding: 10px 12px;">
-                    <option value="">-- Vælg klassekammerat --</option>
-                  </select>
+                  <select id="challengeOpponentSelect" class="select-input" style="padding: 10px 12px;"><option value="">-- Vælg klassekammerat --</option></select>
                 </div>
                 <div class="form-group" style="margin-bottom: 12px;">
                   <select id="challengeGameSelect" class="select-input" style="padding: 10px 12px;">
-                    <option value="sleigh3d">🛷 3D Slæde-Jagt</option>
+                    <option value="sleigh3d">🛷 3D Slæde-Jagt DX</option>
                     <option value="surfers3d">🎅 Jule-Surfers 3D</option>
                   </select>
                 </div>
-                <button id="startChallengeBtn" type="button" class="btn btn-gold" style="width: 100%;">
-                  🔥 Spil & Send Udfordring
-                </button>
+                <button id="startChallengeBtn" type="button" class="btn btn-gold" style="width: 100%;">🔥 Spil & Send Udfordring</button>
               </div>
-
               <div>
-                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px; color: var(--gold-light);">
-                  🔥 Udfordringer til dig
-                </h4>
+                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px; color: var(--gold-light);">🔥 Udfordringer til dig</h4>
                 <div id="incomingChallengesList" style="margin-bottom: 18px;"></div>
-
-                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px;">
-                  📜 Seneste Dueller
-                </h4>
+                <h4 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 6px;">📜 Seneste Dueller</h4>
                 <div id="recentChallengesList"></div>
               </div>
             </div>
@@ -591,273 +515,212 @@
       </section>
 
       <!-- ====================================================================
-           PAGE 4: 👤 MIN PROFIL, MINE GEMTE NOTER & NISSECHEFENS AFSLØRING
+           PAGE: 👤 MIN PROFIL, DETEKTIV-NOTER & NISSECHEF ADMIN
            ==================================================================== -->
       <section id="pageProfile" class="app-page hidden">
-        <div class="glass-card">
-          <div class="section-badge">👤 Min Nisseprofil</div>
-          <h2 class="card-title">Tilpas din Julekugle, Efternavn, Favoritter & Juleønsker</h2>
-          <p class="card-subtitle">
-            Dit fornavn fra klasselisten ligger fast, men du kan tilføje dit efternavn (undtagen Emil – han hedder altid <strong>Emil kabom!</strong> 💥), vælge julekugle-farve og opdatere dine ønsker!
-          </p>
-
-          <div id="profileSaveAlert" class="alert alert-success hidden"></div>
-
-          <div class="profile-grid">
-            <div class="profile-preview-card">
-              <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; color: var(--gold-light); margin-bottom: 12px;">
-                Sådan ser din julekugle ud
-              </div>
-              <div id="profileBaublePreview"></div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 14px;">
-                Klasseliste-navn: <strong id="profileOriginalName" style="color: #fff;">-</strong>
-              </div>
-              <div id="profileRegisteredAtText" style="font-size: 0.74rem; color: var(--emerald-light); margin-top: 6px; font-weight: 700;"></div>
-            </div>
-
-            <form id="profileForm">
-              <!-- Special Emil Kabom notice on Profile -->
-              <div id="profileEmilNotice" class="emil-kabom-banner hidden">
-                <div style="font-size: 1.5rem;">💥🎅💥</div>
-                <div style="font-weight: 900; font-size: 1.05rem; color: var(--gold-light);">SÆRREGEL FRA NISSECHEFEN:</div>
-                <div style="font-size: 0.88rem;">Fordi dit fornavn er Emil, hedder du officielt <strong>Emil kabom!</strong> i hele Nisseportalen!</div>
-              </div>
-
-              <!-- Split First Name (Locked) + Last Name (Editable) -->
-              <div id="profileStandardNameRow" class="form-group">
-                <label class="form-label">✏️ Dit Navn (Fornavn er låst • Efternavn kan du selv skrive)</label>
-                <div class="name-split-row">
-                  <div class="locked-firstname-box" title="Fornavn kan ikke ændres">
-                    <span id="profileLockedFirstName">Anders</span>
-                    <span style="font-size: 0.75rem; opacity: 0.7;">🔒 Låst</span>
-                  </div>
-                  <input
-                    id="profileLastNameInput"
-                    type="text"
-                    maxlength="24"
-                    class="text-input"
-                    placeholder="Skriv dit efternavn..."
-                  />
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="profileNicknameInput">
-                  🎅 Dit Nisse-Kaldenavn (vises som guldtitel under dit navn)
-                </label>
-                <input
-                  id="profileNicknameInput"
-                  type="text"
-                  maxlength="32"
-                  class="text-input"
-                  placeholder='F.eks. "Pebernødde-Kongen" eller "Snebold-Snigskytten"'
-                />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">🎨 Vælg farve på din Julekugle</label>
-                <div class="color-swatch-row" id="profileColorSwatches">
-                  <button type="button" class="color-swatch-btn active" data-color-idx="0" style="background: radial-gradient(circle at 30% 30%, #ff4d6d, #9f1225);" title="Julerød"></button>
-                  <button type="button" class="color-swatch-btn" data-color-idx="1" style="background: radial-gradient(circle at 30% 30%, #34d399, #064e3b);" title="Grangrøn"></button>
-                  <button type="button" class="color-swatch-btn" data-color-idx="2" style="background: radial-gradient(circle at 30% 30%, #60a5fa, #1e3a8a);" title="Vinterblå"></button>
-                  <button type="button" class="color-swatch-btn" data-color-idx="3" style="background: radial-gradient(circle at 30% 30%, #c084fc, #3b0764);" title="Julelilla"></button>
-                  <button type="button" class="color-swatch-btn" data-color-idx="4" style="background: radial-gradient(circle at 30% 30%, #fbbf24, #78350f);" title="Stjerneguld"></button>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="profileLikesInput">
-                  🍫 Ting jeg godt kan lide (Snacks, drikkevarer & favoritter i skolen)
-                </label>
-                <input
-                  id="profileLikesInput"
-                  type="text"
-                  maxlength="140"
-                  class="text-input"
-                  placeholder="F.eks. Kinder Bueno, Pebernødder, Pepsi Max, Juleskum..."
-                />
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="profileWishInput">
-                  🎁 Hvad jeg ønsker mig af min Nisseven i december
-                </label>
-                <textarea
-                  id="profileWishInput"
-                  class="textarea-input"
-                  rows="2"
-                  maxlength="160"
-                  placeholder="F.eks. 'Søde nissebreve, chokolade i tasken og sjove gåder!'"
-                ></textarea>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="profileChristmasWishInput">
-                  🎄 Hvad jeg ønsker mig til Jul & andet om mig
-                </label>
-                <textarea
-                  id="profileChristmasWishInput"
-                  class="textarea-input"
-                  rows="2"
-                  maxlength="160"
-                  placeholder="F.eks. 'AirPods, nyt spil, hyggetøj – og så elsker jeg jul!'"
-                ></textarea>
-              </div>
-
-              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="submit" class="btn btn-primary">
-                  💾 Gem min Nisseprofil
-                </button>
-                <button type="button" id="reopenOnboardingWizardBtn" class="btn btn-outline">
-                  🪄 Kør Velkomst-guiden igen (1 spørgsmål ad gangen)
-                </button>
-              </div>
-            </form>
-          </div>
+        <div class="page-header-block">
+          <span class="kicker-label">Din Nisseprofil</span>
+          <h1 class="page-h1">Profil, Favoritter & Ønsker</h1>
+          <p class="page-lead">Fornavnet ligger fast fra klasselisten, men du kan tilføje efternavn (Emil hedder altid <strong>Emil kabom!</strong> 💥), kaldenavn og ønsker til din hemmelige nisse.</p>
         </div>
 
-        <!-- My Saved Detective Notes Overview (Ready for Reveal Day!) -->
-        <div id="myNotesSummarySection" class="glass-card">
-          <div class="section-badge">📝 Din Detektiv-Bog til Afsløringen</div>
-          <h3 class="card-title" style="font-size: 1.25rem;">Dine Gemte Spor & Noter om Klassen</h3>
-          <p class="card-subtitle" style="margin-bottom: 14px;">
-            Her er alle de noter og mistanker, du har skrevet på julekuglerne. De er gemt i skyen, så du har dem klar, når klassen skal afsløre nissevennerne!
-          </p>
-          <div id="mySavedNotesList" class="challenge-list"></div>
+        <div id="profileSaveAlert" class="alert alert-success hidden"></div>
+
+        <div class="profile-grid" style="margin-bottom: 32px;">
+          <div class="profile-preview-card">
+            <span class="kicker-label" style="margin-bottom: 12px;">Din Julekugle</span>
+            <div id="profileBaublePreview"></div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 14px;">
+              Klasseliste: <strong id="profileOriginalName" style="color: #fff;">-</strong>
+            </div>
+            <div id="profileRegisteredAtText" style="font-size: 0.74rem; color: var(--emerald-light); margin-top: 6px; font-weight: 700;"></div>
+          </div>
+
+          <form id="profileForm">
+            <div id="profileEmilNotice" class="emil-kabom-banner hidden">
+              <div style="font-size: 1.4rem;">💥🎅💥</div>
+              <div style="font-weight: 800; color: var(--gold-light);">SÆRREGEL: Du hedder officielt <strong>Emil kabom!</strong> i hele Nisseportalen!</div>
+            </div>
+
+            <div id="profileStandardNameRow" class="form-group">
+              <label class="form-label">Dit Navn (Fornavn låst • Efternavn valgfrit)</label>
+              <div class="name-split-row">
+                <div class="locked-firstname-box">
+                  <span id="profileLockedFirstName">Anders</span>
+                  <span style="font-size: 0.72rem; opacity: 0.7;">🔒 Låst</span>
+                </div>
+                <input id="profileLastNameInput" type="text" maxlength="24" class="text-input" placeholder="Skriv dit efternavn..." />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="profileNicknameInput">🎅 Dit Nisse-Kaldenavn</label>
+              <input id="profileNicknameInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Pebernødde-Kongen"' />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">🎨 Farve på din Julekugle</label>
+              <div class="color-swatch-row" id="profileColorSwatches">
+                <button type="button" class="color-swatch-btn active" data-color-idx="0" style="background: radial-gradient(circle at 30% 30%, #f43f5e, #881327);"></button>
+                <button type="button" class="color-swatch-btn" data-color-idx="1" style="background: radial-gradient(circle at 30% 30%, #34d399, #064e3b);"></button>
+                <button type="button" class="color-swatch-btn" data-color-idx="2" style="background: radial-gradient(circle at 30% 30%, #60a5fa, #1e3a8a);"></button>
+                <button type="button" class="color-swatch-btn" data-color-idx="3" style="background: radial-gradient(circle at 30% 30%, #c084fc, #3b0764);"></button>
+                <button type="button" class="color-swatch-btn" data-color-idx="4" style="background: radial-gradient(circle at 30% 30%, #fae4a8, #78350f);"></button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="profileLikesInput">🍫 Ting jeg godt kan lide (Snacks, drikkevarer & favoritter)</label>
+              <input id="profileLikesInput" type="text" maxlength="140" class="text-input" placeholder="F.eks. Kinder Bueno, Pebernødder, Pepsi Max..." />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="profileWishInput">🎁 Hvad jeg ønsker mig af min Nisseven i december</label>
+              <textarea id="profileWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'Søde nissebreve og lidt chokolade!'"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="profileChristmasWishInput">🎄 Hvad jeg ønsker mig til Jul & andet om mig</label>
+              <textarea id="profileChristmasWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. 'AirPods, nye sneakers, spil...'"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="submit" class="btn btn-primary">💾 Gem min Profil</button>
+              <button type="button" id="reopenOnboardingWizardBtn" class="btn btn-outline">🪄 Kør Velkomst-guiden igen</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- My Saved Detective Notes -->
+        <div id="myNotesSummarySection" class="editorial-section">
+          <span class="kicker-label">📝 Din Detektiv-Bog</span>
+          <h2 class="serif-title" style="font-size: 1.5rem; margin-bottom: 12px;">Dine Gemte Spor & Noter</h2>
+          <div id="mySavedNotesList"></div>
         </div>
 
         <!-- ==================================================================
-             DISCREET ADMIN & REVEAL-DAY SHOW SECTION
+             DISCREET ADMIN SECTION (Registration Kick/Reset, Calendar Editor, Reveal, Sheets)
              ================================================================== -->
-        <details id="profileAdminDetails" class="glass-card" style="padding: 18px 24px; border-color: rgba(255,255,255,0.1);">
-          <summary style="cursor: pointer; font-weight: 800; font-size: 0.95rem; color: var(--gold-light); list-style: none; display: flex; align-items: center; justify-content: space-between;">
-            <span>🔐 Nissechef Admin, Oprettelses-Status & Afslørings-Show</span>
-            <span style="font-size: 0.78rem;">Klik for at åbne ▾</span>
+        <details id="profileAdminDetails" class="editorial-section" style="padding-bottom: 40px;">
+          <summary style="cursor: pointer; font-weight: 800; font-size: 0.98rem; color: var(--gold-light); list-style: none; display: flex; align-items: center; justify-content: space-between;">
+            <span>🔐 Nissechef Admin • Julekalender, Oprettelser, Afsløring & Google Sheets</span>
+            <span style="font-size: 0.8rem;">Åbn ▾</span>
           </summary>
 
-          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <div style="margin-top: 20px;">
             <div id="adminLockBox">
-              <p class="card-subtitle" style="margin-bottom: 12px;">
-                Indtast Nissechefens admin-kode for at se hvem der har oprettet sig, åbne <strong>🎉 Klassens Afslørings-Oversigt</strong> eller indlæse klasselisten.
-              </p>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">Indtast Nissechefens admin-kode:</p>
               <div id="adminAuthAlert" class="alert alert-error hidden"></div>
-              <form id="adminAuthForm" style="display: flex; gap: 10px; max-width: 440px;">
-                <input
-                  id="adminCodeInput"
-                  type="password"
-                  class="text-input"
-                  placeholder="Indtast Admin-kode"
-                  required
-                />
+              <form id="adminAuthForm" style="display: flex; gap: 10px; max-width: 420px;">
+                <input id="adminCodeInput" type="password" class="text-input" placeholder="Admin-kode" required />
                 <button type="submit" class="btn btn-gold" style="white-space: nowrap;">🔓 Lås op</button>
               </form>
             </div>
 
-            <!-- Unlocked Admin Content -->
+            <!-- Unlocked Admin Panel with 4 Clean Tabs -->
             <div id="adminContentBox" class="hidden">
-              <!-- Admin Subtabs: 1. Oprettelses-Status | 2. Afslørings-Show | 3. Google Sheets Import -->
-              <div class="arcade-subtabs-bar" style="margin-bottom: 18px; flex-wrap: wrap;">
-                <button type="button" class="arcade-subtab-btn active" id="adminTabRegistrationsBtn">
-                  ✅ Oprettelses-Status (Hvem & Hvornår)
-                </button>
-                <button type="button" class="arcade-subtab-btn" id="adminTabRevealBtn">
-                  🎉 Afslørings-Show (Klassens Gæt & Noter)
-                </button>
-                <button type="button" class="arcade-subtab-btn" id="adminTabSheetsBtn">
-                  📋 Google Sheets Import & PIN-koder
-                </button>
+              <div class="arcade-subtabs-bar" style="margin-bottom: 22px; flex-wrap: wrap;">
+                <button type="button" class="arcade-subtab-btn active" id="adminTabRegistrationsBtn">✅ Oprettelser & Smid Af</button>
+                <button type="button" class="arcade-subtab-btn" id="adminTabCalendarBtn">📅 Julekalender-Redaktør</button>
+                <button type="button" class="arcade-subtab-btn" id="adminTabRevealBtn">🎉 Afslørings-Show</button>
+                <button type="button" class="arcade-subtab-btn" id="adminTabSheetsBtn">📋 Google Sheets</button>
               </div>
 
-              <!-- Admin Subpanel 0: Registration Status (Who has completed onboarding & when) -->
+              <!-- Admin Panel 1: Oprettelser & Kick/Reset Test Users -->
               <div id="adminRegistrationsPanel">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
                   <div>
-                    <h3 style="font-size: 1.15rem; font-weight: 900;">
-                      ✅ Hvem i klassen har oprettet sin profil – og hvornår?
-                    </h3>
-                    <p style="font-size: 0.85rem; color: var(--text-muted);">
-                      Her kan du følge med i, hvem der har været inde og gennemføre førstegangs-oprettelsen med efternavn, favoritter og juleønsker!
+                    <h3 class="serif-title" style="font-size: 1.3rem;">Oprettelses-Status & Smid Folk Af</h3>
+                    <p style="font-size: 0.84rem; color: var(--text-muted);">
+                      Se hvem der har oprettet sig og hvornår. Brug <strong>"🔄 Smid af / Nulstil"</strong> hvis du har testet på en elevs konto!
                     </p>
                   </div>
-                  <div style="display: flex; align-items: center; gap: 10px;">
-                    <span id="adminRegCountBadge" style="background: rgba(16,185,129,0.2); border: 1px solid var(--emerald); color: var(--emerald-light); padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;">
-                      0 / 0 oprettet
-                    </span>
-                    <button id="refreshRegistrationsBtn" type="button" class="btn btn-gold btn-sm">
-                      🔄 Opdatér
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span id="adminRegCountBadge" style="font-size: 0.82rem; font-weight: 800; color: var(--emerald-light);">0 / 0 oprettet</span>
+                    <button id="refreshRegistrationsBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+                    <button id="resetAllTestUsersBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.5); color: #fda4af;">
+                      🧹 Nulstil ALLE oprettelser
                     </button>
                   </div>
                 </div>
-                <div id="adminRegistrationsContainer" class="challenge-list"></div>
+                <div id="adminRegistrationsContainer"></div>
               </div>
 
-              <!-- Admin Subpanel 1: Reveal Day Dashboard -->
+              <!-- Admin Panel 2: 📅 Julekalender-Redaktør (Upload dagens tekst!) -->
+              <div id="adminCalendarPanel" class="hidden">
+                <h3 class="serif-title" style="font-size: 1.3rem; margin-bottom: 6px;">📅 Udgiv Dagens Julekalender-Tekst</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+                  Vælg hvilken låge (1.–24. december) du vil redigere, skriv overskrift og dagens kapitel, og tryk Gem. Du kan også vælge at åbne lågen med det samme for at teste den!
+                </p>
+
+                <div id="adminCalendarAlert" class="alert alert-success hidden"></div>
+
+                <form id="adminCalendarForm" style="max-width: 660px;">
+                  <div class="name-split-row" style="margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="adminCalDaySelect">Vælg Låge (1.–24. dec)</label>
+                      <select id="adminCalDaySelect" class="select-input"></select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="adminCalTitleInput">Kapitel-overskrift</label>
+                      <input id="adminCalTitleInput" type="text" maxlength="80" class="text-input" placeholder="F.eks. Afsnit 1: Nisserne ankommer til skolen!" required />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="adminCalBodyInput">Dagens Julekalender-tekst</label>
+                    <textarea id="adminCalBodyInput" class="textarea-input" rows="7" placeholder="Skriv dagens julekalender-historie, hemmelige udfordring eller hilsen til klassen her..." required></textarea>
+                  </div>
+
+                  <label style="display: flex; align-items: center; gap: 10px; font-size: 0.88rem; margin-bottom: 16px; cursor: pointer; color: var(--gold-light); font-weight: 700;">
+                    <input id="adminCalForceOpenCheckbox" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold);" />
+                    🔓 Åbn denne låge med det samme (uanset hvilken dato det er i dag!)
+                  </label>
+
+                  <button type="submit" class="btn btn-gold">💾 Gem & Udgiv Julekalender-Låge</button>
+                </form>
+
+                <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline);">
+                  <div style="font-size: 0.8rem; font-weight: 800; color: var(--gold); text-transform: uppercase; margin-bottom: 8px;">Udgivne låger lige nu:</div>
+                  <div id="adminCalendarPublishedList"></div>
+                </div>
+              </div>
+
+              <!-- Admin Panel 3: Reveal Show -->
               <div id="adminRevealPanel" class="hidden">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                   <div>
-                    <h3 style="font-size: 1.15rem; font-weight: 900;">🎉 Klassens Gemte Gæt & Detektiv-Noter</h3>
-                    <p style="font-size: 0.85rem; color: var(--text-muted);">
-                      Brug denne oversigt når I holder den store nisse-afsløring i klassen! Her kan du se, hvem hver elev har gættet på, og læse deres sjoveste noter op.
-                    </p>
+                    <h3 class="serif-title" style="font-size: 1.3rem;">🎉 Klassens Gemte Gæt & Detektiv-Noter</h3>
+                    <p style="font-size: 0.84rem; color: var(--text-muted);">Klar til klassens store nisse-afsløring!</p>
                   </div>
-                  <button id="refreshRevealNotesBtn" type="button" class="btn btn-gold btn-sm">
-                    🔄 Hent nyeste noter & gæt
-                  </button>
+                  <button id="refreshRevealNotesBtn" type="button" class="btn btn-gold btn-sm">🔄 Hent nyeste</button>
                 </div>
-                <div id="adminRevealNotesContainer" class="challenge-list"></div>
+                <div id="adminRevealNotesContainer"></div>
               </div>
 
-              <!-- Admin Subpanel 2: Google Sheets Import -->
+              <!-- Admin Panel 4: Google Sheets Import -->
               <div id="adminSheetsPanel" class="hidden">
-                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 6px;">
-                  📋 Kopiér & Indsæt klasselisten direkte fra Google Sheets
-                </h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
-                  Markér dine rækker i Google Sheets (<code>Ctrl+C</code>) og sæt dem ind herunder (<code>Ctrl+V</code>). Understøtter både <strong>2 kolonner</strong> (<code>Navn | Nisse for</code>) og <strong>3 kolonner</strong> (<code>Navn | PIN | Nisse for</code>).
+                <h3 class="serif-title" style="font-size: 1.3rem; margin-bottom: 6px;">📋 Google Sheets Import & PIN-koder</h3>
+                <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">
+                  Indsæt direkte fra Google Sheets (<code>Navn | Nisse for</code> eller <code>Navn | PIN | Nisse for</code>).
                 </p>
-
                 <div class="form-group">
-                  <textarea
-                    id="sheetPasteInput"
-                    class="textarea-input"
-                    rows="6"
-                    placeholder="Anders	Freja
-Freja	Mikkel
-Mikkel	Sofie
-Sofie	Anders"
-                  ></textarea>
+                  <textarea id="sheetPasteInput" class="textarea-input" rows="6" placeholder="Anders	Freja"></textarea>
                 </div>
-
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
-                  <button id="generatePinsBtn" type="button" class="btn btn-gold btn-sm">
-                    🎲 Generér 4-cifrede PIN-koder
-                  </button>
-                  <button id="copyTsvBackBtn" type="button" class="btn btn-outline btn-sm">
-                    📋 Kopiér tabel med PIN-koder (til Google Sheets)
-                  </button>
-                  <button id="loadDemoSheetBtn" type="button" class="btn btn-outline btn-sm">
-                    ✨ Indlæs eksempel-klasse
-                  </button>
+                  <button id="generatePinsBtn" type="button" class="btn btn-gold btn-sm">🎲 Generér 4-cifrede PIN-koder</button>
+                  <button id="copyTsvBackBtn" type="button" class="btn btn-outline btn-sm">📋 Kopiér tabel til Google Sheets</button>
+                  <button id="loadDemoSheetBtn" type="button" class="btn btn-outline btn-sm">✨ Eksempel-klasse</button>
                 </div>
-
                 <div id="adminValidationAlert" class="alert hidden"></div>
-
                 <div id="previewContainer" class="hidden">
                   <strong style="font-size: 0.88rem;">Forhåndsvisning (<span id="previewCount">0</span> elever):</strong>
                   <div class="table-preview-wrapper">
                     <table class="preview-table">
-                      <thead>
-                        <tr>
-                          <th>Elev (Navn)</th>
-                          <th>4-cifret PIN</th>
-                          <th>Er nisseven for 🎁</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
+                      <thead><tr><th>Elev</th><th>PIN</th><th>Nisseven for</th><th>Status</th></tr></thead>
                       <tbody id="previewTableBody"></tbody>
                     </table>
                   </div>
-
                   <button id="publishRosterBtn" type="button" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
                     🚀 Gem & Upload nissefordelingen til Firebase
                   </button>
@@ -867,20 +730,37 @@ Sofie	Anders"
           </div>
         </details>
       </section>
-
     </div>
 
     <!-- ======================================================================
-         FIRST-TIME ONBOARDING WIZARD MODAL (1 QUESTION / PAGE AT A TIME!)
+         STORYBOOK READER MODAL FOR OPENING A JULEKALENDER DOOR!
+         ====================================================================== -->
+    <div id="calendarReaderModal" class="modal-backdrop hidden">
+      <div class="storybook-modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+          <div>
+            <span id="readerDayKicker" class="kicker-label">✨ Låge 1 • 1. December</span>
+            <h2 id="readerTitle" class="page-h1" style="font-size: 1.75rem; margin-bottom: 0;">-</h2>
+          </div>
+          <button id="closeCalendarReaderBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <div id="readerBodyText" class="storybook-body-text"></div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button id="readerDoneBtn" type="button" class="btn btn-gold">🎄 Luk låge-historien</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         FIRST-TIME ONBOARDING WIZARD MODAL (1 PAGE AT A TIME!)
          ====================================================================== -->
     <div id="onboardingModal" class="modal-backdrop hidden">
       <div class="onboarding-modal-card">
-        <!-- Progress Bar (4 Steps) -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span id="wizardStepLabel" style="font-size: 0.76rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold-light);">
-            🎄 TRIN 1 AF 4 • VELKOMMEN TIL NISSEPORTALEN
-          </span>
-          <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">Førstegangs-oprettelse</span>
+          <span id="wizardStepLabel" class="kicker-label" style="margin-bottom: 0;">🎄 TRIN 1 AF 4 • VELKOMMEN</span>
+          <span style="font-size: 0.76rem; color: var(--text-muted);">Førstegangs-oprettelse</span>
         </div>
         <div class="wizard-progress-bar">
           <div class="wizard-step-dot active" id="wizDot0"></div>
@@ -889,77 +769,56 @@ Sofie	Anders"
           <div class="wizard-step-dot" id="wizDot3"></div>
         </div>
 
-        <!-- STEP 1: Dit Navn (Fornavn låst + Efternavn / Emil kabom!) & Julekugle-farve -->
+        <!-- STEP 1 -->
         <div id="wizPage0" class="wizard-step-page">
-          <h3 style="font-size: 1.45rem; font-weight: 900; margin-bottom: 6px;">
-            🎅 Hvad skal der stå på din Julekugle?
-          </h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
-            Dit fornavn ligger fast fra klasselisten, men du må gerne skrive dit efternavn og give dig selv et sjovt nisse-kaldenavn!
+          <h3 class="serif-title" style="font-size: 1.55rem; margin-bottom: 6px;">Hvad skal der stå på din Julekugle?</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 16px;">
+            Dit fornavn ligger fast fra klasselisten, men du kan tilføje dit efternavn og et sjovt nisse-kaldenavn!
           </p>
 
-          <!-- Emil Kabom Special Rule Banner -->
           <div id="wizEmilBanner" class="emil-kabom-banner hidden">
-            <div style="font-size: 1.8rem; margin-bottom: 4px;">💥🎅💥</div>
-            <div style="font-weight: 900; font-size: 1.1rem; color: var(--gold-light);">
-              OBS: DU ER EMIL!
-            </div>
-            <div style="font-size: 0.88rem; margin-top: 2px;">
-              Nissechefen har bestemt, at dit navn i appen automatisk er <strong>Emil kabom!</strong> – og det kan ikke ændres! 😄
-            </div>
+            <div style="font-size: 1.7rem;">💥🎅💥</div>
+            <div style="font-weight: 800; color: var(--gold-light);">OBS: DU ER EMIL!</div>
+            <div style="font-size: 0.86rem;">Nissechefen har bestemt, at du automatisk hedder <strong>Emil kabom!</strong> 😄</div>
           </div>
 
           <div id="wizStandardNameBox" class="form-group">
-            <label class="form-label">Dit Fornavn (låst) & dit Efternavn</label>
+            <label class="form-label">Fornavn (låst) & dit Efternavn</label>
             <div class="name-split-row">
               <div class="locked-firstname-box">
                 <span id="wizLockedFirstName">Anders</span>
                 <span style="font-size: 0.72rem; opacity: 0.75;">🔒 Fornavn</span>
               </div>
-              <input
-                id="wizLastNameInput"
-                type="text"
-                maxlength="24"
-                class="text-input"
-                placeholder="Skriv dit efternavn her..."
-              />
+              <input id="wizLastNameInput" type="text" maxlength="24" class="text-input" placeholder="Skriv dit efternavn..." />
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="wizNicknameInput">🎅 Dit Nisse-Kaldenavn (valgfrit)</label>
-            <input
-              id="wizNicknameInput"
-              type="text"
-              maxlength="32"
-              class="text-input"
-              placeholder='F.eks. "Pebernødde-Kongen" eller "Jule-Chefen"'
-            />
+            <label class="form-label" for="wizNicknameInput">🎅 Nisse-Kaldenavn (valgfrit)</label>
+            <input id="wizNicknameInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Pebernødde-Kongen"' />
           </div>
 
           <div class="form-group" style="margin-bottom: 18px;">
-            <label class="form-label">🎨 Vælg farven på din 3D-Julekugle</label>
+            <label class="form-label">🎨 Farve på din 3D-Julekugle</label>
             <div class="color-swatch-row" id="wizColorSwatches">
-              <button type="button" class="color-swatch-btn active" data-wiz-color="0" style="background: radial-gradient(circle at 30% 30%, #ff4d6d, #9f1225);"></button>
+              <button type="button" class="color-swatch-btn active" data-wiz-color="0" style="background: radial-gradient(circle at 30% 30%, #f43f5e, #881327);"></button>
               <button type="button" class="color-swatch-btn" data-wiz-color="1" style="background: radial-gradient(circle at 30% 30%, #34d399, #064e3b);"></button>
               <button type="button" class="color-swatch-btn" data-wiz-color="2" style="background: radial-gradient(circle at 30% 30%, #60a5fa, #1e3a8a);"></button>
               <button type="button" class="color-swatch-btn" data-wiz-color="3" style="background: radial-gradient(circle at 30% 30%, #c084fc, #3b0764);"></button>
-              <button type="button" class="color-swatch-btn" data-wiz-color="4" style="background: radial-gradient(circle at 30% 30%, #fbbf24, #78350f);"></button>
+              <button type="button" class="color-swatch-btn" data-wiz-color="4" style="background: radial-gradient(circle at 30% 30%, #fae4a8, #78350f);"></button>
             </div>
           </div>
 
-          <button type="button" id="wizNextFrom0Btn" class="btn btn-gold" style="width: 100%; padding: 14px;">
-            Næste spørgsmål: Ting du godt kan lide →
+          <button type="button" id="wizNextFrom0Btn" class="btn btn-gold" style="width: 100%; padding: 13px;">
+            Næste: Ting du godt kan lide →
           </button>
         </div>
 
-        <!-- STEP 2: Ting du godt kan lide (Snacks, Slik, Drikkevarer) -->
+        <!-- STEP 2 -->
         <div id="wizPage1" class="wizard-step-page hidden">
-          <h3 style="font-size: 1.45rem; font-weight: 900; margin-bottom: 6px;">
-            🍫 Hvad kan du godt lide?
-          </h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
-            Hjælp din hemmelige nisse! Klik på de ting du elsker, eller skriv dine egne favoritter herunder:
+          <h3 class="serif-title" style="font-size: 1.55rem; margin-bottom: 6px;">Hvad kan du godt lide? 🍫</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px;">
+            Hjælp din hemmelige nisse! Vælg dine favoritter eller skriv selv herunder:
           </p>
 
           <div class="like-chips-grid" id="wizLikeChips">
@@ -968,95 +827,56 @@ Sofie	Anders"
             <button type="button" class="like-chip-btn" data-like-tag="🍪 Pebernødder">🍪 Pebernødder</button>
             <button type="button" class="like-chip-btn" data-like-tag="🎅 Juleskum">🎅 Juleskum</button>
             <button type="button" class="like-chip-btn" data-like-tag="🥤 Pepsi Max / Cola">🥤 Pepsi Max / Cola</button>
-            <button type="button" class="like-chip-btn" data-like-tag="🍬 Vingummi & Surt slik">🍬 Vingummi & Surt slik</button>
+            <button type="button" class="like-chip-btn" data-like-tag="🍬 Vingummi & Surt">🍬 Vingummi & Surt</button>
             <button type="button" class="like-chip-btn" data-like-tag="🖤 Lakrids">🖤 Lakrids</button>
             <button type="button" class="like-chip-btn" data-like-tag="🥨 Chips & Salt">🥨 Chips & Salt</button>
             <button type="button" class="like-chip-btn" data-like-tag="💌 Sjove Nissebreve">💌 Sjove Nissebreve</button>
           </div>
 
           <div class="form-group" style="margin-bottom: 20px;">
-            <label class="form-label" for="wizLikesTextInput">Andre yndlings-snacks eller ting du godt kan lide:</label>
-            <input
-              id="wizLikesTextInput"
-              type="text"
-              maxlength="120"
-              class="text-input"
-              placeholder="F.eks. Marabou Oreo, Faxe Kondi, klementiner..."
-            />
+            <label class="form-label" for="wizLikesTextInput">Andre favoritter:</label>
+            <input id="wizLikesTextInput" type="text" maxlength="120" class="text-input" placeholder="F.eks. Marabou Oreo, Faxe Kondi, klementiner..." />
           </div>
 
           <div style="display: flex; gap: 10px;">
             <button type="button" id="wizBackFrom1Btn" class="btn btn-outline">← Tilbage</button>
-            <button type="button" id="wizNextFrom1Btn" class="btn btn-gold" style="flex: 1;">
-              Næste spørgsmål: Dine ønsker →
-            </button>
+            <button type="button" id="wizNextFrom1Btn" class="btn btn-gold" style="flex: 1;">Næste: Dine ønsker →</button>
           </div>
         </div>
 
-        <!-- STEP 3: Hvad ønsker du dig af din Nisseven – og til Jul? -->
+        <!-- STEP 3 -->
         <div id="wizPage2" class="wizard-step-page hidden">
-          <h3 style="font-size: 1.45rem; font-weight: 900; margin-bottom: 6px;">
-            🎁 Dine Ønsker til Nissen & til Jul
-          </h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
-            Din hemmelige nisse i klassen får dine svar at se som et lille hint!
-          </p>
+          <h3 class="serif-title" style="font-size: 1.55rem; margin-bottom: 6px;">Dine Ønsker til Nissen & til Jul 🎁</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 16px;">Din nisseven får disse hints, når de ser hvem de skal forkæle!</p>
 
           <div class="form-group">
-            <label class="form-label" for="wizNisseWishInput">
-              🎁 Hvad ønsker du dig af din Nisseven i skolen?
-            </label>
-            <textarea
-              id="wizNisseWishInput"
-              class="textarea-input"
-              rows="2"
-              maxlength="160"
-              placeholder="F.eks. 'Små sjove gaver i tasken, gåder på mit bord eller lidt sødt til modulerne!'"
-            ></textarea>
+            <label class="form-label" for="wizNisseWishInput">🎁 Hvad ønsker du dig af din Nisseven i skolen?</label>
+            <textarea id="wizNisseWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. små gaver i tasken, gåder eller lidt sødt!"></textarea>
           </div>
 
           <div class="form-group" style="margin-bottom: 20px;">
-            <label class="form-label" for="wizChristmasWishInput">
-              🎄 Hvad ønsker du dig til Jul i år (og andet om dig)?
-            </label>
-            <textarea
-              id="wizChristmasWishInput"
-              class="textarea-input"
-              rows="2"
-              maxlength="160"
-              placeholder="F.eks. 'Nye sneakers, spil, bøger – og så er jeg vild med julemusik!'"
-            ></textarea>
+            <label class="form-label" for="wizChristmasWishInput">🎄 Hvad ønsker du dig til Jul i år (og andet om dig)?</label>
+            <textarea id="wizChristmasWishInput" class="textarea-input" rows="2" maxlength="160" placeholder="F.eks. sneakers, spil, bøger..."></textarea>
           </div>
 
           <div style="display: flex; gap: 10px;">
             <button type="button" id="wizBackFrom2Btn" class="btn btn-outline">← Tilbage</button>
-            <button type="button" id="wizNextFrom2Btn" class="btn btn-gold" style="flex: 1;">
-              Næste: Se din færdige Julekugle →
-            </button>
+            <button type="button" id="wizNextFrom2Btn" class="btn btn-gold" style="flex: 1;">Næste: Se din Julekugle →</button>
           </div>
         </div>
 
-        <!-- STEP 4: Færdig! Preview & Gem -->
+        <!-- STEP 4 -->
         <div id="wizPage3" class="wizard-step-page hidden">
           <div style="text-align: center;">
-            <h3 style="font-size: 1.45rem; font-weight: 900; margin-bottom: 4px;">
-              ✨ Din Nisseprofil er klar!
-            </h3>
-            <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px;">
-              Sådan kommer din julekugle til at hænge på klassens juletræ:
-            </p>
-
+            <h3 class="serif-title" style="font-size: 1.55rem; margin-bottom: 4px;">Din Nisseprofil er klar! ✨</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">Sådan hænger din julekugle på klassens juletræ:</p>
             <div id="wizFinalBaublePreview" style="display: flex; justify-content: center; margin-bottom: 14px;"></div>
-
-            <div id="wizSummaryBox" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(251,191,36,0.35); border-radius: 14px; padding: 14px; text-align: left; font-size: 0.85rem; margin-bottom: 18px;">
-            </div>
+            <div id="wizSummaryBox" style="border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 14px 4px; text-align: left; font-size: 0.85rem; margin-bottom: 18px;"></div>
           </div>
 
           <div style="display: flex; gap: 10px;">
             <button type="button" id="wizBackFrom3Btn" class="btn btn-outline">← Ret noget</button>
-            <button type="button" id="wizFinishBtn" class="btn btn-primary" style="flex: 1; padding: 14px; font-size: 1rem;">
-              🎄 Fuldfør & Træd ind i Nissehuset!
-            </button>
+            <button type="button" id="wizFinishBtn" class="btn btn-primary" style="flex: 1; padding: 13px;">🎄 Fuldfør & Træd ind!</button>
           </div>
         </div>
       </div>
@@ -1069,58 +889,38 @@ Sofie	Anders"
       <div class="modal-card">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
           <div>
-            <h3 id="modalPersonName" style="font-size: 1.35rem; font-weight: 900;">Klassekammerat</h3>
-            <div id="modalPersonNickname" style="font-size: 0.82rem; font-weight: 700; color: var(--gold-light);"></div>
+            <h3 id="modalPersonName" class="serif-title" style="font-size: 1.45rem;">Klassekammerat</h3>
+            <div id="modalPersonNickname" style="font-size: 0.82rem; font-weight: 700; color: var(--gold);"></div>
           </div>
           <button id="closeBaubleModalBtn" type="button" class="btn btn-outline btn-sm">✕</button>
         </div>
 
-        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 8px;">
-          Flyt julekuglen til en anden kategori:
-        </p>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;">
-          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="possible">
-            🎄 Mulig
-          </button>
-          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="suspect">
-            ⭐ Mistænkt
-          </button>
-          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="excluded">
-            ❄️ Udeluk
-          </button>
+          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="possible">🎄 Mulig</button>
+          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="suspect">⭐ Mistænkt</button>
+          <button type="button" class="btn btn-outline btn-sm modal-status-btn" data-set-status="excluded">❄️ Udeluk</button>
         </div>
 
         <div style="margin-bottom: 14px;">
-          <button id="modalSetFinalGuessBtn" type="button" class="btn btn-outline btn-sm" style="width: 100%; border-color: rgba(251,191,36,0.45); color: var(--gold-light);">
-            🎯 Vælg som mit officielle Hovedgæt til afsløringen!
+          <button id="modalSetFinalGuessBtn" type="button" class="btn btn-outline btn-sm" style="width: 100%; border-color: var(--hairline-gold); color: var(--gold-light);">
+            🎯 Vælg som mit officielle Hovedgæt til afsløringen
           </button>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="modalNoteTextarea">
-            🕵️‍♂️ Dine detektiv-noter & spor (gemmes til klassens afsløring!)
-          </label>
-          <textarea
-            id="modalNoteTextarea"
-            class="textarea-input"
-            rows="3"
-            placeholder="Skriv alibi, håndskrift-spor eller sjove observationer om personen..."
-          ></textarea>
+          <label class="form-label" for="modalNoteTextarea">🕵️‍♂️ Dine detektiv-noter (gemmes til afsløringen)</label>
+          <textarea id="modalNoteTextarea" class="textarea-input" rows="3" placeholder="Skriv spor, alibi eller mistanke..."></textarea>
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <button id="modalChallengePersonBtn" type="button" class="btn btn-gold btn-sm">
-            ⚔️ Udfordr i Minigame
-          </button>
-          <button id="saveBaubleModalBtn" type="button" class="btn btn-primary btn-sm" style="padding: 10px 20px;">
-            💾 Gem Notat & Luk
-          </button>
+          <button id="modalChallengePersonBtn" type="button" class="btn btn-gold btn-sm">⚔️ Udfordr i 3D-Spil</button>
+          <button id="saveBaubleModalBtn" type="button" class="btn btn-primary btn-sm" style="padding: 9px 20px;">💾 Gem & Luk</button>
         </div>
       </div>
     </div>
 
     <!-- ======================================================================
-         FULLSCREEN GAME OVERLAY (Fills 100% of Screen Until Player Exits!)
+         FULLSCREEN GAME OVERLAY (100vw x 100vh)
          ====================================================================== -->
     <div id="fullscreenGameOverlay" class="fullscreen-game-overlay hidden">
       <div class="fs-hud-bar">
@@ -1129,7 +929,7 @@ Sofie	Anders"
           <span id="fsHudCenter" style="color: var(--gold-light);"></span>
           <span id="fsHudRight" style="color: var(--emerald-light);"></span>
         </div>
-        <button id="closeFullscreenGameBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.55); color: #fecdd3;">
+        <button id="closeFullscreenGameBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.5); color: #fecdd3;">
           ✕ Afslut Spil
         </button>
       </div>
@@ -1137,6 +937,6 @@ Sofie	Anders"
     </div>
   </main>
 
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </body>
 </html>

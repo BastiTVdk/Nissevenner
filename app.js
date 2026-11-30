@@ -1,6 +1,6 @@
-import * as fbConfigModule from "./firebase-config.js?v=6";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=6";
-import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js?v=6";
+import * as fbConfigModule from "./firebase-config.js?v=7";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=7";
+import { playSound, isSoundMuted, toggleSoundMute } from "./sound.js?v=7";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -14,9 +14,11 @@ const LOCAL_ROSTER_KEY = "nisse_local_roster_v1";
 const LOCAL_PROFILES_KEY = "nisse_local_profiles_v1";
 const LOCAL_USERS_KEY = "nisse_local_users_v1";
 const LOCAL_REVEAL_NOTES_KEY = "nisse_local_reveal_notes_v1";
+const LOCAL_CALENDAR_KEY = "nisse_local_calendar_v1";
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
+const OPENED_DOORS_KEY_PREFIX = "nisse_opened_doors_";
 
 let db = null;
 let firestoreApi = null;
@@ -24,7 +26,9 @@ let isFirebaseConnected = false;
 
 let classRoster = [];
 let classProfiles = {};
+let calendarDays = {}; // { "1": { title, body, forceOpen, updatedAt }, ... }
 let currentUser = null;
+let currentLoginTimestamp = 0;
 
 let currentMainPage = "home";
 let currentDetectiveSlide = 0;
@@ -43,132 +47,24 @@ let wizardCurrentStep = 0;
 let wizardColorIdx = 0;
 let wizardSelectedLikeTags = new Set();
 
-let currentNewsIdx = 0;
-let currentJokeIdx = 0;
-
-// ============================================================================
-// 🏠 NISSEHUSET INDHOLD: JULEMANDSNYT, JULEJOKES & SUPERMARKEDS-TILBUDSRADAR
-// ============================================================================
-const SANTA_NEWS_ITEMS = [
-  {
-    headline: "🚨 Pebernødde-alarm i klassen: Mystiske krummer fundet!",
-    body: "Nordpolens Efterretningstjeneste rapporterer om stigende nisse-aktivitet i klasselokalet. Flere elever er set snige sig rundt ved jakkerne og skoletaskerne i frikvarteret. Husk at skrive alle mistænkelige alibier ind på julekuglerne!",
-    tag: "🕵️‍♂️ Kilde: Nisse-Efterretningstjenesten"
-  },
-  {
-    headline: "🛷 Rudolf nægter at flyve uden ekstra gulerødder og juleskum",
-    body: "Fagforeningen for Flyvende Rensdyr kræver mindst 2 poser Juleskum per flyvetime i december. Julemanden udtaler, at budgettet er stramt, men at Netto og Rema 1000 heldigvis har juleguf til nisse-venlige priser i denne uge.",
-    tag: "🦌 Kilde: Nordpolens Ritzau"
-  },
-  {
-    headline: "🎮 Ny rekord-feber i Klassens Live Multiplayer-Arena!",
-    body: "Flere drille-nisser har allerede testet kræfter med 'Snebold-Frenzy DX' og 'Den Tikkende Julepakke'. Rygterne siger, at hvis man udfordrer sin mistænkte i et Live Rum, afslører deres reaktionstid måske, om de har dårlig samvittighed!",
-    tag: "🏆 Kilde: Nisse-Arkaden"
-  },
-  {
-    headline: "🎁 Ekspert-tip fra Julemanden: Sådan snyder du din nisseven!",
-    body: "Vil du undgå at blive opdaget som nisse? Skriv dit nissebrev med venstre hånd (eller med udklippede bogstaver), eller få en klassekammerat til at lægge gaven for dig, mens du selv står synligt i den anden ende af lokalet!",
-    tag: "🎅 Kilde: Julemandens Taktikbog"
-  },
-  {
-    headline: "🍪 Store Afsløringsdag nærmer sig: Er dit Hovedgæt sat?",
-    body: "Husk at alle de detektiv-noter og spor, du skriver på julekuglerne under '🎄 Mistænkte', gemmes direkte i din hemmelige detektiv-bog, så vi kan kåre klassens skarpeste Nisse-Sherlock til den store afsløring!",
-    tag: "🎉 Kilde: Nissechefen"
+const DEFAULT_CALENDAR_DAYS = {
+  1: {
+    title: "Prolog: Nisserne flytter ind i klassen!",
+    body: "Velkommen til klassens helt egen julekalender! 🎄✨\n\nHver eneste dag frem mod jul åbner en ny låge her med dagens kapitel, sjove historier og måske små hemmelige hints fra Nissechefen.\n\nHusk at tjekke hvem du er nisseven for på forsiden, og hold øje med mistænkelige krummer ved din taske i frikvarteret!",
+    forceOpen: true,
+    updatedAt: new Date().toISOString()
   }
-];
-
-const SANTA_JOKES = [
-  { q: "Hvorfor er Julemanden så god til karate?", a: "Fordi han har det sorte bælte! 🥋🎅" },
-  { q: "Hvad kalder man en snemand med sixpack?", a: "En abdominal snemand! ⛄💪" },
-  { q: "Hvorfor går nisserne altid med nissehue på?", a: "Fordi de ikke kan hue at fryse om ørerne! 🧢❄️" },
-  { q: "Hvad står der på Julemandens dørklokke på Nordpolen?", a: "INGEN HJEMME – prøv igen den 25. december! 🔔🏠" },
-  { q: "Hvilket fag er rensdyrenes yndlingsfag i skolen?", a: "Geografi – fordi de elsker at lære om Nord-polen! 🌍🦌" },
-  { q: "Hvad får man, hvis man krydser en snemand med en vampyr?", a: "Frostbid! 🧛‍♂️❄️" },
-  { q: "Hvorfor kom juletræet ikke med til julefrokosten?", a: "Fordi det allerede var helt pyntet! 🎄✨" },
-  { q: "Hvad synger snemændene til fødselsdag?", a: "'Freeze a jolly good fellow!' 🎶⛄" }
-];
+};
 
 const SUPERMARKET_DEALS = [
-  {
-    title: "Karen Volf Pebernødder (Pose)",
-    store: "Netto",
-    storeClass: "store-netto",
-    price: "10 kr.",
-    priceNum: 10,
-    cat: "kager",
-    emoji: "🍪",
-    tip: "Klassikeren! Perfekt at gemme i nissevennens jakkelomme eller penalhus."
-  },
-  {
-    title: "Cloetta Juleskum (Original)",
-    store: "Rema 1000",
-    storeClass: "store-rema",
-    price: "12 kr.",
-    priceNum: 12,
-    cat: "slik",
-    emoji: "🎅",
-    tip: "Bløde skumnisser – sikker vinder hos næsten alle i klassen!"
-  },
-  {
-    title: "Kinder Bueno (2-pak)",
-    store: "365discount",
-    storeClass: "store-365",
-    price: "11 kr.",
-    priceNum: 11,
-    cat: "slik",
-    emoji: "🍫",
-    tip: "Top-1 på klassens ønskelister. Læg den på bordet med et sjovt nissebrev!"
-  },
-  {
-    title: "Sprøde Brunkager i bøtte",
-    store: "Lidl",
-    storeClass: "store-lidl",
-    price: "12 kr.",
-    priceNum: 12,
-    cat: "kager",
-    emoji: "🥨",
-    tip: "Nok til både din nisseven og sidekammeraten!"
-  },
-  {
-    title: "Frem Jule-Sodavand / Hindbærbrus",
-    store: "Rema 1000",
-    storeClass: "store-rema",
-    price: "9 kr.",
-    priceNum: 9,
-    cat: "drikke",
-    emoji: "🥤",
-    tip: "Sæt en rød sløjfe eller en lille nissehue på flasken!"
-  },
-  {
-    title: "Marabou Mælkechokolade / Oreo",
-    store: "Føtex",
-    storeClass: "store-foetex",
-    price: "18 kr.",
-    priceNum: 18,
-    cat: "slik",
-    emoji: "🍫",
-    tip: "Luksus-forkælelse til fredags-modulet!"
-  },
-  {
-    title: "Chokolade-Julemand i sølvpapir",
-    store: "Netto",
-    storeClass: "store-netto",
-    price: "8 kr.",
-    priceNum: 8,
-    cat: "slik",
-    emoji: "🎁",
-    tip: "Billig, hyggelig og nem at gemme i tasken uden den bliver mast."
-  },
-  {
-    title: "Pepsi Max / Coca-Cola Zero (0,5L)",
-    store: "365discount",
-    storeClass: "store-365",
-    price: "10 kr.",
-    priceNum: 10,
-    cat: "drikke",
-    emoji: "🥫",
-    tip: "Iskold redning til de lange moduler over middag!"
-  }
+  { title: "Karen Volf Pebernødder (Pose)", store: "Netto", storeClass: "store-netto", price: "10 kr.", priceNum: 10, cat: "kager", emoji: "🍪", tip: "Klassikeren! Perfekt at gemme i nissevennens jakkelomme eller penalhus." },
+  { title: "Cloetta Juleskum (Original)", store: "Rema 1000", storeClass: "store-rema", price: "12 kr.", priceNum: 12, cat: "slik", emoji: "🎅", tip: "Bløde skumnisser – sikker vinder hos næsten alle i klassen!" },
+  { title: "Kinder Bueno (2-pak)", store: "365discount", storeClass: "store-365", price: "11 kr.", priceNum: 11, cat: "slik", emoji: "🍫", tip: "Top-1 på klassens ønskelister. Læg den på bordet med et sjovt nissebrev!" },
+  { title: "Sprøde Brunkager i bøtte", store: "Lidl", storeClass: "store-lidl", price: "12 kr.", priceNum: 12, cat: "kager", emoji: "🥨", tip: "Nok til både din nisseven og sidekammeraten!" },
+  { title: "Frem Jule-Sodavand / Hindbærbrus", store: "Rema 1000", storeClass: "store-rema", price: "9 kr.", priceNum: 9, cat: "drikke", emoji: "🥤", tip: "Sæt en rød sløjfe eller en lille nissehue på flasken!" },
+  { title: "Marabou Mælkechokolade / Oreo", store: "Føtex", storeClass: "store-foetex", price: "18 kr.", priceNum: 18, cat: "slik", emoji: "🍫", tip: "Luksus-forkælelse til fredags-modulet!" },
+  { title: "Chokolade-Julemand i sølvpapir", store: "Netto", storeClass: "store-netto", price: "8 kr.", priceNum: 8, cat: "slik", emoji: "🎁", tip: "Billig, hyggelig og nem at gemme i tasken uden den bliver mast." },
+  { title: "Pepsi Max / Coca-Cola Zero (0,5L)", store: "365discount", storeClass: "store-365", price: "10 kr.", priceNum: 10, cat: "drikke", emoji: "🥫", tip: "Iskold redning til de lange moduler over middag!" }
 ];
 
 const DEMO_ROWS = [
@@ -199,9 +95,7 @@ function isEmilPerson(originalName) {
 }
 
 function buildLockedDisplayName(originalName, customLastName) {
-  if (isEmilPerson(originalName)) {
-    return "Emil kabom!";
-  }
+  if (isEmilPerson(originalName)) return "Emil kabom!";
   const firstName = extractFirstName(originalName);
   const cleanLast = String(customLastName || "").trim();
   return cleanLast ? `${firstName} ${cleanLast}` : firstName;
@@ -225,13 +119,13 @@ function initSnowAndParticles() {
     height = canvas.height = window.innerHeight;
   });
 
-  const snowflakes = Array.from({ length: 60 }, () => ({
+  const snowflakes = Array.from({ length: 55 }, () => ({
     x: Math.random() * width,
     y: Math.random() * height,
-    r: 1.2 + Math.random() * 2.6,
-    speedY: 0.35 + Math.random() * 1.0,
-    speedX: -0.25 + Math.random() * 0.5,
-    opacity: 0.22 + Math.random() * 0.5
+    r: 1.1 + Math.random() * 2.4,
+    speedY: 0.32 + Math.random() * 0.9,
+    speedX: -0.22 + Math.random() * 0.44,
+    opacity: 0.18 + Math.random() * 0.45
   }));
 
   function frame() {
@@ -240,10 +134,7 @@ function initSnowAndParticles() {
     for (const f of snowflakes) {
       f.y += f.speedY;
       f.x += f.speedX;
-      if (f.y > height + 8) {
-        f.y = -6;
-        f.x = Math.random() * width;
-      }
+      if (f.y > height + 8) { f.y = -6; f.x = Math.random() * width; }
       if (f.x > width + 8) f.x = -6;
       if (f.x < -8) f.x = width + 6;
 
@@ -257,14 +148,11 @@ function initSnowAndParticles() {
       const p = confettiParticles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.18;
-      p.alpha -= 0.015;
+      p.vy += 0.17;
+      p.alpha -= 0.014;
       p.rot += p.vRot;
 
-      if (p.alpha <= 0) {
-        confettiParticles.splice(i, 1);
-        continue;
-      }
+      if (p.alpha <= 0) { confettiParticles.splice(i, 1); continue; }
 
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -277,20 +165,19 @@ function initSnowAndParticles() {
 
     requestAnimationFrame(frame);
   }
-
   requestAnimationFrame(frame);
 }
 
 export function triggerConfettiBurst(originX = window.innerWidth / 2, originY = window.innerHeight / 3) {
-  const colors = ["#fbbf24", "#e11d38", "#10b981", "#fef08a", "#38bdf8", "#ffffff"];
-  for (let i = 0; i < 50; i++) {
+  const colors = ["#e8c26b", "#c8233c", "#10b981", "#fae4a8", "#38bdf8", "#ffffff"];
+  for (let i = 0; i < 55; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 2.5 + Math.random() * 7;
+    const speed = 2.5 + Math.random() * 7.5;
     confettiParticles.push({
       x: originX,
       y: originY,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 3.2,
+      vy: Math.sin(angle) * speed - 3.4,
       size: 6 + Math.random() * 6,
       color: colors[Math.floor(Math.random() * colors.length)],
       alpha: 1,
@@ -305,11 +192,9 @@ export function triggerConfettiBurst(originX = window.innerWidth / 2, originY = 
 // ============================================================================
 async function sha256Hex(inputStr) {
   if (window.crypto && window.crypto.subtle) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(inputStr);
+    const data = new TextEncoder().encode(inputStr);
     const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   let h1 = 0xdeadbeef ^ inputStr.length;
   let h2 = 0x41c6ce57 ^ inputStr.length;
@@ -324,20 +209,15 @@ async function sha256Hex(inputStr) {
 }
 
 async function computeUserDocId(name, pin) {
-  const normalized = `nisse_doc_v2::${name.trim().toLowerCase()}::${pin.trim()}`;
-  const fullHash = await sha256Hex(normalized);
-  return fullHash.slice(0, 32);
+  return (await sha256Hex(`nisse_doc_v2::${name.trim().toLowerCase()}::${pin.trim()}`)).slice(0, 32);
 }
 
 async function computeLegacyUserDocId(name, pin) {
-  const normalized = `${name.trim().toLowerCase()}::${pin.trim()}`;
-  const fullHash = await sha256Hex(normalized);
-  return fullHash.slice(0, 32);
+  return (await sha256Hex(`${name.trim().toLowerCase()}::${pin.trim()}`)).slice(0, 32);
 }
 
 async function computeAdminCodeHash(rawCode) {
-  const normalized = `nisse_admin_salt_2026_v1::${rawCode.trim().toLowerCase()}`;
-  return await sha256Hex(normalized);
+  return await sha256Hex(`nisse_admin_salt_2026_v1::${rawCode.trim().toLowerCase()}`);
 }
 
 async function deriveAesKey(name, pin) {
@@ -350,12 +230,7 @@ async function deriveAesKey(name, pin) {
     ["deriveKey"]
   );
   return await window.crypto.subtle.deriveKey(
-    {
-      name: "PBKDF2",
-      salt: encoder.encode("nissevenner_aes_salt_2026"),
-      iterations: 50000,
-      hash: "SHA-256"
-    },
+    { name: "PBKDF2", salt: encoder.encode("nissevenner_aes_salt_2026"), iterations: 50000, hash: "SHA-256" },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     false,
@@ -381,10 +256,9 @@ async function encryptTargetName(plainTarget, studentName, pin) {
   try {
     const key = await deriveAesKey(studentName, pin);
     const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    const encoded = new TextEncoder().encode(plainTarget.trim());
-    const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+    const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plainTarget.trim()));
     return `enc_v1:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuf))}`;
-  } catch (e) {
+  } catch (_) {
     return plainTarget;
   }
 }
@@ -394,12 +268,14 @@ async function decryptTargetName(storedTarget, studentName, pin) {
   try {
     const parts = storedTarget.split(":");
     if (parts.length !== 3) return storedTarget;
-    const iv = base64ToBytes(parts[1]);
-    const cipherBytes = base64ToBytes(parts[2]);
     const key = await deriveAesKey(studentName, pin);
-    const plainBuf = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+    const plainBuf = await window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: base64ToBytes(parts[1]) },
+      key,
+      base64ToBytes(parts[2])
+    );
     return new TextDecoder().decode(plainBuf);
-  } catch (e) {
+  } catch (_) {
     return null;
   }
 }
@@ -429,7 +305,6 @@ async function initDatabase() {
         import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
       ]);
-
       const app = getApps().length ? getApp() : initializeApp(config);
       db = firestoreModule.getFirestore(app);
       firestoreApi = firestoreModule;
@@ -443,24 +318,23 @@ async function initDatabase() {
   }
 
   await ensureDemoDataIfEmpty();
-  await loadClassRosterAndProfiles();
+  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays()]);
   await restoreSessionIfAvailable();
 }
 
 async function ensureDemoDataIfEmpty() {
   if (isFirebaseConnected) return;
-  const existingRoster = localStorage.getItem(LOCAL_ROSTER_KEY);
-  if (!existingRoster) {
+  if (!localStorage.getItem(LOCAL_ROSTER_KEY)) {
     await saveRosterAndUsersToStorage(DEMO_ROWS);
   }
 }
 
 // ============================================================================
-// DATABASE READ / WRITE
+// DATABASE READ / WRITE (Roster, Profiles, Calendar & Force-Logout Kick!)
 // ============================================================================
 async function loadClassRosterAndProfiles() {
   const select = document.getElementById("studentSelect");
-  if (select) select.innerHTML = `<option value="">Indlæser klasseliste...</option>`;
+  if (select && !classRoster.length) select.innerHTML = `<option value="">Indlæser klasseliste...</option>`;
 
   try {
     if (isFirebaseConnected) {
@@ -477,17 +351,69 @@ async function loadClassRosterAndProfiles() {
       }
     } else {
       const raw = localStorage.getItem(LOCAL_ROSTER_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      classRoster = [...parsed].sort((a, b) => a.localeCompare(b, "da"));
+      classRoster = (raw ? JSON.parse(raw) : []).sort((a, b) => a.localeCompare(b, "da"));
       const rawProf = localStorage.getItem(LOCAL_PROFILES_KEY);
       classProfiles = rawProf ? JSON.parse(rawProf) : {};
     }
   } catch (err) {
     console.error("Kunne ikke hente klasseliste:", err);
-    classRoster = [];
   }
 
   renderStudentDropdown();
+  checkIfCurrentUserWasKicked();
+}
+
+function checkIfCurrentUserWasKicked() {
+  if (!currentUser) return;
+  const prof = classProfiles[currentUser.name];
+  if (prof && prof.forceLogoutAt && prof.forceLogoutAt > currentLoginTimestamp) {
+    handleLogout();
+    showLoginError("🔄 Nissechefen har nulstillet din session – log venligst ind igen!");
+  }
+}
+
+async function loadCalendarDays() {
+  try {
+    if (isFirebaseConnected) {
+      const { doc, getDoc } = firestoreApi;
+      const snap = await getDoc(doc(db, "nisse_calendar", "days"));
+      if (snap.exists()) {
+        calendarDays = { ...DEFAULT_CALENDAR_DAYS, ...(snap.data().entries || {}) };
+      } else {
+        calendarDays = { ...DEFAULT_CALENDAR_DAYS };
+      }
+    } else {
+      const raw = localStorage.getItem(LOCAL_CALENDAR_KEY);
+      calendarDays = raw ? { ...DEFAULT_CALENDAR_DAYS, ...JSON.parse(raw) } : { ...DEFAULT_CALENDAR_DAYS };
+    }
+  } catch (e) {
+    console.warn("Kunne ikke hente julekalender:", e);
+    calendarDays = { ...DEFAULT_CALENDAR_DAYS };
+  }
+  renderHomeCalendarIntro();
+  renderAdventCalendarGrid();
+}
+
+async function saveCalendarDayEntry(dayNum, entryObj) {
+  calendarDays[String(dayNum)] = entryObj;
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(
+      doc(db, "nisse_calendar", "days"),
+      {
+        entries: {
+          [String(dayNum)]: entryObj
+        },
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
+  } else {
+    localStorage.setItem(LOCAL_CALENDAR_KEY, JSON.stringify(calendarDays));
+  }
+  renderHomeCalendarIntro();
+  renderAdventCalendarGrid();
+  renderAdminCalendarPublishedList();
 }
 
 function getPersonProfile(originalName) {
@@ -509,18 +435,13 @@ function getPersonProfile(originalName) {
     christmasWish: prof.christmasWish || "",
     onboardingCompleted: Boolean(prof.onboardingCompleted),
     registeredAt: prof.registeredAt || null,
+    forceLogoutAt: prof.forceLogoutAt || 0,
     updatedAt: prof.updatedAt || null
   };
 }
 
-function getDisplayName(originalName) {
-  return getPersonProfile(originalName).displayName;
-}
-
-function getNickname(originalName) {
-  return getPersonProfile(originalName).nickname;
-}
-
+function getDisplayName(originalName) { return getPersonProfile(originalName).displayName; }
+function getNickname(originalName) { return getPersonProfile(originalName).nickname; }
 function hashCode(str) {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
@@ -530,12 +451,10 @@ function hashCode(str) {
 function renderStudentDropdown() {
   const select = document.getElementById("studentSelect");
   if (!select) return;
-
   if (!classRoster.length) {
-    select.innerHTML = `<option value="">Ingen elever indlæst endnu (Klik på Nissechef-linket herunder)</option>`;
+    select.innerHTML = `<option value="">Ingen elever indlæst endnu (Klik på Nissechef-linket)</option>`;
     return;
   }
-
   select.innerHTML =
     `<option value="">-- Vælg dit navn (${classRoster.length} elever) --</option>` +
     classRoster
@@ -560,7 +479,6 @@ async function fetchUserByNameAndPin(name, pin) {
     const { doc, getDoc, setDoc } = firestoreApi;
     let snap = await getDoc(doc(db, "nisse_users", v2DocId));
     let activeDocId = v2DocId;
-
     if (!snap.exists()) {
       snap = await getDoc(doc(db, "nisse_users", legacyDocId));
       activeDocId = legacyDocId;
@@ -575,9 +493,7 @@ async function fetchUserByNameAndPin(name, pin) {
     let encryptedTarget = rawTarget;
     if (!rawTarget.startsWith("enc_v1:")) {
       encryptedTarget = await encryptTargetName(decryptedTarget, name, pin);
-      try {
-        await setDoc(doc(db, "nisse_users", activeDocId), { targetName: encryptedTarget }, { merge: true });
-      } catch (_) {}
+      try { await setDoc(doc(db, "nisse_users", activeDocId), { targetName: encryptedTarget }, { merge: true }); } catch (_) {}
     }
 
     return {
@@ -596,10 +512,8 @@ async function fetchUserByNameAndPin(name, pin) {
     const user = map[v2DocId] || map[legacyDocId];
     const activeDocId = map[v2DocId] ? v2DocId : legacyDocId;
     if (!user) return null;
-
     const decryptedTarget = await decryptTargetName(user.targetName, name, pin);
     if (!decryptedTarget) return null;
-
     return {
       docId: activeDocId,
       name: user.name,
@@ -616,7 +530,7 @@ async function fetchUserByNameAndPin(name, pin) {
 async function saveCurrentUserProgress() {
   if (!currentUser) return;
   const syncBadge = document.getElementById("detectiveSyncBadge");
-  if (syncBadge) syncBadge.textContent = "⏳ Gemmer til afsløring...";
+  if (syncBadge) syncBadge.textContent = "⏳ Gemmer...";
 
   try {
     const payload = {
@@ -640,8 +554,7 @@ async function saveCurrentUserProgress() {
     }
 
     await syncStudentRevealSummary();
-
-    if (syncBadge) syncBadge.textContent = "☁️ Noter gemt til afsløring";
+    if (syncBadge) syncBadge.textContent = "☁️ Gemt";
   } catch (err) {
     console.error("Fejl ved gemning:", err);
   }
@@ -649,15 +562,9 @@ async function saveCurrentUserProgress() {
 
 async function syncStudentRevealSummary() {
   if (!currentUser) return;
-
-  const suspects = Object.entries(currentUser.statuses || {})
-    .filter(([, st]) => st === "suspect")
-    .map(([person]) => person);
-
+  const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
   const nonEmptyNotes = {};
-  Object.entries(currentUser.notes || {}).forEach(([person, note]) => {
-    if (note && note.trim()) nonEmptyNotes[person] = note.trim();
-  });
+  Object.entries(currentUser.notes || {}).forEach(([p, n]) => { if (n && n.trim()) nonEmptyNotes[p] = n.trim(); });
 
   const revealEntry = {
     studentName: currentUser.name,
@@ -671,9 +578,7 @@ async function syncStudentRevealSummary() {
     try {
       const { doc, setDoc } = firestoreApi;
       await setDoc(doc(db, "nisse_reveal_notes", currentUser.name), revealEntry, { merge: true });
-    } catch (e) {
-      console.warn("Kunne ikke synkronisere afslørings-noter:", e);
-    }
+    } catch (_) {}
   } else {
     const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
     const map = raw ? JSON.parse(raw) : {};
@@ -690,14 +595,10 @@ async function fetchAllRevealNotesForAdmin() {
       const list = [];
       snap.forEach((d) => list.push(d.data()));
       return list;
-    } catch (e) {
-      console.error("Fejl ved hentning af afsløringsnoter:", e);
-      return [];
-    }
+    } catch (_) { return []; }
   } else {
     const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    return Object.values(map);
+    return raw ? Object.values(JSON.parse(raw)) : [];
   }
 }
 
@@ -718,15 +619,65 @@ async function savePublicPersonProfile(originalName, profileData) {
 
   if (isFirebaseConnected) {
     const { doc, setDoc } = firestoreApi;
-    await setDoc(
-      doc(db, "nisse_meta", "roster"),
-      {
-        profiles: {
-          [originalName]: mergedProfile
-        }
-      },
-      { merge: true }
-    );
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: mergedProfile } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+}
+
+// ADMIN ACTION: Kick / Reset a student's test registration & force logout!
+async function resetStudentRegistrationAndKick(originalName) {
+  const resetProfile = {
+    lastName: isEmilPerson(originalName) ? "kabom!" : extractInitialLastName(originalName),
+    displayName: buildLockedDisplayName(originalName, extractInitialLastName(originalName)),
+    nickname: "",
+    likesText: "",
+    likeTags: [],
+    wishNote: "",
+    christmasWish: "",
+    onboardingCompleted: false,
+    registeredAt: null,
+    forceLogoutAt: Date.now(),
+    updatedAt: new Date().toISOString()
+  };
+
+  classProfiles[originalName] = resetProfile;
+  localStorage.removeItem(AUTO_SLIDE_ONCE_KEY_PREFIX + originalName);
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: resetProfile } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+}
+
+async function resetAllTestRegistrations() {
+  const nextProfiles = {};
+  const nowMs = Date.now();
+  const nowIso = new Date().toISOString();
+
+  for (const name of classRoster) {
+    nextProfiles[name] = {
+      lastName: isEmilPerson(name) ? "kabom!" : extractInitialLastName(name),
+      displayName: buildLockedDisplayName(name, extractInitialLastName(name)),
+      nickname: "",
+      likesText: "",
+      likeTags: [],
+      wishNote: "",
+      christmasWish: "",
+      onboardingCompleted: false,
+      registeredAt: null,
+      forceLogoutAt: nowMs,
+      updatedAt: nowIso
+    };
+    localStorage.removeItem(AUTO_SLIDE_ONCE_KEY_PREFIX + name);
+  }
+
+  classProfiles = nextProfiles;
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: nextProfiles }, { merge: true });
   } else {
     localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
   }
@@ -737,41 +688,25 @@ async function saveRosterAndUsersToStorage(rows) {
 
   if (isFirebaseConnected) {
     const { doc, getDoc, setDoc } = firestoreApi;
-    await setDoc(
-      doc(db, "nisse_meta", "roster"),
-      {
-        names,
-        updatedAt: new Date().toISOString()
-      },
-      { merge: true }
-    );
+    await setDoc(doc(db, "nisse_meta", "roster"), { names, updatedAt: new Date().toISOString() }, { merge: true });
 
     for (const row of rows) {
       const docId = await computeLegacyUserDocId(row.name, row.pin);
       const userRef = doc(db, "nisse_users", docId);
-      let existingStatuses = {};
-      let existingNotes = {};
-      let existingPositions = {};
-      let existingTopGuess = "";
+      let prev = {};
       try {
         const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          existingStatuses = snap.data().statuses || {};
-          existingNotes = snap.data().notes || {};
-          existingPositions = snap.data().positions || {};
-          existingTopGuess = snap.data().topGuess || "";
-        }
+        if (snap.exists()) prev = snap.data();
       } catch (_) {}
 
       const encryptedTarget = await encryptTargetName(row.targetName.trim(), row.name, row.pin);
-
       await setDoc(userRef, {
         name: row.name.trim(),
         targetName: encryptedTarget,
-        topGuess: existingTopGuess,
-        statuses: existingStatuses,
-        notes: existingNotes,
-        positions: existingPositions,
+        topGuess: prev.topGuess || "",
+        statuses: prev.statuses || {},
+        notes: prev.notes || {},
+        positions: prev.positions || {},
         updatedAt: new Date().toISOString()
       });
     }
@@ -780,7 +715,6 @@ async function saveRosterAndUsersToStorage(rows) {
     const raw = localStorage.getItem(LOCAL_USERS_KEY);
     const existingMap = raw ? JSON.parse(raw) : {};
     const nextMap = { ...existingMap };
-
     for (const row of rows) {
       const docId = await computeLegacyUserDocId(row.name, row.pin);
       const prev = existingMap[docId] || {};
@@ -808,15 +742,10 @@ function checkLoginLockout() {
     if (!raw) return { locked: false, secondsLeft: 0 };
     const state = JSON.parse(raw);
     if (state.lockUntil && Date.now() < state.lockUntil) {
-      return {
-        locked: true,
-        secondsLeft: Math.ceil((state.lockUntil - Date.now()) / 1000)
-      };
+      return { locked: true, secondsLeft: Math.ceil((state.lockUntil - Date.now()) / 1000) };
     }
     return { locked: false, secondsLeft: 0 };
-  } catch (_) {
-    return { locked: false, secondsLeft: 0 };
-  }
+  } catch (_) { return { locked: false, secondsLeft: 0 }; }
 }
 
 function recordFailedLoginAttempt() {
@@ -824,16 +753,9 @@ function recordFailedLoginAttempt() {
     const raw = localStorage.getItem(LOGIN_LOCKOUT_KEY);
     const state = raw ? JSON.parse(raw) : { count: 0, lockUntil: 0 };
     state.count = (state.count || 0) + 1;
-    if (state.count >= 5) {
-      state.lockUntil = Date.now() + 30 * 1000;
-      state.count = 0;
-    }
+    if (state.count >= 5) { state.lockUntil = Date.now() + 30 * 1000; state.count = 0; }
     localStorage.setItem(LOGIN_LOCKOUT_KEY, JSON.stringify(state));
   } catch (_) {}
-}
-
-function clearFailedLoginAttempts() {
-  localStorage.removeItem(LOGIN_LOCKOUT_KEY);
 }
 
 async function handleLogin(e) {
@@ -841,7 +763,7 @@ async function handleLogin(e) {
   const lock = checkLoginLockout();
   if (lock.locked) {
     playSound("miss");
-    showLoginError(`⏳ For mange forkerte PIN-forsøg. Vent venligst ${lock.secondsLeft} sekunder før du prøver igen.`);
+    showLoginError(`⏳ For mange forkerte forsøg. Vent ${lock.secondsLeft} sekunder.`);
     return;
   }
 
@@ -849,42 +771,34 @@ async function handleLogin(e) {
   const pin = document.getElementById("pinInput").value.trim();
   const alertBox = document.getElementById("loginAlert");
   const submitBtn = document.getElementById("loginSubmitBtn");
-
   alertBox.classList.add("hidden");
 
-  if (!name) {
-    showLoginError("Vælg venligst dit navn på listen.");
-    return;
-  }
-  if (!/^\d{4}$/.test(pin)) {
-    showLoginError("Din PIN-kode skal være på præcis 4 cifre.");
-    return;
-  }
+  if (!name) { showLoginError("Vælg venligst dit navn."); return; }
+  if (!/^\d{4}$/.test(pin)) { showLoginError("Din PIN-kode skal være 4 cifre."); return; }
 
   submitBtn.disabled = true;
   submitBtn.textContent = "🎄 Låser Nissehuset op...";
 
   try {
+    await loadClassRosterAndProfiles();
     const userRecord = await fetchUserByNameAndPin(name, pin);
     if (!userRecord) {
       recordFailedLoginAttempt();
       playSound("miss");
-      showLoginError(`Forkert 4-cifret PIN-kode for ${name}. Tjek at du har valgt dit eget navn!`);
+      showLoginError(`Forkert 4-cifret PIN-kode for ${name}.`);
       return;
     }
 
-    clearFailedLoginAttempts();
+    localStorage.removeItem(LOGIN_LOCKOUT_KEY);
     currentUser = userRecord;
-    if (!currentUser.statuses[currentUser.name]) {
-      currentUser.statuses[currentUser.name] = "excluded";
-    }
+    currentLoginTimestamp = Date.now();
+    if (!currentUser.statuses[currentUser.name]) currentUser.statuses[currentUser.name] = "excluded";
 
-    sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({ name, pin }));
+    sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({ name, pin, loggedInAt: currentLoginTimestamp }));
     document.getElementById("pinInput").value = "";
     playSound("reveal");
     enterAuthenticatedApp();
   } catch (err) {
-    console.error(err);
     showLoginError("Der opstod en fejl ved login. Prøv igen.");
   } finally {
     submitBtn.disabled = false;
@@ -902,16 +816,22 @@ async function restoreSessionIfAvailable() {
   const raw = sessionStorage.getItem(SESSION_USER_KEY);
   if (!raw) return;
   try {
-    const { name, pin } = JSON.parse(raw);
-    if (name && pin) {
-      const userRecord = await fetchUserByNameAndPin(name, pin);
-      if (userRecord) {
-        currentUser = userRecord;
-        if (!currentUser.statuses[currentUser.name]) {
-          currentUser.statuses[currentUser.name] = "excluded";
-        }
-        enterAuthenticatedApp();
-      }
+    const { name, pin, loggedInAt } = JSON.parse(raw);
+    if (!name || !pin) return;
+
+    // Check if Admin kicked/reset this user since their session started!
+    const prof = classProfiles[name];
+    if (prof && prof.forceLogoutAt && prof.forceLogoutAt > (loggedInAt || 0)) {
+      sessionStorage.removeItem(SESSION_USER_KEY);
+      return;
+    }
+
+    const userRecord = await fetchUserByNameAndPin(name, pin);
+    if (userRecord) {
+      currentUser = userRecord;
+      currentLoginTimestamp = loggedInAt || Date.now();
+      if (!currentUser.statuses[currentUser.name]) currentUser.statuses[currentUser.name] = "excluded";
+      enterAuthenticatedApp();
     }
   } catch (_) {
     sessionStorage.removeItem(SESSION_USER_KEY);
@@ -931,7 +851,7 @@ function handleLogout() {
 }
 
 // ============================================================================
-// MAIN NAVIGATION & FIRST-TIME ONBOARDING WIZARD CHECK
+// MAIN NAVIGATION & FIRST-TIME ONBOARDING CHECK
 // ============================================================================
 function enterAuthenticatedApp() {
   document.getElementById("loginView").classList.add("hidden");
@@ -939,8 +859,8 @@ function enterAuthenticatedApp() {
   document.getElementById("appShell").classList.remove("hidden");
 
   hideTargetName();
-  renderSantaNews();
-  renderSantaJoke();
+  renderHomeCalendarIntro();
+  renderAdventCalendarGrid();
   renderSupermarketDeals();
   refreshHeaderAndHomeUI();
   renderBaubleArenas();
@@ -948,7 +868,6 @@ function enterAuthenticatedApp() {
   navigateToPage("home");
   refreshArcadeData();
 
-  // Check if this is the student's FIRST TIME logging in!
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
     openOnboardingWizard();
@@ -961,6 +880,7 @@ export function navigateToPage(pageId) {
 
   const pages = {
     home: document.getElementById("pageHome"),
+    calendar: document.getElementById("pageCalendar"),
     detective: document.getElementById("pageDetective"),
     arcade: document.getElementById("pageArcade"),
     profile: document.getElementById("pageProfile")
@@ -979,6 +899,9 @@ export function navigateToPage(pageId) {
 
   if (pageId === "home") {
     refreshHeaderAndHomeUI();
+    loadCalendarDays();
+  } else if (pageId === "calendar") {
+    loadCalendarDays();
   } else if (pageId === "detective") {
     populateFinalGuessDropdown();
     renderBaubleArenas();
@@ -992,37 +915,252 @@ export function navigateToPage(pageId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function openBurgerDrawer() {
-  playSound("pop");
-  document.getElementById("burgerDrawerWrap").classList.remove("hidden");
-}
-
-function closeBurgerDrawer() {
-  document.getElementById("burgerDrawerWrap").classList.add("hidden");
-}
+function openBurgerDrawer() { playSound("pop"); document.getElementById("burgerDrawerWrap").classList.remove("hidden"); }
+function closeBurgerDrawer() { document.getElementById("burgerDrawerWrap").classList.add("hidden"); }
 
 function refreshHeaderAndHomeUI() {
   if (!currentUser) return;
   const myProf = getPersonProfile(currentUser.name);
-
   document.getElementById("headerUserName").textContent = myProf.displayName;
   document.getElementById("headerAvatarDot").textContent = getBaubleInitials(myProf.displayName);
-
   document.getElementById("drawerUserTitle").textContent = myProf.displayName;
-  document.getElementById("drawerUserSub").textContent = myProf.nickname
-    ? `"${myProf.nickname}"`
-    : "Aktiv Nisseprofil";
+  document.getElementById("drawerUserSub").textContent = myProf.nickname ? `"${myProf.nickname}"` : "Aktiv Nisseprofil";
 
   const welcomeTitle = document.getElementById("homeWelcomeTitle");
-  if (myProf.nickname) {
-    welcomeTitle.textContent = `Glædelig jul, ${myProf.displayName} ("${myProf.nickname}")! 🎅`;
-  } else {
-    welcomeTitle.textContent = `Glædelig jul, ${myProf.displayName}! 🎅`;
-  }
+  welcomeTitle.textContent = myProf.nickname
+    ? `Glædelig jul, ${myProf.displayName} ("${myProf.nickname}")! 🎅`
+    : `Glædelig jul, ${myProf.displayName}! 🎅`;
 }
 
 // ============================================================================
-// 🪄 STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 QUESTION / PAGE AT A TIME)
+// 📅 JULEKALENDER (24 MAGISKE 3D-LÅGER + FORSIDE INTRO + ADMIN REDAKTØR)
+// ============================================================================
+function getOpenedDoorsSet() {
+  if (!currentUser) return new Set();
+  try {
+    const raw = localStorage.getItem(OPENED_DOORS_KEY_PREFIX + currentUser.name);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (_) { return new Set(); }
+}
+
+function markDoorAsOpened(dayNum) {
+  if (!currentUser) return;
+  const s = getOpenedDoorsSet();
+  s.add(Number(dayNum));
+  localStorage.setItem(OPENED_DOORS_KEY_PREFIX + currentUser.name, JSON.stringify(Array.from(s)));
+}
+
+function isCalendarDoorUnlockable(dayNum) {
+  const entry = calendarDays[String(dayNum)];
+  if (entry && entry.forceOpen) return true;
+  const now = new Date();
+  if (now.getMonth() === 11 && now.getDate() >= dayNum) return true;
+  return false;
+}
+
+function renderHomeCalendarIntro() {
+  const previewEl = document.getElementById("homeLatestCalendarPreview");
+  if (!previewEl) return;
+
+  // Find latest unlockable door that has text
+  let latestDay = null;
+  for (let d = 24; d >= 1; d--) {
+    if (isCalendarDoorUnlockable(d) && calendarDays[String(d)]) {
+      latestDay = d;
+      break;
+    }
+  }
+
+  if (latestDay) {
+    const entry = calendarDays[String(latestDay)];
+    const snippet = entry.body.length > 155 ? entry.body.slice(0, 155) + "..." : entry.body;
+    previewEl.innerHTML = `
+      <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+        ✨ Låge ${latestDay}: ${escapeHtml(entry.title)}
+      </div>
+      <div style="margin-bottom: 10px;">"${escapeHtml(snippet)}"</div>
+      <button type="button" class="btn btn-outline btn-sm" id="homeOpenLatestDoorBtn">
+        📖 Læs hele dagens låge →
+      </button>
+    `;
+    const btn = document.getElementById("homeOpenLatestDoorBtn");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        navigateToPage("calendar");
+        setTimeout(() => openCalendarDoorModal(latestDay), 220);
+      });
+    }
+  } else {
+    previewEl.innerHTML = `Lågerne gør sig klar til 1. december – klik ind på Julekalenderen for at se alle 24 låger!`;
+  }
+}
+
+function renderAdventCalendarGrid() {
+  const grid = document.getElementById("adventCalendarGrid");
+  const todayBadge = document.getElementById("calendarTodayBadge");
+  if (!grid) return;
+
+  const now = new Date();
+  if (todayBadge) {
+    todayBadge.textContent = `📅 I dag: ${now.toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
+  }
+
+  const openedSet = getOpenedDoorsSet();
+  const specialDays = new Set([1, 6, 12, 18, 24]);
+
+  const html = [];
+  for (let day = 1; day <= 24; day++) {
+    const unlockable = isCalendarDoorUnlockable(day);
+    const isOpened = openedSet.has(day) && unlockable;
+    const entry = calendarDays[String(day)];
+    const isSpecial = specialDays.has(day);
+    const isReadyUnopened = unlockable && !isOpened;
+
+    html.push(`
+      <div
+        class="cal-door-frame ${unlockable ? "" : "locked"} ${isSpecial ? "special-day" : ""} ${isOpened ? "is-open" : ""} ${isReadyUnopened ? "ready-pulse" : ""}"
+        data-cal-day="${day}"
+      >
+        <div class="cal-door-inside">
+          <div style="font-size: 1.8rem; margin-bottom: 4px;">${day === 24 ? "🌟🎄" : "✨📖"}</div>
+          <div style="font-size: 0.78rem; font-weight: 800; color: var(--gold-light); line-height: 1.25;">
+            ${entry ? escapeHtml(entry.title.slice(0, 34)) : `Låge ${day}`}
+          </div>
+          <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 4px;">Klik for at læse</div>
+        </div>
+
+        <div class="cal-door-front">
+          <div class="cal-door-number">${day}</div>
+          <div class="cal-door-sub">
+            ${unlockable ? (isOpened ? "Åbnet ✨" : "✨ Åbn låge!") : `🔒 ${day}. dec`}
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
+  grid.innerHTML = html.join("");
+}
+
+function handleAdventCalendarClick(e) {
+  const frame = e.target.closest(".cal-door-frame");
+  if (!frame) return;
+  const day = Number(frame.getAttribute("data-cal-day"));
+
+  if (!isCalendarDoorUnlockable(day)) {
+    playSound("miss");
+    frame.style.transform = "translateX(5px)";
+    setTimeout(() => (frame.style.transform = "translateX(-5px)"), 70);
+    setTimeout(() => (frame.style.transform = ""), 150);
+    return;
+  }
+
+  // Dramatic 3D door-swing + sparkle explosion!
+  const rect = frame.getBoundingClientRect();
+  triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  playSound("reveal");
+
+  const alreadyOpen = frame.classList.contains("is-open");
+  frame.classList.add("is-open");
+  frame.classList.remove("ready-pulse");
+  markDoorAsOpened(day);
+
+  setTimeout(() => {
+    openCalendarDoorModal(day);
+  }, alreadyOpen ? 80 : 480);
+}
+
+function openCalendarDoorModal(day) {
+  const entry = calendarDays[String(day)] || {
+    title: `Låge ${day} • Glædelig ${day}. december!`,
+    body: "Nissechefen er i fuld gang med at skrive dagens afsnit til julekalenderen – kig forbi igen lige om lidt! 🎅✨"
+  };
+
+  document.getElementById("readerDayKicker").textContent = `✨ Låge ${day} • ${day}. December`;
+  document.getElementById("readerTitle").textContent = entry.title;
+  document.getElementById("readerBodyText").textContent = entry.body;
+  document.getElementById("calendarReaderModal").classList.remove("hidden");
+}
+
+function closeCalendarReaderModal() {
+  playSound("pop");
+  document.getElementById("calendarReaderModal").classList.add("hidden");
+}
+
+// Admin Calendar Editor Helpers
+function initAdminCalendarDaySelector() {
+  const select = document.getElementById("adminCalDaySelect");
+  if (!select) return;
+  select.innerHTML = Array.from({ length: 24 }, (_, i) => {
+    const d = i + 1;
+    return `<option value="${d}">Låge ${d} (${d}. december)</option>`;
+  }).join("");
+  loadSelectedDayIntoAdminCalendarEditor();
+}
+
+function loadSelectedDayIntoAdminCalendarEditor() {
+  const day = document.getElementById("adminCalDaySelect").value || "1";
+  const existing = calendarDays[String(day)];
+  document.getElementById("adminCalTitleInput").value = existing ? existing.title : "";
+  document.getElementById("adminCalBodyInput").value = existing ? existing.body : "";
+  document.getElementById("adminCalForceOpenCheckbox").checked = Boolean(existing && existing.forceOpen);
+}
+
+function renderAdminCalendarPublishedList() {
+  const container = document.getElementById("adminCalendarPublishedList");
+  if (!container) return;
+
+  const publishedDays = Object.keys(calendarDays)
+    .map(Number)
+    .sort((a, b) => a - b);
+
+  if (!publishedDays.length) {
+    container.innerHTML = `<div style="font-size:0.84rem; color:var(--text-muted);">Ingen låger udgivet endnu.</div>`;
+    return;
+  }
+
+  container.innerHTML = publishedDays
+    .map((d) => {
+      const e = calendarDays[String(d)];
+      return `
+        <div class="hairline-row">
+          <div>
+            <strong>Låge ${d}: ${escapeHtml(e.title)}</strong>
+            <span style="font-size:0.75rem; color:${e.forceOpen ? "var(--emerald-light)" : "var(--text-muted)"}; margin-left:8px;">
+              ${e.forceOpen ? "🔓 Åben nu" : `📅 Åbner ${d}. dec`}
+            </span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-edit-cal-day="${d}">✏️ Redigér</button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function handleAdminCalendarSubmit(e) {
+  e.preventDefault();
+  const day = document.getElementById("adminCalDaySelect").value;
+  const title = document.getElementById("adminCalTitleInput").value.trim();
+  const body = document.getElementById("adminCalBodyInput").value.trim();
+  const forceOpen = document.getElementById("adminCalForceOpenCheckbox").checked;
+
+  await saveCalendarDayEntry(day, {
+    title,
+    body,
+    forceOpen,
+    updatedAt: new Date().toISOString()
+  });
+
+  playSound("win");
+  triggerConfettiBurst();
+  const alertEl = document.getElementById("adminCalendarAlert");
+  alertEl.textContent = `✨ Låge ${day} ("${title}") er nu udgivet til hele klassens Julekalender!`;
+  alertEl.classList.remove("hidden");
+  setTimeout(() => alertEl.classList.add("hidden"), 4500);
+}
+
+// ============================================================================
+// 🪄 STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 PAGE AT A TIME)
 // ============================================================================
 function openOnboardingWizard() {
   if (!currentUser) return;
@@ -1033,21 +1171,16 @@ function openOnboardingWizard() {
   wizardColorIdx = prof.colorIdx;
   wizardSelectedLikeTags = new Set(prof.likeTags || []);
 
-  // Populate Step 1 fields
   document.getElementById("wizLockedFirstName").textContent = prof.firstName;
   document.getElementById("wizLastNameInput").value = isEmil ? "kabom!" : prof.lastName;
   document.getElementById("wizNicknameInput").value = prof.nickname;
-
-  // Emil Kabom special rule UI
   document.getElementById("wizEmilBanner").classList.toggle("hidden", !isEmil);
   document.getElementById("wizStandardNameBox").classList.toggle("hidden", isEmil);
 
-  // Populate Step 2 fields
   document.getElementById("wizLikesTextInput").value = prof.likesText;
   updateWizardLikeChipsUI();
   updateWizardColorSwatchesUI();
 
-  // Populate Step 3 fields
   document.getElementById("wizNisseWishInput").value = prof.wishNote;
   document.getElementById("wizChristmasWishInput").value = prof.christmasWish;
 
@@ -1074,23 +1207,18 @@ function setWizardStep(stepIdx) {
       dot.classList.toggle("done", i < stepIdx);
     }
   }
-
-  if (stepIdx === 3) {
-    renderWizardStep4Summary();
-  }
+  if (stepIdx === 3) renderWizardStep4Summary();
 }
 
 function updateWizardColorSwatchesUI() {
   document.querySelectorAll("#wizColorSwatches .color-swatch-btn").forEach((btn) => {
-    const idx = Number(btn.getAttribute("data-wiz-color"));
-    btn.classList.toggle("active", idx === wizardColorIdx);
+    btn.classList.toggle("active", Number(btn.getAttribute("data-wiz-color")) === wizardColorIdx);
   });
 }
 
 function updateWizardLikeChipsUI() {
   document.querySelectorAll("#wizLikeChips .like-chip-btn").forEach((btn) => {
-    const tag = btn.getAttribute("data-like-tag");
-    btn.classList.toggle("selected", wizardSelectedLikeTags.has(tag));
+    btn.classList.toggle("selected", wizardSelectedLikeTags.has(btn.getAttribute("data-like-tag")));
   });
 }
 
@@ -1117,9 +1245,7 @@ function renderWizardStep4Summary() {
       <div class="bauble-visual-wrap">
         <div class="bauble-cap"></div>
         ${getNissehueSvg()}
-        <div class="bauble-sphere">
-          <div class="bauble-initials">${escapeHtml(initials)}</div>
-        </div>
+        <div class="bauble-sphere"><div class="bauble-initials">${escapeHtml(initials)}</div></div>
       </div>
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
@@ -1127,7 +1253,7 @@ function renderWizardStep4Summary() {
   `;
 
   document.getElementById("wizSummaryBox").innerHTML = `
-    <div style="margin-bottom: 6px;"><strong>🎅 Dit Navn på træet:</strong> ${escapeHtml(disp)} ${nick ? `("${escapeHtml(nick)}")` : ""}</div>
+    <div style="margin-bottom: 6px;"><strong>🎅 Dit Navn:</strong> ${escapeHtml(disp)} ${nick ? `("${escapeHtml(nick)}")` : ""}</div>
     <div style="margin-bottom: 6px;"><strong>🍫 Kan godt lide:</strong> ${escapeHtml(likesCombined || "Ikke angivet")}</div>
     <div style="margin-bottom: 6px;"><strong>🎁 Ønsker fra Nisseven:</strong> ${escapeHtml(nisseWish || "Ikke angivet")}</div>
     <div><strong>🎄 Ønsker til Jul & andet:</strong> ${escapeHtml(christmasWish || "Ikke angivet")}</div>
@@ -1138,7 +1264,7 @@ async function handleFinishOnboardingWizard() {
   if (!currentUser) return;
   const btn = document.getElementById("wizFinishBtn");
   btn.disabled = true;
-  btn.textContent = "⏳ Gemmer din Nisseprofil...";
+  btn.textContent = "⏳ Gemmer din profil...";
 
   try {
     const isEmil = isEmilPerson(currentUser.name);
@@ -1170,29 +1296,13 @@ async function handleFinishOnboardingWizard() {
     console.error("Fejl ved gemning af onboarding:", e);
   } finally {
     btn.disabled = false;
-    btn.textContent = "🎄 Fuldfør & Træd ind i Nissehuset!";
+    btn.textContent = "🎄 Fuldfør & Træd ind!";
   }
 }
 
 // ============================================================================
-// 🏠 NISSEHUSET: JULEMANDSNYT, JULEJOKE & SUPERMARKEDS-TILBUDSRADAR
+// SUPERMARKET DEALS
 // ============================================================================
-function renderSantaNews() {
-  const item = SANTA_NEWS_ITEMS[currentNewsIdx % SANTA_NEWS_ITEMS.length];
-  document.getElementById("santaNewsHeadline").textContent = item.headline;
-  document.getElementById("santaNewsBody").textContent = item.body;
-  document.getElementById("santaNewsTag").textContent = item.tag;
-}
-
-function renderSantaJoke() {
-  const item = SANTA_JOKES[currentJokeIdx % SANTA_JOKES.length];
-  document.getElementById("santaJokeQuestion").textContent = item.q;
-  const punchEl = document.getElementById("santaJokePunchline");
-  punchEl.textContent = item.a;
-  punchEl.classList.add("hidden");
-  document.getElementById("revealJokeBtn").textContent = "🥁 Vis svar!";
-}
-
 function renderSupermarketDeals() {
   const container = document.getElementById("dealsGridContainer");
   if (!container) return;
@@ -1212,11 +1322,11 @@ function renderSupermarketDeals() {
             <span class="store-tag ${d.storeClass}">${escapeHtml(d.store)}</span>
             <span class="deal-price-tag">${escapeHtml(d.price)}</span>
           </div>
-          <div style="font-size: 1.02rem; font-weight: 900; margin-bottom: 6px; color: #fff;">
+          <div style="font-size: 0.96rem; font-weight: 800; margin-bottom: 5px; color: #fff;">
             ${d.emoji} ${escapeHtml(d.title)}
           </div>
-          <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">
-            💡 ${escapeHtml(d.tip)}
+          <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45;">
+            ${escapeHtml(d.tip)}
           </p>
         </div>
       </div>
@@ -1229,20 +1339,16 @@ function handleRandomGiftIdea() {
   playSound("suspect");
   const pick = SUPERMARKET_DEALS[Math.floor(Math.random() * SUPERMARKET_DEALS.length)];
   const toast = document.getElementById("randomGiftIdeaToast");
-  toast.innerHTML = `🎁 <strong>Dagens Nisse-Gaveidé:</strong> smut forbi <strong>${escapeHtml(pick.store)}</strong> efter <strong>${pick.emoji} ${escapeHtml(pick.title)} (${escapeHtml(pick.price)})</strong> – ${escapeHtml(pick.tip)}`;
+  toast.innerHTML = `🎁 <strong>Hurtig Gave-idé:</strong> ${escapeHtml(pick.store)} har <strong>${pick.emoji} ${escapeHtml(pick.title)} (${escapeHtml(pick.price)})</strong> – ${escapeHtml(pick.tip)}`;
   toast.classList.remove("hidden");
 }
 
 // ============================================================================
-// SECRET TARGET REVEAL (Shows Target's Name, Likes, Nisse-Wish & Christmas Wish!)
+// SECRET TARGET REVEAL
 // ============================================================================
 function toggleRevealTarget() {
-  if (isTargetRevealed) {
-    playSound("pop");
-    hideTargetName();
-  } else {
-    showTargetName();
-  }
+  if (isTargetRevealed) { playSound("pop"); hideTargetName(); }
+  else { showTargetName(); }
 }
 
 function showTargetName() {
@@ -1270,77 +1376,52 @@ function showTargetName() {
     nickEl.textContent = `"${targetProf.nickname}"`;
     nickEl.classList.remove("hidden");
   } else {
-    nickEl.textContent = "";
     nickEl.classList.add("hidden");
   }
 
   const hintLines = [];
-  if (targetProf.likesText) {
-    hintLines.push(`<div><strong>🍫 Kan godt lide:</strong> ${escapeHtml(targetProf.likesText)}</div>`);
-  }
-  if (targetProf.wishNote) {
-    hintLines.push(`<div><strong>🎁 Ønsker af sin nisse:</strong> "${escapeHtml(targetProf.wishNote)}"</div>`);
-  }
-  if (targetProf.christmasWish) {
-    hintLines.push(`<div><strong>🎄 Ønsker sig til jul & andet:</strong> "${escapeHtml(targetProf.christmasWish)}"</div>`);
-  }
+  if (targetProf.likesText) hintLines.push(`<div><strong>🍫 Kan godt lide:</strong> ${escapeHtml(targetProf.likesText)}</div>`);
+  if (targetProf.wishNote) hintLines.push(`<div><strong>🎁 Ønsker af sin nisse:</strong> "${escapeHtml(targetProf.wishNote)}"</div>`);
+  if (targetProf.christmasWish) hintLines.push(`<div><strong>🎄 Ønsker til jul & andet:</strong> "${escapeHtml(targetProf.christmasWish)}"</div>`);
 
-  if (hintLines.length) {
-    wishEl.innerHTML = hintLines.join("<div style='height:4px;'></div>");
-    wishEl.classList.remove("hidden");
-  } else {
-    wishEl.innerHTML = `<em>${escapeHtml(targetProf.displayName)} har ikke skrevet sine ønsker ind endnu.</em>`;
-    wishEl.classList.remove("hidden");
-  }
+  wishEl.innerHTML = hintLines.length
+    ? hintLines.join("<div style='height:4px;'></div>")
+    : `<em>${escapeHtml(targetProf.displayName)} har ikke skrevet sine ønsker endnu.</em>`;
+  wishEl.classList.remove("hidden");
 
-  btn.textContent = "🙈 Skjul navn igen";
-
+  btn.textContent = "🙈 Skjul igen";
   const rect = box.getBoundingClientRect();
   triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
   let secondsLeft = 14;
-  subtextEl.textContent = `Skjules automatisk om ${secondsLeft}s`;
-
+  subtextEl.textContent = `Skjules om ${secondsLeft}s`;
   if (revealTimer) clearInterval(revealTimer);
   revealTimer = setInterval(() => {
     secondsLeft -= 1;
-    if (secondsLeft <= 0) {
-      hideTargetName();
-    } else {
-      subtextEl.textContent = `Skjules automatisk om ${secondsLeft}s`;
-    }
+    if (secondsLeft <= 0) hideTargetName();
+    else subtextEl.textContent = `Skjules om ${secondsLeft}s`;
   }, 1000);
 }
 
 function hideTargetName() {
   isTargetRevealed = false;
-  if (revealTimer) {
-    clearInterval(revealTimer);
-    revealTimer = null;
-  }
-  const box = document.getElementById("targetRevealBox");
-  const hiddenEl = document.getElementById("targetNameHidden");
-  const visibleWrap = document.getElementById("targetNameVisibleWrap");
-  const subtextEl = document.getElementById("targetCountdownText");
-  const btn = document.getElementById("toggleRevealBtn");
-
-  box.classList.remove("revealed");
-  hiddenEl.classList.remove("hidden");
-  visibleWrap.classList.add("hidden");
-  subtextEl.textContent = "👀 Pas på sidemanden!";
-  btn.textContent = "👁️ Vis hvem jeg er nisse for";
+  if (revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+  document.getElementById("targetRevealBox").classList.remove("revealed");
+  document.getElementById("targetNameHidden").classList.remove("hidden");
+  document.getElementById("targetNameVisibleWrap").classList.add("hidden");
+  document.getElementById("targetCountdownText").textContent = "👀 Pas på sidemanden";
+  document.getElementById("toggleRevealBtn").textContent = "👁️ Vis min nisseven";
 }
 
 // ============================================================================
-// PAGE 2: 🎄 MISTÆNKTE & MULIGE (ONLY AUTO-SLIDE THE VERY FIRST TIME!)
+// PAGE: 🎄 MISTÆNKTE & JULEKUGLER (1ST-TIME-ONLY AUTO-SLIDE!)
 // ============================================================================
 function populateFinalGuessDropdown() {
   const select = document.getElementById("finalGuessSelect");
   if (!select || !currentUser) return;
-
   const others = classRoster.filter((n) => n !== currentUser.name);
   select.innerHTML =
-    `<option value="">🤔 Jeg er stadig i tvivl (Intet hovedgæt valgt)</option>` +
+    `<option value="">🤔 Stadig i tvivl...</option>` +
     others
       .map((n) => {
         const prof = getPersonProfile(n);
@@ -1348,31 +1429,25 @@ function populateFinalGuessDropdown() {
         return `<option value="${escapeHtml(n)}">${escapeHtml(label)}</option>`;
       })
       .join("");
-
   select.value = currentUser.topGuess || "";
 }
 
 export function navigateToDetectiveSlide(slideIdx) {
   currentDetectiveSlide = slideIdx;
   const track = document.getElementById("detectiveSliderTrack");
-  if (track) {
-    track.style.transform = `translateX(-${slideIdx * 33.3333}%)`;
-  }
+  if (track) track.style.transform = `translateX(-${slideIdx * 33.3333}%)`;
 
   const classes = ["active-possible", "active-suspect", "active-excluded"];
   document.querySelectorAll(".detective-subtab").forEach((tab) => {
     const idx = Number(tab.getAttribute("data-detective-slide"));
     tab.classList.remove("active-possible", "active-suspect", "active-excluded");
-    if (idx === slideIdx) {
-      tab.classList.add(classes[idx]);
-    }
+    if (idx === slideIdx) tab.classList.add(classes[idx]);
   });
 }
 
 function setDetectiveLayoutMode(mode) {
   detectiveLayoutMode = mode;
   playSound("pop");
-
   document.getElementById("viewModeGridBtn").classList.toggle("active", mode === "grid");
   document.getElementById("viewModeFreeBtn").classList.toggle("active", mode === "free");
   document.getElementById("resetPositionsBtn").classList.toggle("hidden", mode !== "free");
@@ -1382,37 +1457,25 @@ function setDetectiveLayoutMode(mode) {
     el.classList.toggle("layout-grid", mode === "grid");
     el.classList.toggle("layout-free", mode === "free");
   });
-
   renderBaubleArenas();
 }
 
-function getClassmateStatus(name) {
-  if (!currentUser) return "possible";
-  return currentUser.statuses[name] || "possible";
-}
-
-function getClassmateNote(name) {
-  if (!currentUser) return "";
-  return currentUser.notes[name] || "";
-}
-
+function getClassmateStatus(name) { return currentUser ? currentUser.statuses[name] || "possible" : "possible"; }
+function getClassmateNote(name) { return currentUser ? currentUser.notes[name] || "" : ""; }
 function getBaubleInitials(name) {
   const parts = String(name || "").trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   return String(name || "N").slice(0, 2).toUpperCase();
 }
 
 function getNissehueSvg() {
   return `
     <svg class="nissehue-svg" viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 50 C 18 18, 52 6, 86 30 C 70 28, 56 36, 52 50 Z" fill="#e11d38"/>
-      <path d="M14 50 C 20 22, 50 10, 86 30 C 74 24, 45 25, 34 50 Z" fill="#f43f5e" opacity="0.65"/>
+      <path d="M14 50 C 18 18, 52 6, 86 30 C 70 28, 56 36, 52 50 Z" fill="#c8233c"/>
+      <path d="M14 50 C 20 22, 50 10, 86 30 C 74 24, 45 25, 34 50 Z" fill="#f43f5e" opacity="0.55"/>
       <rect x="8" y="45" width="52" height="13" rx="6.5" fill="#ffffff"/>
       <rect x="10" y="51" width="48" height="6" rx="3" fill="#e2e8f0"/>
       <circle cx="87" cy="32" r="9.5" fill="#ffffff"/>
-      <circle cx="85" cy="30" r="6" fill="#f8fafc"/>
     </svg>
   `;
 }
@@ -1422,7 +1485,6 @@ function createBaubleHtml(originalName, index) {
   const note = getClassmateNote(originalName);
   const prof = getPersonProfile(originalName);
   const initials = getBaubleInitials(prof.displayName);
-  const colorIdx = prof.colorIdx;
   const isSelf = currentUser && originalName === currentUser.name;
   const isTopGuess = currentUser && currentUser.topGuess === originalName;
 
@@ -1431,28 +1493,23 @@ function createBaubleHtml(originalName, index) {
       ? currentUser.positions[originalName]
       : { dx: 0, dy: 0 };
 
-  const statusClass =
-    status === "suspect" ? "is-suspect" : status === "excluded" ? "is-excluded" : "";
+  const statusClass = status === "suspect" ? "is-suspect" : status === "excluded" ? "is-excluded" : "";
 
   return `
     <div
-      class="julekugle-item bauble-color-${colorIdx} ${statusClass} ${isTopGuess ? "is-top-guess" : ""}"
+      class="julekugle-item bauble-color-${prof.colorIdx} ${statusClass} ${isTopGuess ? "is-top-guess" : ""}"
       data-person="${escapeHtml(originalName)}"
       data-dx="${pos.dx || 0}"
       data-dy="${pos.dy || 0}"
-      style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.025}s;"
+      style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.02}s;"
     >
-      ${
-        isTopGuess
-          ? `<div style="font-size: 0.66rem; font-weight: 900; background: var(--gold); color: #451a03; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 MIT HOVEDGÆT</div>`
-          : ""
-      }
+      ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 HOVEDGÆT</div>` : ""}
       <div class="bauble-visual-wrap">
         <div class="bauble-cap"></div>
         ${getNissehueSvg()}
         <div class="bauble-sphere">
           <div class="bauble-initials">${escapeHtml(initials)}</div>
-          ${isSelf ? `<div style="font-size: 0.62rem; background: rgba(0,0,0,0.5); padding: 1px 6px; border-radius: 99px;">Dig</div>` : ""}
+          ${isSelf ? `<div style="font-size: 0.6rem; background: rgba(0,0,0,0.45); padding: 1px 6px; border-radius: 99px;">Dig</div>` : ""}
         </div>
       </div>
 
@@ -1461,21 +1518,9 @@ function createBaubleHtml(originalName, index) {
       ${note ? `<div class="bauble-note-snippet" title="${escapeHtml(note)}">📝 ${escapeHtml(note)}</div>` : ""}
 
       <div class="bauble-action-row">
-        ${
-          status !== "possible"
-            ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}" title="Flyt til Mulige">🎄 Mulig</button>`
-            : ""
-        }
-        ${
-          status !== "suspect"
-            ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}" title="Markér som Mistænkt">⭐ Mistænk</button>`
-            : ""
-        }
-        ${
-          status !== "excluded"
-            ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}" title="Udeluk">❄️ Udeluk</button>`
-            : ""
-        }
+        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">🎄 Mulig</button>` : ""}
+        ${status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">⭐ Mistænk</button>` : ""}
+        ${status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">❄️ Udeluk</button>` : ""}
       </div>
     </div>
   `;
@@ -1483,21 +1528,15 @@ function createBaubleHtml(originalName, index) {
 
 function renderBaubleArenas() {
   if (!currentUser) return;
-
   const possibleNames = [];
   const suspectNames = [];
   const excludedNames = [];
 
   classRoster.forEach((name, idx) => {
     const st = getClassmateStatus(name);
-    if (st === "excluded") {
-      excludedNames.push({ name, idx });
-    } else if (st === "suspect") {
-      suspectNames.push({ name, idx });
-      possibleNames.push({ name, idx });
-    } else {
-      possibleNames.push({ name, idx });
-    }
+    if (st === "excluded") excludedNames.push({ name, idx });
+    else if (st === "suspect") { suspectNames.push({ name, idx }); possibleNames.push({ name, idx }); }
+    else possibleNames.push({ name, idx });
   });
 
   document.getElementById("navCountPossible").textContent = possibleNames.length;
@@ -1509,62 +1548,36 @@ function renderBaubleArenas() {
   const q = searchQuery.trim().toLowerCase();
   const matchesFilter = (item) => {
     if (!q) return true;
-    const note = getClassmateNote(item.name).toLowerCase();
     const prof = getPersonProfile(item.name);
     return (
       item.name.toLowerCase().includes(q) ||
       prof.displayName.toLowerCase().includes(q) ||
       prof.nickname.toLowerCase().includes(q) ||
-      note.includes(q)
+      getClassmateNote(item.name).toLowerCase().includes(q)
     );
   };
 
-  renderSingleArena(
-    "arenaPossible",
-    possibleNames.filter(matchesFilter),
-    "Ingen mulige julekugler her! Du kan flytte folk tilbage fra Udelukkede hvis du kommer i tvivl."
-  );
-  renderSingleArena(
-    "arenaSuspect",
-    suspectNames.filter(matchesFilter),
-    "Ingen hovedmistænkte endnu! Klik på '⭐ Mistænk' på en julekugle eller træk kuglen op på denne fane."
-  );
-  renderSingleArena(
-    "arenaExcluded",
-    excludedNames.filter(matchesFilter),
-    "Ingen udelukkede endnu! Når du klikker '❄️ Udeluk' eller trækker en julekugle herop, glider den herover."
-  );
+  renderSingleArena("arenaPossible", possibleNames.filter(matchesFilter), "Ingen mulige julekugler her.");
+  renderSingleArena("arenaSuspect", suspectNames.filter(matchesFilter), "Ingen hovedmistænkte endnu.");
+  renderSingleArena("arenaExcluded", excludedNames.filter(matchesFilter), "Ingen udelukkede endnu.");
 }
 
 function renderSingleArena(elementId, items, emptyMessage) {
   const el = document.getElementById(elementId);
   if (!items.length) {
-    el.innerHTML = `
-      <div style="grid-column: 1 / -1; margin: auto; text-align: center; max-width: 380px; color: var(--text-muted); padding: 48px 16px;">
-        <div style="font-size: 2.6rem; margin-bottom: 10px; opacity: 0.75;">🎄</div>
-        <p style="font-size: 0.92rem;">${escapeHtml(emptyMessage)}</p>
-      </div>
-    `;
+    el.innerHTML = `<div style="grid-column: 1 / -1; margin: auto; text-align: center; color: var(--text-muted); padding: 48px 16px;">${escapeHtml(emptyMessage)}</div>`;
     return;
   }
-
   el.innerHTML = items.map((item) => createBaubleHtml(item.name, item.idx)).join("");
 }
 
 function setupBaubleInteractions() {
-  const arenas = [
-    document.getElementById("arenaPossible"),
-    document.getElementById("arenaSuspect"),
-    document.getElementById("arenaExcluded")
-  ];
-
-  arenas.forEach((arena) => {
-    arena.addEventListener("pointerdown", handleBaublePointerDown);
+  ["arenaPossible", "arenaSuspect", "arenaExcluded"].forEach((id) => {
+    document.getElementById(id).addEventListener("pointerdown", handleBaublePointerDown);
   });
 
   document.getElementById("viewModeGridBtn").addEventListener("click", () => setDetectiveLayoutMode("grid"));
   document.getElementById("viewModeFreeBtn").addEventListener("click", () => setDetectiveLayoutMode("free"));
-
   document.getElementById("resetPositionsBtn").addEventListener("click", () => {
     if (!currentUser) return;
     playSound("pop");
@@ -1576,12 +1589,8 @@ function setupBaubleInteractions() {
   document.getElementById("finalGuessSelect").addEventListener("change", (e) => {
     if (!currentUser) return;
     currentUser.topGuess = e.target.value;
-    if (currentUser.topGuess) {
-      playSound("suspect");
-      triggerConfettiBurst();
-    } else {
-      playSound("pop");
-    }
+    if (currentUser.topGuess) { playSound("suspect"); triggerConfettiBurst(); }
+    else playSound("pop");
     renderBaubleArenas();
     saveCurrentUserProgress();
   });
@@ -1591,10 +1600,7 @@ function handleBaublePointerDown(e) {
   const quickBtn = e.target.closest("[data-quick-status]");
   if (quickBtn) {
     e.stopPropagation();
-    const person = quickBtn.getAttribute("data-person");
-    const targetStatus = quickBtn.getAttribute("data-quick-status");
-    const baubleEl = quickBtn.closest(".julekugle-item");
-    animateAndChangePersonStatus(person, targetStatus, baubleEl);
+    animateAndChangePersonStatus(quickBtn.getAttribute("data-person"), quickBtn.getAttribute("data-quick-status"), quickBtn.closest(".julekugle-item"));
     return;
   }
 
@@ -1607,43 +1613,27 @@ function handleBaublePointerDown(e) {
   const startY = e.clientY;
   const initialDx = Number(bauble.getAttribute("data-dx") || 0);
   const initialDy = Number(bauble.getAttribute("data-dy") || 0);
-
   let hasMoved = false;
   let hoveredDropTarget = null;
 
   bauble.setPointerCapture(e.pointerId);
   bauble.classList.add("dragging");
-
   const dropTargets = Array.from(document.querySelectorAll("[data-drop-status]"));
 
   function onPointerMove(moveEvent) {
-    const deltaX = moveEvent.clientX - startX;
-    const deltaY = moveEvent.clientY - startY;
-
-    if (Math.abs(deltaX) > 6 || Math.abs(deltaY) > 6) {
+    const dx = moveEvent.clientX - startX;
+    const dy = moveEvent.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
       if (!hasMoved) playSound("pop");
       hasMoved = true;
     }
-
-    const nextDx = initialDx + deltaX;
-    const nextDy = initialDy + deltaY;
-    bauble.style.transform = `translate(${nextDx}px, ${nextDy}px) scale(1.08) rotate(${Math.max(-10, Math.min(10, deltaX * 0.07))}deg)`;
-
+    bauble.style.transform = `translate(${initialDx + dx}px, ${initialDy + dy}px) scale(1.08)`;
     hoveredDropTarget = null;
     for (const target of dropTargets) {
       const rect = target.getBoundingClientRect();
-      const inside =
-        moveEvent.clientX >= rect.left &&
-        moveEvent.clientX <= rect.right &&
-        moveEvent.clientY >= rect.top &&
-        moveEvent.clientY <= rect.bottom;
-
-      if (inside) {
-        hoveredDropTarget = target;
-        target.classList.add("drag-active-target");
-      } else {
-        target.classList.remove("drag-active-target");
-      }
+      const inside = moveEvent.clientX >= rect.left && moveEvent.clientX <= rect.right && moveEvent.clientY >= rect.top && moveEvent.clientY <= rect.bottom;
+      target.classList.toggle("drag-active-target", inside);
+      if (inside) hoveredDropTarget = target;
     }
   }
 
@@ -1653,7 +1643,6 @@ function handleBaublePointerDown(e) {
     bauble.removeEventListener("pointermove", onPointerMove);
     bauble.removeEventListener("pointerup", onPointerUp);
     bauble.removeEventListener("pointercancel", onPointerUp);
-
     dropTargets.forEach((t) => t.classList.remove("drag-active-target"));
 
     if (!hasMoved) {
@@ -1679,7 +1668,6 @@ function handleBaublePointerDown(e) {
       bauble.setAttribute("data-dx", finalDx);
       bauble.setAttribute("data-dy", finalDy);
       bauble.style.transform = `translate(${finalDx}px, ${finalDy}px)`;
-
       if (!currentUser.positions) currentUser.positions = {};
       currentUser.positions[person] = { dx: finalDx, dy: finalDy };
       saveCurrentUserProgress();
@@ -1693,10 +1681,8 @@ function handleBaublePointerDown(e) {
   bauble.addEventListener("pointercancel", onPointerUp);
 }
 
-// ONLY AUTO-SLIDE THE VERY FIRST TIME a user excludes/suspects someone!
 function animateAndChangePersonStatus(person, newStatus, baubleEl = null) {
   if (!currentUser) return;
-
   if (newStatus === "excluded") playSound("freeze");
   else if (newStatus === "suspect") playSound("suspect");
   else playSound("pop");
@@ -1713,7 +1699,6 @@ function animateAndChangePersonStatus(person, newStatus, baubleEl = null) {
   currentUser.statuses[person] = newStatus;
   saveCurrentUserProgress();
 
-  // Check if this user has already experienced the auto-slide once
   const autoSlideKey = AUTO_SLIDE_ONCE_KEY_PREFIX + currentUser.name;
   const hasAutoSlidBefore = localStorage.getItem(autoSlideKey) === "true";
 
@@ -1734,33 +1719,24 @@ function openBaubleModal(person) {
   activeModalPerson = person;
   const prof = getPersonProfile(person);
 
-  const modal = document.getElementById("baubleModal");
   document.getElementById("modalPersonName").textContent = `🎅 ${prof.displayName}`;
   document.getElementById("modalPersonNickname").textContent = prof.nickname ? `"${prof.nickname}"` : "";
   document.getElementById("modalNoteTextarea").value = getClassmateNote(person);
 
   const currentStatus = getClassmateStatus(person);
   document.querySelectorAll(".modal-status-btn").forEach((btn) => {
-    const st = btn.getAttribute("data-set-status");
-    if (st === currentStatus) {
-      btn.style.background = "var(--crimson)";
-      btn.style.borderColor = "var(--gold)";
-    } else {
-      btn.style.background = "";
-      btn.style.borderColor = "";
-    }
+    const active = btn.getAttribute("data-set-status") === currentStatus;
+    btn.style.background = active ? "var(--crimson)" : "";
+    btn.style.borderColor = active ? "var(--gold)" : "";
   });
 
   const finalGuessBtn = document.getElementById("modalSetFinalGuessBtn");
-  if (currentUser.topGuess === person) {
-    finalGuessBtn.textContent = "🎯 Valgt som dit officielle Hovedgæt! (Klik for at fjerne)";
-    finalGuessBtn.style.background = "rgba(251,191,36,0.22)";
-  } else {
-    finalGuessBtn.textContent = "🎯 Vælg som mit officielle Hovedgæt til afsløringen!";
-    finalGuessBtn.style.background = "";
-  }
+  finalGuessBtn.textContent =
+    currentUser.topGuess === person
+      ? "🎯 Valgt som dit Hovedgæt! (Klik for at fjerne)"
+      : "🎯 Vælg som mit officielle Hovedgæt til afsløringen";
 
-  modal.classList.remove("hidden");
+  document.getElementById("baubleModal").classList.remove("hidden");
 }
 
 function closeBaubleModal() {
@@ -1771,8 +1747,7 @@ function closeBaubleModal() {
 function handleSaveBaubleModal() {
   if (!currentUser || !activeModalPerson) return;
   playSound("pop");
-  const noteVal = document.getElementById("modalNoteTextarea").value.trim();
-  currentUser.notes[activeModalPerson] = noteVal;
+  currentUser.notes[activeModalPerson] = document.getElementById("modalNoteTextarea").value.trim();
   saveCurrentUserProgress();
   renderBaubleArenas();
   renderMySavedNotesList();
@@ -1780,21 +1755,13 @@ function handleSaveBaubleModal() {
 }
 
 // ============================================================================
-// PAGE 4: 👤 MIN PROFIL (LOCKED FORNAVN + EDITABLE EFTERNAVN / EMIL KABOM!)
+// PROFILE PAGE
 // ============================================================================
 function formatDanishTimestamp(isoStr) {
   if (!isoStr) return "";
   try {
-    const d = new Date(isoStr);
-    return d.toLocaleString("da-DK", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  } catch (_) {
-    return isoStr;
-  }
+    return new Date(isoStr).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  } catch (_) { return isoStr; }
 }
 
 function populateProfileForm() {
@@ -1810,16 +1777,11 @@ function populateProfileForm() {
   document.getElementById("profileWishInput").value = prof.wishNote;
   document.getElementById("profileChristmasWishInput").value = prof.christmasWish;
 
-  // Toggle Emil Kabom rule banner on Profile
   document.getElementById("profileEmilNotice").classList.toggle("hidden", !isEmil);
   document.getElementById("profileStandardNameRow").classList.toggle("hidden", isEmil);
 
-  const regTextEl = document.getElementById("profileRegisteredAtText");
-  if (prof.registeredAt) {
-    regTextEl.textContent = `✅ Oprettet: ${formatDanishTimestamp(prof.registeredAt)}`;
-  } else {
-    regTextEl.textContent = "";
-  }
+  const regEl = document.getElementById("profileRegisteredAtText");
+  regEl.textContent = prof.registeredAt ? `✅ Oprettet: ${formatDanishTimestamp(prof.registeredAt)}` : "";
 
   selectedProfileColorIdx = prof.colorIdx;
   updateProfileSwatchesUI();
@@ -1828,8 +1790,7 @@ function populateProfileForm() {
 
 function updateProfileSwatchesUI() {
   document.querySelectorAll("#profileColorSwatches .color-swatch-btn").forEach((btn) => {
-    const idx = Number(btn.getAttribute("data-color-idx"));
-    btn.classList.toggle("active", idx === selectedProfileColorIdx);
+    btn.classList.toggle("active", Number(btn.getAttribute("data-color-idx")) === selectedProfileColorIdx);
   });
 }
 
@@ -1838,17 +1799,13 @@ function renderProfileBaublePreview() {
   const lastName = document.getElementById("profileLastNameInput").value.trim();
   const disp = buildLockedDisplayName(currentUser.name, lastName);
   const nick = document.getElementById("profileNicknameInput").value.trim();
-  const initials = getBaubleInitials(disp);
 
-  const previewEl = document.getElementById("profileBaublePreview");
-  previewEl.innerHTML = `
+  document.getElementById("profileBaublePreview").innerHTML = `
     <div class="julekugle-item bauble-color-${selectedProfileColorIdx}" style="cursor: default; width: 150px;">
       <div class="bauble-visual-wrap">
         <div class="bauble-cap"></div>
         ${getNissehueSvg()}
-        <div class="bauble-sphere">
-          <div class="bauble-initials">${escapeHtml(initials)}</div>
-        </div>
+        <div class="bauble-sphere"><div class="bauble-initials">${escapeHtml(getBaubleInitials(disp))}</div></div>
       </div>
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
@@ -1859,33 +1816,26 @@ function renderProfileBaublePreview() {
 async function handleSaveProfileForm(e) {
   e.preventDefault();
   if (!currentUser) return;
-
   const isEmil = isEmilPerson(currentUser.name);
-  const lastName = isEmil ? "kabom!" : document.getElementById("profileLastNameInput").value.trim();
-  const nickname = document.getElementById("profileNicknameInput").value.trim();
-  const likesText = document.getElementById("profileLikesInput").value.trim();
-  const wishNote = document.getElementById("profileWishInput").value.trim();
-  const christmasWish = document.getElementById("profileChristmasWishInput").value.trim();
 
   await savePublicPersonProfile(currentUser.name, {
-    lastName,
-    nickname,
+    lastName: isEmil ? "kabom!" : document.getElementById("profileLastNameInput").value.trim(),
+    nickname: document.getElementById("profileNicknameInput").value.trim(),
     colorIdx: selectedProfileColorIdx,
-    likesText,
-    wishNote,
-    christmasWish
+    likesText: document.getElementById("profileLikesInput").value.trim(),
+    wishNote: document.getElementById("profileWishInput").value.trim(),
+    christmasWish: document.getElementById("profileChristmasWishInput").value.trim()
   });
 
   playSound("suspect");
   triggerConfettiBurst();
-
   refreshHeaderAndHomeUI();
   renderBaubleArenas();
   populateProfileForm();
   renderStudentDropdown();
 
   const alertEl = document.getElementById("profileSaveAlert");
-  alertEl.textContent = "✨ Din nisseprofil, julekugle-farve og dine ønsker er gemt!";
+  alertEl.textContent = "✨ Din nisseprofil er gemt!";
   alertEl.classList.remove("hidden");
   setTimeout(() => alertEl.classList.add("hidden"), 4000);
 }
@@ -1894,69 +1844,40 @@ function renderMySavedNotesList() {
   const container = document.getElementById("mySavedNotesList");
   if (!container || !currentUser) return;
 
-  const entries = Object.entries(currentUser.notes || {}).filter(([, note]) => note && note.trim());
-
+  const entries = Object.entries(currentUser.notes || {}).filter(([, n]) => n && n.trim());
   const guessHtml = currentUser.topGuess
-    ? `<div class="challenge-item incoming-hot" style="margin-bottom: 10px;">
-         <div>
-           <div style="font-size: 0.72rem; font-weight: 900; color: var(--gold-light); text-transform: uppercase;">🎯 Dit officielle Hovedgæt til afsløringen</div>
-           <div style="font-size: 1.05rem; font-weight: 900; margin-top: 2px;">${escapeHtml(getDisplayName(currentUser.topGuess))}</div>
-         </div>
-       </div>`
+    ? `<div class="hairline-row"><span style="color:var(--gold-light); font-weight:800;">🎯 Dit Hovedgæt til afsløringen:</span><strong>${escapeHtml(getDisplayName(currentUser.topGuess))}</strong></div>`
     : "";
 
   if (!entries.length) {
-    container.innerHTML =
-      guessHtml +
-      `<div style="padding: 16px; border-radius: 12px; background: rgba(5,14,10,0.45); border: 1px dashed rgba(255,255,255,0.14); color: var(--text-muted); font-size: 0.86rem;">
-         Du har ikke skrevet nogen detektiv-noter endnu. Klik på en julekugle under <strong>🎄 Mistænkte</strong> for at skrive spor!
-       </div>`;
+    container.innerHTML = guessHtml + `<div style="padding: 12px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen detektiv-noter skrevet endnu.</div>`;
     return;
   }
 
   container.innerHTML =
     guessHtml +
     entries
-      .map(([person, note]) => {
-        const disp = getDisplayName(person);
-        const st = getClassmateStatus(person);
-        const badge = st === "suspect" ? "⭐ Mistænkt" : st === "excluded" ? "❄️ Udelukket" : "🎄 Mulig";
-        return `
-          <div class="challenge-item">
-            <div>
-              <div style="font-size: 0.75rem; font-weight: 800; color: var(--gold-light);">
-                ${escapeHtml(disp)} • ${badge}
-              </div>
-              <div style="font-size: 0.92rem; margin-top: 2px;">
-                "📝 ${escapeHtml(note)}"
-              </div>
-            </div>
-          </div>
-        `;
-      })
+      .map(([p, n]) => `<div class="hairline-row"><div><strong style="color:var(--gold-light);">${escapeHtml(getDisplayName(p))}</strong><div style="font-size:0.9rem;">"${escapeHtml(n)}"</div></div></div>`)
       .join("");
 }
 
 // ============================================================================
-// ADMIN PANEL: ✅ OPRETTELSES-STATUS, 🎉 AFSLØRINGS-SHOW & 📋 GOOGLE SHEETS
+// ADMIN PANEL (Oprettelser + Smid Af, Julekalender-Redaktør, Afsløring & Sheets)
 // ============================================================================
 async function handleAdminUnlock(e) {
   e.preventDefault();
   const code = document.getElementById("adminCodeInput").value.trim();
   const alertEl = document.getElementById("adminAuthAlert");
 
-  const inputHash = await computeAdminCodeHash(code);
-
-  if (inputHash === ADMIN_CODE_HASH) {
+  if ((await computeAdminCodeHash(code)) === ADMIN_CODE_HASH) {
     playSound("reveal");
     alertEl.classList.add("hidden");
     document.getElementById("adminLockBox").classList.add("hidden");
     document.getElementById("adminContentBox").classList.remove("hidden");
 
-    const pasteInput = document.getElementById("sheetPasteInput");
-    if (!pasteInput.value.trim()) {
-      loadDemoRowsIntoAdmin();
-    }
+    initAdminCalendarDaySelector();
+    renderAdminCalendarPublishedList();
+    if (!document.getElementById("sheetPasteInput").value.trim()) loadDemoRowsIntoAdmin();
     await renderAdminRegistrationsDashboard();
   } else {
     playSound("miss");
@@ -1973,108 +1894,68 @@ async function renderAdminRegistrationsDashboard() {
   await loadClassRosterAndProfiles();
 
   let registeredCount = 0;
-  const rowsHtml = classRoster
+  container.innerHTML = classRoster
     .map((originalName) => {
       const prof = getPersonProfile(originalName);
       if (prof.onboardingCompleted) registeredCount++;
 
-      const statusBadge = prof.onboardingCompleted
-        ? `<span style="background: rgba(16,185,129,0.22); border: 1px solid var(--emerald); color: var(--emerald-light); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;">
-             ✅ Oprettet: ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}
-           </span>`
-        : `<span style="background: rgba(251,191,36,0.16); border: 1px solid rgba(251,191,36,0.4); color: var(--gold-light); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;">
-             ⏳ Mangler at logge ind første gang
-           </span>`;
-
-      const detailsLines = [];
-      if (prof.likesText) detailsLines.push(`🍫 <strong>Kan lide:</strong> ${escapeHtml(prof.likesText)}`);
-      if (prof.wishNote) detailsLines.push(`🎁 <strong>Nisse-ønske:</strong> "${escapeHtml(prof.wishNote)}"`);
-      if (prof.christmasWish) detailsLines.push(`🎄 <strong>Juleønske:</strong> "${escapeHtml(prof.christmasWish)}"`);
+      const statusHtml = prof.onboardingCompleted
+        ? `<span style="color: var(--emerald-light); font-size: 0.8rem; font-weight: 800;">✅ Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
+        : `<span style="color: var(--text-dim); font-size: 0.8rem;">⏳ Ikke oprettet endnu</span>`;
 
       return `
-        <div class="challenge-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <div>
-              <strong style="font-size: 1rem; color: #fff;">🎅 ${escapeHtml(prof.displayName)}</strong>
-              ${prof.displayName !== originalName ? `<span style="font-size: 0.8rem; color: var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
-              ${prof.nickname ? `<span style="font-size: 0.8rem; color: var(--gold-light); font-weight: 700;"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
-            </div>
-            ${statusBadge}
+        <div class="hairline-row">
+          <div>
+            <strong>🎅 ${escapeHtml(prof.displayName)}</strong>
+            ${prof.displayName !== originalName ? `<span style="font-size:0.78rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
+            ${prof.nickname ? `<span style="font-size:0.78rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
+            <div style="margin-top:2px;">${statusHtml}</div>
           </div>
-          ${
-            detailsLines.length
-              ? `<div style="font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.03); padding: 8px 10px; border-radius: 8px; margin-top: 2px;">
-                   ${detailsLines.join(" &nbsp;|&nbsp; ")}
-                 </div>`
-              : ""
-          }
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            data-kick-reset="${escapeHtml(originalName)}"
+            style="border-color: rgba(244,63,94,0.45); color: #fda4af;"
+            title="Smid brugeren af og nulstil deres oprettelses-status"
+          >
+            🔄 Smid af / Nulstil
+          </button>
         </div>
       `;
     })
     .join("");
 
-  if (countBadge) {
-    countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
-  }
-  container.innerHTML = rowsHtml || `<div style="padding: 14px; color: var(--text-muted);">Ingen elever på klasselisten endnu.</div>`;
+  if (countBadge) countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
 }
 
 async function renderAdminRevealShowDashboard() {
   const container = document.getElementById("adminRevealNotesContainer");
   if (!container) return;
+  const all = await fetchAllRevealNotesForAdmin();
 
-  container.innerHTML = `<div style="padding: 14px; color: var(--text-muted);">Henter klassens gemte noter og gæt...</div>`;
-  const allRevealEntries = await fetchAllRevealNotesForAdmin();
-
-  if (!allRevealEntries.length) {
-    container.innerHTML = `
-      <div style="padding: 18px; border-radius: 14px; background: rgba(0,0,0,0.3); border: 1px dashed rgba(255,255,255,0.16); color: var(--text-muted); font-size: 0.88rem;">
-        Ingen elever har gemt noter eller hovedgæt endnu. Så snart eleverne skriver noter på julekuglerne eller vælger deres hovedgæt, dukker de op her!
-      </div>
-    `;
+  if (!all.length) {
+    container.innerHTML = `<div style="padding: 14px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen elever har gemt noter eller gæt endnu.</div>`;
     return;
   }
 
-  container.innerHTML = allRevealEntries
+  container.innerHTML = all
     .sort((a, b) => (a.studentName || "").localeCompare(b.studentName || "", "da"))
     .map((entry) => {
-      const studentDisp = getDisplayName(entry.studentName);
-      const guessDisp = entry.topGuess ? getDisplayName(entry.topGuess) : "Intet hovedgæt valgt endnu";
-      const suspectsList = (entry.suspects || []).map((s) => getDisplayName(s));
       const notesEntries = Object.entries(entry.notes || {});
-
       return `
-        <div class="challenge-item" style="flex-direction: column; align-items: stretch; gap: 8px; background: rgba(4,12,9,0.75); border-color: rgba(251,191,36,0.35);">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <strong style="font-size: 1.05rem; color: #fff;">🎅 ${escapeHtml(studentDisp)}</strong>
-            <span style="background: rgba(251,191,36,0.2); border: 1px solid var(--gold); color: var(--gold-light); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;">
-              🎯 Gætter på: ${escapeHtml(guessDisp)}
+        <div class="hairline-row" style="flex-direction: column; align-items: stretch;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:1rem;">🎅 ${escapeHtml(getDisplayName(entry.studentName))}</strong>
+            <span style="color:var(--gold-light); font-weight:800; font-size:0.84rem;">
+              🎯 Gætter på: ${entry.topGuess ? escapeHtml(getDisplayName(entry.topGuess)) : "Ingen endnu"}
             </span>
           </div>
           ${
-            suspectsList.length
-              ? `<div style="font-size: 0.82rem; color: var(--text-muted);">
-                   ⭐ Mistænkte på træet: <strong style="color: #fff;">${escapeHtml(suspectsList.join(", "))}</strong>
+            notesEntries.length
+              ? `<div style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
+                   ${notesEntries.map(([p, n]) => `<div>• Om <strong>${escapeHtml(getDisplayName(p))}</strong>: <em>"${escapeHtml(n)}"</em></div>`).join("")}
                  </div>`
               : ""
-          }
-          ${
-            notesEntries.length
-              ? `<div style="background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 12px; margin-top: 4px;">
-                   <div style="font-size: 0.74rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase; margin-bottom: 6px;">
-                     📝 ${escapeHtml(studentDisp)}s Detektiv-Noter (${notesEntries.length}):
-                   </div>
-                   ${notesEntries
-                     .map(
-                       ([person, note]) => `
-                       <div style="font-size: 0.85rem; margin-bottom: 4px;">
-                         • Om <strong>${escapeHtml(getDisplayName(person))}</strong>: <em>"${escapeHtml(note)}"</em>
-                       </div>
-                     `
-                     )
-                     .join("")}
-                 </div>`
-              : `<div style="font-size: 0.8rem; color: var(--text-dim);">Ingen tekst-noter skrevet endnu.</div>`
           }
         </div>
       `;
@@ -2083,67 +1964,32 @@ async function renderAdminRevealShowDashboard() {
 }
 
 function parseGoogleSheetsText(rawText) {
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  if (!lines.length) return [];
-
+  const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const rows = [];
-
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    let parts = line.includes("\t")
-      ? line.split("\t")
-      : line.includes(";")
-      ? line.split(";")
-      : line.split(",");
-
-    parts = parts.map((p) => p.trim()).filter((p, idx, arr) => !(idx === arr.length - 1 && p === ""));
-
-    if (i === 0) {
-      const firstLower = (parts[0] || "").toLowerCase();
-      const secondLower = (parts[1] || "").toLowerCase();
-      if (
-        (firstLower === "navn" || firstLower === "elev") &&
-        (secondLower.includes("pin") || secondLower.includes("nisse") || secondLower.includes("modtager"))
-      ) {
-        continue;
-      }
-    }
-
-    if (parts.length === 2) {
-      rows.push({ name: parts[0], pin: "", targetName: parts[1] });
-    } else if (parts.length >= 3) {
-      if (/^\d{4}$/.test(parts[1])) {
-        rows.push({ name: parts[0], pin: parts[1], targetName: parts[2] });
-      } else if (/^\d{4}$/.test(parts[2])) {
-        rows.push({ name: parts[0], targetName: parts[1], pin: parts[2] });
-      } else {
-        rows.push({ name: parts[0], pin: parts[1], targetName: parts[2] });
-      }
+    let parts = (lines[i].includes("\t") ? lines[i].split("\t") : lines[i].includes(";") ? lines[i].split(";") : lines[i].split(",")).map((p) => p.trim());
+    if (i === 0 && ["navn", "elev"].includes((parts[0] || "").toLowerCase())) continue;
+    if (parts.length === 2) rows.push({ name: parts[0], pin: "", targetName: parts[1] });
+    else if (parts.length >= 3) {
+      if (/^\d{4}$/.test(parts[1])) rows.push({ name: parts[0], pin: parts[1], targetName: parts[2] });
+      else if (/^\d{4}$/.test(parts[2])) rows.push({ name: parts[0], targetName: parts[1], pin: parts[2] });
+      else rows.push({ name: parts[0], pin: parts[1], targetName: parts[2] });
     }
   }
-
   return rows;
 }
 
 function generateRandom4DigitPin(usedPins) {
   const blocked = new Set(["0000", "1111", "2222", "3333", "4444", "5555", "6666", "7777", "8888", "9999", "1234", "4321"]);
-  for (let attempt = 0; attempt < 500; attempt++) {
+  for (let i = 0; i < 500; i++) {
     const pin = String(Math.floor(1000 + Math.random() * 9000));
-    if (!blocked.has(pin) && !usedPins.has(pin)) {
-      usedPins.add(pin);
-      return pin;
-    }
+    if (!blocked.has(pin) && !usedPins.has(pin)) { usedPins.add(pin); return pin; }
   }
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
 function handleSheetTextChanged() {
-  const raw = document.getElementById("sheetPasteInput").value;
-  adminParsedRows = parseGoogleSheetsText(raw);
+  adminParsedRows = parseGoogleSheetsText(document.getElementById("sheetPasteInput").value);
   renderAdminPreviewAndValidate();
 }
 
@@ -2151,86 +1997,24 @@ function handleGeneratePins() {
   playSound("pop");
   if (!adminParsedRows.length) handleSheetTextChanged();
   if (!adminParsedRows.length) return;
-
   const usedPins = new Set(adminParsedRows.map((r) => r.pin).filter((p) => /^\d{4}$/.test(p)));
-  const allAlreadyHaveValidPin = adminParsedRows.every((r) => /^\d{4}$/.test(r.pin));
-  if (allAlreadyHaveValidPin) usedPins.clear();
-
-  adminParsedRows = adminParsedRows.map((row) => ({
-    ...row,
-    pin: !allAlreadyHaveValidPin && /^\d{4}$/.test(row.pin) ? row.pin : generateRandom4DigitPin(usedPins)
-  }));
-
-  syncAdminRowsToTextarea();
+  const allHave = adminParsedRows.every((r) => /^\d{4}$/.test(r.pin));
+  if (allHave) usedPins.clear();
+  adminParsedRows = adminParsedRows.map((row) => ({ ...row, pin: !allHave && /^\d{4}$/.test(row.pin) ? row.pin : generateRandom4DigitPin(usedPins) }));
+  document.getElementById("sheetPasteInput").value = adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`).join("\n");
   renderAdminPreviewAndValidate();
-}
-
-function syncAdminRowsToTextarea() {
-  const tsv = adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`).join("\n");
-  document.getElementById("sheetPasteInput").value = tsv;
 }
 
 async function handleCopyTsvBack() {
   if (!adminParsedRows.length) return;
-  playSound("pop");
-  const header = "Navn\tPIN-kode\tEr nisseven for";
-  const lines = adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`);
-  const fullTsv = [header, ...lines].join("\n");
-
-  try {
-    await navigator.clipboard.writeText(fullTsv);
-    showAdminAlert("📋 Tabellen (inkl. PIN-koder) er kopieret! Tryk Ctrl+V direkte i dit Google Sheet.", "success");
-  } catch (_) {
-    showAdminAlert("Kunne ikke kopiere automatisk – markér teksten i boksen ovenfor og tryk Ctrl+C.", "warning");
-  }
+  const fullTsv = ["Navn\tPIN-kode\tEr nisseven for", ...adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`)].join("\n");
+  try { await navigator.clipboard.writeText(fullTsv); showAdminAlert("📋 Kopieret til Google Sheets!", "success"); } catch (_) {}
 }
 
 function loadDemoRowsIntoAdmin() {
   adminParsedRows = DEMO_ROWS.map((r) => ({ ...r }));
-  syncAdminRowsToTextarea();
+  document.getElementById("sheetPasteInput").value = adminParsedRows.map((r) => `${r.name}\t${r.pin}\t${r.targetName}`).join("\n");
   renderAdminPreviewAndValidate();
-}
-
-function validateAdminRows(rows) {
-  const issues = [];
-  if (!rows.length) return { valid: false, issues: ["Indsæt mindst 2 elever fra dit Google Sheet."] };
-
-  const namesSet = new Set();
-  const duplicateNames = new Set();
-  const targetsCount = {};
-
-  for (const r of rows) {
-    const cleanName = r.name.trim();
-    if (namesSet.has(cleanName.toLowerCase())) duplicateNames.add(cleanName);
-    namesSet.add(cleanName.toLowerCase());
-
-    const cleanTarget = r.targetName.trim().toLowerCase();
-    if (cleanTarget) targetsCount[cleanTarget] = (targetsCount[cleanTarget] || 0) + 1;
-  }
-
-  if (duplicateNames.size > 0) {
-    issues.push(`Dobbelt navn fundet: ${Array.from(duplicateNames).join(", ")}`);
-  }
-
-  for (const r of rows) {
-    if (!r.name.trim()) issues.push("En række mangler elevens navn.");
-    if (!/^\d{4}$/.test(r.pin)) issues.push(`${r.name}: Mangler 4-cifret PIN-kode.`);
-    if (!r.targetName.trim()) {
-      issues.push(`${r.name}: Mangler hvem personen er nisseven for.`);
-    } else if (r.name.trim().toLowerCase() === r.targetName.trim().toLowerCase()) {
-      issues.push(`⚠️ ${r.name} er sat til at være nisseven for sig selv!`);
-    } else if (!namesSet.has(r.targetName.trim().toLowerCase())) {
-      issues.push(`⚠️ "${r.targetName}" findes ikke i Navne-kolonnen.`);
-    }
-  }
-
-  for (const [targetLower, count] of Object.entries(targetsCount)) {
-    if (count > 1) {
-      issues.push(`⚠️ "${targetLower}" står som "Nisse for" ${count} gange.`);
-    }
-  }
-
-  return { valid: issues.length === 0, issues };
 }
 
 function renderAdminPreviewAndValidate() {
@@ -2239,80 +2023,45 @@ function renderAdminPreviewAndValidate() {
   const countEl = document.getElementById("previewCount");
   const publishBtn = document.getElementById("publishRosterBtn");
 
-  if (!adminParsedRows.length) {
-    container.classList.add("hidden");
-    showAdminAlert("", "hidden");
-    return;
-  }
-
+  if (!adminParsedRows.length) { container.classList.add("hidden"); showAdminAlert("", "hidden"); return; }
   container.classList.remove("hidden");
   countEl.textContent = adminParsedRows.length;
 
   const namesSet = new Set(adminParsedRows.map((r) => r.name.trim().toLowerCase()));
-
   tbody.innerHTML = adminParsedRows
     .map((r) => {
       const pinOk = /^\d{4}$/.test(r.pin);
-      const targetExists = namesSet.has(r.targetName.trim().toLowerCase());
       const isSelf = r.name.trim().toLowerCase() === r.targetName.trim().toLowerCase();
-
-      let statusHtml = `<span style="color: #34d399; font-weight: 700;">🔒 Krypteres med PIN</span>`;
-      if (!pinOk) statusHtml = `<span style="color: var(--gold); font-weight: 700;">Mangler PIN</span>`;
-      else if (isSelf) statusHtml = `<span style="color: #fb7185; font-weight: 700;">Nisse for sig selv!</span>`;
-      else if (!targetExists) statusHtml = `<span style="color: #fb7185; font-weight: 700;">Ukendt navn</span>`;
-
-      return `
-        <tr>
-          <td><strong>${escapeHtml(r.name)}</strong></td>
-          <td><code>${pinOk ? escapeHtml(r.pin) : "----"}</code></td>
-          <td>${escapeHtml(r.targetName)}</td>
-          <td>${statusHtml}</td>
-        </tr>
-      `;
+      const targetOk = namesSet.has(r.targetName.trim().toLowerCase());
+      const st = !pinOk ? "Mangler PIN" : isSelf ? "Nisse for sig selv!" : !targetOk ? "Ukendt navn" : "🔒 Klar";
+      return `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td><code>${pinOk ? escapeHtml(r.pin) : "----"}</code></td><td>${escapeHtml(r.targetName)}</td><td>${st}</td></tr>`;
     })
     .join("");
 
-  const validation = validateAdminRows(adminParsedRows);
-  if (!validation.valid) {
-    showAdminAlert(validation.issues.join(" • "), "warning");
-    publishBtn.disabled = !adminParsedRows.every((r) => /^\d{4}$/.test(r.pin) && r.name && r.targetName);
-  } else {
-    showAdminAlert(`✔ Alt ser perfekt ud! Alle ${adminParsedRows.length} nissevenner krypteres med AES-256 før upload.`, "success");
-    publishBtn.disabled = false;
-  }
+  publishBtn.disabled = !adminParsedRows.every((r) => /^\d{4}$/.test(r.pin) && r.name && r.targetName);
 }
 
 function showAdminAlert(message, type) {
-  const alertEl = document.getElementById("adminValidationAlert");
-  if (!message || type === "hidden") {
-    alertEl.classList.add("hidden");
-    return;
-  }
-  alertEl.className = `alert alert-${type}`;
-  alertEl.textContent = message;
-  alertEl.classList.remove("hidden");
+  const el = document.getElementById("adminValidationAlert");
+  if (!message || type === "hidden") { el.classList.add("hidden"); return; }
+  el.className = `alert alert-${type}`;
+  el.textContent = message;
+  el.classList.remove("hidden");
 }
 
 async function handlePublishRoster() {
   if (!adminParsedRows.length) return;
   const btn = document.getElementById("publishRosterBtn");
   btn.disabled = true;
-  btn.textContent = "🔐 Krypterer med AES-256 og gemmer i Firebase...";
-
+  btn.textContent = "🔐 Krypterer og gemmer...";
   try {
     await saveRosterAndUsersToStorage(adminParsedRows);
     await loadClassRosterAndProfiles();
     playSound("win");
     triggerConfettiBurst();
-    showAdminAlert(
-      `🎉 Nissefordelingen med ${adminParsedRows.length} elever er nu AES-256-krypteret og gemt i ${
-        isFirebaseConnected ? "Firebase Sky-databasen" : "den lokale database"
-      }!`,
-      "success"
-    );
+    showAdminAlert(`🎉 ${adminParsedRows.length} elever gemt i databasen!`, "success");
   } catch (err) {
-    console.error("Fejl ved upload:", err);
-    showAdminAlert("Der opstod en fejl ved upload til databasen: " + err.message, "error");
+    showAdminAlert("Fejl ved upload: " + err.message, "error");
   } finally {
     btn.disabled = false;
     btn.textContent = "🚀 Gem & Upload nissefordelingen til Firebase";
@@ -2320,12 +2069,7 @@ async function handlePublishRoster() {
 }
 
 function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
 // ============================================================================
@@ -2333,9 +2077,7 @@ function escapeHtml(str) {
 // ============================================================================
 function updateSoundButtonLabel() {
   const lbl = document.getElementById("drawerSoundLabel");
-  if (lbl) {
-    lbl.textContent = isSoundMuted() ? "🔇 Lydeffekter: Fra" : "🔊 Lydeffekter: Til";
-  }
+  if (lbl) lbl.textContent = isSoundMuted() ? "🔇 Lydeffekter: Fra" : "🔊 Lydeffekter: Til";
 }
 
 function attachEventListeners() {
@@ -2345,54 +2087,31 @@ function attachEventListeners() {
   document.getElementById("logoutBtn").addEventListener("click", handleLogout);
   document.getElementById("toggleRevealBtn").addEventListener("click", toggleRevealTarget);
 
-  // Burger Drawer Controls
+  // Burger Drawer
   document.getElementById("openBurgerBtn").addEventListener("click", openBurgerDrawer);
   document.getElementById("closeBurgerBtn").addEventListener("click", closeBurgerDrawer);
   document.getElementById("burgerBackdrop").addEventListener("click", closeBurgerDrawer);
-
   document.querySelectorAll("[data-drawer-nav]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("slide");
-      navigateToPage(btn.getAttribute("data-drawer-nav"));
-    });
+    btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-drawer-nav")); });
   });
 
   document.getElementById("drawerMyNotesBtn").addEventListener("click", () => {
-    playSound("slide");
-    navigateToPage("profile");
-    setTimeout(() => {
-      const sec = document.getElementById("myNotesSummarySection");
-      if (sec) sec.scrollIntoView({ behavior: "smooth" });
-    }, 100);
+    playSound("slide"); navigateToPage("profile");
+    setTimeout(() => document.getElementById("myNotesSummarySection")?.scrollIntoView({ behavior: "smooth" }), 100);
   });
-
   document.getElementById("drawerDealsBtn").addEventListener("click", () => {
-    playSound("slide");
-    navigateToPage("home");
-    setTimeout(() => {
-      const sec = document.getElementById("supermarketDealsSection");
-      if (sec) sec.scrollIntoView({ behavior: "smooth" });
-    }, 100);
+    playSound("slide"); navigateToPage("home");
+    setTimeout(() => document.getElementById("supermarketDealsSection")?.scrollIntoView({ behavior: "smooth" }), 100);
   });
-
-  document.getElementById("drawerSoundToggleBtn").addEventListener("click", () => {
-    toggleSoundMute();
-    updateSoundButtonLabel();
-  });
-
+  document.getElementById("drawerSoundToggleBtn").addEventListener("click", () => { toggleSoundMute(); updateSoundButtonLabel(); });
   document.getElementById("drawerAdminBtn").addEventListener("click", () => {
-    playSound("slide");
-    navigateToPage("profile");
+    playSound("slide"); navigateToPage("profile");
     setTimeout(() => {
       const details = document.getElementById("profileAdminDetails");
-      if (details) {
-        details.open = true;
-        details.scrollIntoView({ behavior: "smooth" });
-      }
+      if (details) { details.open = true; details.scrollIntoView({ behavior: "smooth" }); }
     }, 100);
   });
 
-  // First-time Nissechef setup shortcut on Login View
   document.getElementById("loginOpenAdminBtn").addEventListener("click", () => {
     playSound("pop");
     document.getElementById("loginView").classList.add("hidden");
@@ -2400,230 +2119,155 @@ function attachEventListeners() {
     document.getElementById("appShell").classList.remove("hidden");
     navigateToPage("profile");
     const details = document.getElementById("profileAdminDetails");
-    if (details) {
-      details.open = true;
-      details.scrollIntoView({ behavior: "smooth" });
-    }
+    if (details) { details.open = true; details.scrollIntoView({ behavior: "smooth" }); }
   });
 
   // Top Header Navigation
-  document.getElementById("brandHomeBtn").addEventListener("click", () => {
-    playSound("slide");
-    if (currentUser) navigateToPage("home");
-  });
-
-  document.getElementById("headerProfileChip").addEventListener("click", () => {
-    playSound("slide");
-    if (currentUser) navigateToPage("profile");
-  });
-
+  document.getElementById("brandHomeBtn").addEventListener("click", () => { playSound("slide"); if (currentUser) navigateToPage("home"); });
+  document.getElementById("headerProfileChip").addEventListener("click", () => { playSound("slide"); if (currentUser) navigateToPage("profile"); });
   document.querySelectorAll(".header-nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("slide");
-      const page = btn.getAttribute("data-page");
-      navigateToPage(page);
-    });
+    btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-page")); });
   });
-
   document.querySelectorAll("[data-nav-to]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("slide");
-      navigateToPage(btn.getAttribute("data-nav-to"));
-    });
+    btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-nav-to")); });
   });
 
-  // Nissehuset News, Joke & Supermarket Deals
-  document.getElementById("nextSantaNewsBtn").addEventListener("click", () => {
-    playSound("pop");
-    currentNewsIdx = (currentNewsIdx + 1) % SANTA_NEWS_ITEMS.length;
-    renderSantaNews();
-  });
+  // Advent Calendar Clicks & Storybook Reader Modal
+  document.getElementById("adventCalendarGrid").addEventListener("click", handleAdventCalendarClick);
+  document.getElementById("closeCalendarReaderBtn").addEventListener("click", closeCalendarReaderModal);
+  document.getElementById("readerDoneBtn").addEventListener("click", closeCalendarReaderModal);
 
-  document.getElementById("revealJokeBtn").addEventListener("click", () => {
-    const punchEl = document.getElementById("santaJokePunchline");
-    if (punchEl.classList.contains("hidden")) {
-      playSound("suspect");
-      punchEl.classList.remove("hidden");
-      document.getElementById("revealJokeBtn").textContent = "😄 Skjul svar";
-    } else {
-      playSound("pop");
-      punchEl.classList.add("hidden");
-      document.getElementById("revealJokeBtn").textContent = "🥁 Vis svar!";
-    }
-  });
-
-  document.getElementById("nextJokeBtn").addEventListener("click", () => {
-    playSound("pop");
-    currentJokeIdx = (currentJokeIdx + 1) % SANTA_JOKES.length;
-    renderSantaJoke();
-  });
-
+  // Supermarket Deals
   document.getElementById("randomGiftIdeaBtn").addEventListener("click", handleRandomGiftIdea);
-
   document.querySelectorAll("[data-deal-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       playSound("pop");
       activeDealCategory = btn.getAttribute("data-deal-cat");
-      document.querySelectorAll("[data-deal-cat]").forEach((b) =>
-        b.classList.toggle("active", b.getAttribute("data-deal-cat") === activeDealCategory)
-      );
+      document.querySelectorAll("[data-deal-cat]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-deal-cat") === activeDealCategory));
       renderSupermarketDeals();
     });
   });
 
-  // Detective Category Sub-Tabs
+  // Detective Tabs & Search
   document.querySelectorAll(".detective-subtab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      playSound("slide");
-      const idx = Number(tab.getAttribute("data-detective-slide"));
-      navigateToDetectiveSlide(idx);
-    });
+    tab.addEventListener("click", () => { playSound("slide"); navigateToDetectiveSlide(Number(tab.getAttribute("data-detective-slide"))); });
   });
-
-  document.getElementById("searchClassmateInput").addEventListener("input", (e) => {
-    searchQuery = e.target.value;
-    renderBaubleArenas();
-  });
+  document.getElementById("searchClassmateInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderBaubleArenas(); });
 
   // Bauble Modal
   document.getElementById("closeBaubleModalBtn").addEventListener("click", closeBaubleModal);
   document.getElementById("saveBaubleModalBtn").addEventListener("click", handleSaveBaubleModal);
-
   document.getElementById("modalSetFinalGuessBtn").addEventListener("click", () => {
     if (!currentUser || !activeModalPerson) return;
-    if (currentUser.topGuess === activeModalPerson) {
-      currentUser.topGuess = "";
-      playSound("pop");
-    } else {
-      currentUser.topGuess = activeModalPerson;
-      playSound("suspect");
-      triggerConfettiBurst();
-    }
-    populateFinalGuessDropdown();
-    saveCurrentUserProgress();
-    renderBaubleArenas();
-    openBaubleModal(activeModalPerson);
+    currentUser.topGuess = currentUser.topGuess === activeModalPerson ? "" : activeModalPerson;
+    if (currentUser.topGuess) { playSound("suspect"); triggerConfettiBurst(); } else playSound("pop");
+    populateFinalGuessDropdown(); saveCurrentUserProgress(); renderBaubleArenas(); openBaubleModal(activeModalPerson);
   });
-
   document.querySelectorAll(".modal-status-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!activeModalPerson) return;
-      const newStatus = btn.getAttribute("data-set-status");
       const person = activeModalPerson;
       currentUser.notes[person] = document.getElementById("modalNoteTextarea").value.trim();
       closeBaubleModal();
-      animateAndChangePersonStatus(person, newStatus, null);
+      animateAndChangePersonStatus(person, btn.getAttribute("data-set-status"), null);
     });
   });
-
   document.getElementById("modalChallengePersonBtn").addEventListener("click", () => {
     if (!activeModalPerson) return;
-    playSound("slide");
     const person = activeModalPerson;
     currentUser.notes[person] = document.getElementById("modalNoteTextarea").value.trim();
-    saveCurrentUserProgress();
-    closeBaubleModal();
-    navigateToPage("arcade");
-    openChallengeForPerson(person);
+    saveCurrentUserProgress(); closeBaubleModal(); navigateToPage("arcade"); openChallengeForPerson(person);
   });
 
-  // Profile Form & Reopen Onboarding Wizard button
+  // Profile Form & Wizard
   document.getElementById("profileForm").addEventListener("submit", handleSaveProfileForm);
   document.getElementById("profileLastNameInput").addEventListener("input", renderProfileBaublePreview);
   document.getElementById("profileNicknameInput").addEventListener("input", renderProfileBaublePreview);
-  document.getElementById("reopenOnboardingWizardBtn").addEventListener("click", () => {
-    playSound("pop");
-    openOnboardingWizard();
-  });
-
+  document.getElementById("reopenOnboardingWizardBtn").addEventListener("click", () => { playSound("pop"); openOnboardingWizard(); });
   document.querySelectorAll("#profileColorSwatches .color-swatch-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("pop");
-      selectedProfileColorIdx = Number(btn.getAttribute("data-color-idx"));
-      updateProfileSwatchesUI();
-      renderProfileBaublePreview();
-    });
+    btn.addEventListener("click", () => { playSound("pop"); selectedProfileColorIdx = Number(btn.getAttribute("data-color-idx")); updateProfileSwatchesUI(); renderProfileBaublePreview(); });
   });
 
-  // Onboarding Wizard Step-by-Step Navigation
-  document.getElementById("wizNextFrom0Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(1);
-  });
-  document.getElementById("wizBackFrom1Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(0);
-  });
-  document.getElementById("wizNextFrom1Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(2);
-  });
-  document.getElementById("wizBackFrom2Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(1);
-  });
-  document.getElementById("wizNextFrom2Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(3);
-  });
-  document.getElementById("wizBackFrom3Btn").addEventListener("click", () => {
-    playSound("slide");
-    setWizardStep(2);
-  });
+  document.getElementById("wizNextFrom0Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(1); });
+  document.getElementById("wizBackFrom1Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(0); });
+  document.getElementById("wizNextFrom1Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(2); });
+  document.getElementById("wizBackFrom2Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(1); });
+  document.getElementById("wizNextFrom2Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(3); });
+  document.getElementById("wizBackFrom3Btn").addEventListener("click", () => { playSound("slide"); setWizardStep(2); });
   document.getElementById("wizFinishBtn").addEventListener("click", handleFinishOnboardingWizard);
-
   document.querySelectorAll("#wizColorSwatches .color-swatch-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("pop");
-      wizardColorIdx = Number(btn.getAttribute("data-wiz-color"));
-      updateWizardColorSwatchesUI();
-    });
+    btn.addEventListener("click", () => { playSound("pop"); wizardColorIdx = Number(btn.getAttribute("data-wiz-color")); updateWizardColorSwatchesUI(); });
   });
-
   document.querySelectorAll("#wizLikeChips .like-chip-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       playSound("pop");
       const tag = btn.getAttribute("data-like-tag");
-      if (wizardSelectedLikeTags.has(tag)) {
-        wizardSelectedLikeTags.delete(tag);
-      } else {
-        wizardSelectedLikeTags.add(tag);
-      }
+      if (wizardSelectedLikeTags.has(tag)) wizardSelectedLikeTags.delete(tag); else wizardSelectedLikeTags.add(tag);
       updateWizardLikeChipsUI();
     });
   });
 
-  // Admin Panel Tabs: 1. Oprettelses-Status | 2. Afslørings-Show | 3. Google Sheets
+  // Admin Tabs & Actions (Registrations + Kick, Calendar Editor, Reveal, Sheets)
   document.getElementById("adminAuthForm").addEventListener("submit", handleAdminUnlock);
-
-  const switchAdminTab = (activeTabId) => {
+  const switchAdminTab = (id) => {
     playSound("slide");
-    const tabs = [
+    const list = [
       { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
+      { btn: "adminTabCalendarBtn", panel: "adminCalendarPanel", id: "cal" },
       { btn: "adminTabRevealBtn", panel: "adminRevealPanel", id: "reveal" },
       { btn: "adminTabSheetsBtn", panel: "adminSheetsPanel", id: "sheets" }
     ];
-    tabs.forEach((t) => {
-      document.getElementById(t.btn).classList.toggle("active", t.id === activeTabId);
-      document.getElementById(t.panel).classList.toggle("hidden", t.id !== activeTabId);
+    list.forEach((t) => {
+      document.getElementById(t.btn).classList.toggle("active", t.id === id);
+      document.getElementById(t.panel).classList.toggle("hidden", t.id !== id);
     });
-    if (activeTabId === "reg") renderAdminRegistrationsDashboard();
-    if (activeTabId === "reveal") renderAdminRevealShowDashboard();
+    if (id === "reg") renderAdminRegistrationsDashboard();
+    if (id === "cal") { loadSelectedDayIntoAdminCalendarEditor(); renderAdminCalendarPublishedList(); }
+    if (id === "reveal") renderAdminRevealShowDashboard();
   };
 
   document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
+  document.getElementById("adminTabCalendarBtn").addEventListener("click", () => switchAdminTab("cal"));
   document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
 
-  document.getElementById("refreshRegistrationsBtn").addEventListener("click", () => {
-    playSound("pop");
-    renderAdminRegistrationsDashboard();
-  });
-  document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => {
-    playSound("pop");
-    renderAdminRevealShowDashboard();
+  document.getElementById("refreshRegistrationsBtn").addEventListener("click", () => { playSound("pop"); renderAdminRegistrationsDashboard(); });
+  document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => { playSound("pop"); renderAdminRevealShowDashboard(); });
+
+  // Kick/Reset single student
+  document.getElementById("adminRegistrationsContainer").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-kick-reset]");
+    if (!btn) return;
+    const person = btn.getAttribute("data-kick-reset");
+    if (!confirm(`Vil du smide ${person} af og nulstille personens oprettelses-status, så de skal gennemføre førstegangs-oprettelsen igen?`)) return;
+    playSound("freeze");
+    await resetStudentRegistrationAndKick(person);
+    await renderAdminRegistrationsDashboard();
+    renderStudentDropdown();
   });
 
+  // Reset ALL test registrations
+  document.getElementById("resetAllTestUsersBtn").addEventListener("click", async () => {
+    if (!confirm("Vil du nulstille ALLE elevers oprettelses-status og smide alle test-sessioner af?")) return;
+    playSound("freeze");
+    await resetAllTestRegistrations();
+    await renderAdminRegistrationsDashboard();
+    renderStudentDropdown();
+  });
+
+  // Admin Calendar Editor events
+  document.getElementById("adminCalDaySelect").addEventListener("change", loadSelectedDayIntoAdminCalendarEditor);
+  document.getElementById("adminCalendarForm").addEventListener("submit", handleAdminCalendarSubmit);
+  document.getElementById("adminCalendarPublishedList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-edit-cal-day]");
+    if (!btn) return;
+    playSound("pop");
+    document.getElementById("adminCalDaySelect").value = btn.getAttribute("data-edit-cal-day");
+    loadSelectedDayIntoAdminCalendarEditor();
+    document.getElementById("adminCalTitleInput").focus();
+  });
+
+  // Admin Sheets events
   document.getElementById("sheetPasteInput").addEventListener("input", handleSheetTextChanged);
   document.getElementById("generatePinsBtn").addEventListener("click", handleGeneratePins);
   document.getElementById("copyTsvBackBtn").addEventListener("click", handleCopyTsvBack);
