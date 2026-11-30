@@ -1331,6 +1331,111 @@ body {
 
 .hidden { display: none !important; }
 
+/* ============================================================================
+   STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 PAGE AT A TIME)
+   ============================================================================ */
+.onboarding-modal-card {
+  background: linear-gradient(165deg, #133526 0%, #071710 100%);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius-2xl);
+  max-width: 540px;
+  width: 100%;
+  padding: 28px 26px;
+  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.85), 0 0 35px rgba(251, 191, 36, 0.22);
+  position: relative;
+  overflow: hidden;
+  animation: popInBauble 0.35s var(--bounce);
+}
+
+.wizard-progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.wizard-step-dot {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: all 0.3s var(--spring);
+}
+.wizard-step-dot.active {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+}
+.wizard-step-dot.done {
+  background: var(--emerald);
+}
+
+.wizard-step-page {
+  animation: pageEnter 0.32s var(--spring);
+}
+
+.name-split-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 12px;
+}
+
+.locked-firstname-box {
+  padding: 12px 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 800;
+  font-size: 0.96rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+.emil-kabom-banner {
+  background: linear-gradient(135deg, rgba(225, 29, 56, 0.35), rgba(251, 191, 36, 0.28));
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  text-align: center;
+  box-shadow: 0 0 25px rgba(225, 29, 56, 0.4);
+  animation: pulseBadge 2s infinite;
+}
+
+.like-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.like-chip-btn {
+  background: rgba(5, 14, 10, 0.65);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-muted);
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.18s var(--spring);
+}
+.like-chip-btn:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.like-chip-btn.selected {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: var(--emerald-light);
+  color: #a7f3d0;
+  transform: scale(1.04);
+}
+
 @media (max-width: 860px) {
   .top-navbar-inner {
     grid-template-columns: 1fr auto;
@@ -1343,7 +1448,8 @@ body {
   .hero-mission-grid,
   .nissehuset-news-grid,
   .arcade-games-grid,
-  .profile-grid {
+  .profile-grid,
+  .name-split-row {
     grid-template-columns: 1fr;
   }
   .detective-subtabs {

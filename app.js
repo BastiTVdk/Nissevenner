@@ -16,6 +16,7 @@ const LOCAL_USERS_KEY = "nisse_local_users_v1";
 const LOCAL_REVEAL_NOTES_KEY = "nisse_local_reveal_notes_v1";
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
+const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
 
 let db = null;
 let firestoreApi = null;
@@ -23,7 +24,7 @@ let isFirebaseConnected = false;
 
 let classRoster = [];
 let classProfiles = {};
-let currentUser = null; // { docId, name, targetName, encryptedTargetName, topGuess: "", statuses: {}, notes: {}, positions: {} }
+let currentUser = null;
 
 let currentMainPage = "home";
 let currentDetectiveSlide = 0;
@@ -36,6 +37,11 @@ let isTargetRevealed = false;
 let activeModalPerson = null;
 let selectedProfileColorIdx = 0;
 let adminParsedRows = [];
+
+// Onboarding Wizard state
+let wizardCurrentStep = 0;
+let wizardColorIdx = 0;
+let wizardSelectedLikeTags = new Set();
 
 let currentNewsIdx = 0;
 let currentJokeIdx = 0;
@@ -72,38 +78,14 @@ const SANTA_NEWS_ITEMS = [
 ];
 
 const SANTA_JOKES = [
-  {
-    q: "Hvorfor er Julemanden så god til karate?",
-    a: "Fordi han har det sorte bælte! 🥋🎅"
-  },
-  {
-    q: "Hvad kalder man en snemand med sixpack?",
-    a: "En abdominal snemand! ⛄💪"
-  },
-  {
-    q: "Hvorfor går nisserne altid med nissehue på?",
-    a: "Fordi de ikke kan hue at fryse om ørerne! 🧢❄️"
-  },
-  {
-    q: "Hvad står der på Julemandens dørklokke på Nordpolen?",
-    a: "INGEN HJEMME – prøv igen den 25. december! 🔔🏠"
-  },
-  {
-    q: "Hvilket fag er rensdyrenes yndlingsfag i skolen?",
-    a: "Geografi – fordi de elsker at lære om Nord-polen! 🌍🦌"
-  },
-  {
-    q: "Hvad får man, hvis man krydser en snemand med en vampyr?",
-    a: "Frostbid! 🧛‍♂️❄️"
-  },
-  {
-    q: "Hvorfor kom juletræet ikke med til julefrokosten?",
-    a: "Fordi det allerede var helt pyntet! 🎄✨"
-  },
-  {
-    q: "Hvad synger snemændene til fødselsdag?",
-    a: "'Freeze a jolly good fellow!' 🎶⛄"
-  }
+  { q: "Hvorfor er Julemanden så god til karate?", a: "Fordi han har det sorte bælte! 🥋🎅" },
+  { q: "Hvad kalder man en snemand med sixpack?", a: "En abdominal snemand! ⛄💪" },
+  { q: "Hvorfor går nisserne altid med nissehue på?", a: "Fordi de ikke kan hue at fryse om ørerne! 🧢❄️" },
+  { q: "Hvad står der på Julemandens dørklokke på Nordpolen?", a: "INGEN HJEMME – prøv igen den 25. december! 🔔🏠" },
+  { q: "Hvilket fag er rensdyrenes yndlingsfag i skolen?", a: "Geografi – fordi de elsker at lære om Nord-polen! 🌍🦌" },
+  { q: "Hvad får man, hvis man krydser en snemand med en vampyr?", a: "Frostbid! 🧛‍♂️❄️" },
+  { q: "Hvorfor kom juletræet ikke med til julefrokosten?", a: "Fordi det allerede var helt pyntet! 🎄✨" },
+  { q: "Hvad synger snemændene til fødselsdag?", a: "'Freeze a jolly good fellow!' 🎶⛄" }
 ];
 
 const SUPERMARKET_DEALS = [
@@ -199,6 +181,31 @@ const DEMO_ROWS = [
   { name: "Lucas", pin: "2941", targetName: "Clara" },
   { name: "Clara", pin: "5183", targetName: "Lucas" }
 ];
+
+// ============================================================================
+// NAME HELPERS & SPECIAL "EMIL KABOM!" RULE
+// ============================================================================
+function extractFirstName(originalName) {
+  return String(originalName || "").trim().split(/\s+/)[0] || "";
+}
+
+function extractInitialLastName(originalName) {
+  const parts = String(originalName || "").trim().split(/\s+/);
+  return parts.length > 1 ? parts.slice(1).join(" ") : "";
+}
+
+function isEmilPerson(originalName) {
+  return extractFirstName(originalName).toLowerCase() === "emil";
+}
+
+function buildLockedDisplayName(originalName, customLastName) {
+  if (isEmilPerson(originalName)) {
+    return "Emil kabom!";
+  }
+  const firstName = extractFirstName(originalName);
+  const cleanLast = String(customLastName || "").trim();
+  return cleanLast ? `${firstName} ${cleanLast}` : firstName;
+}
 
 // ============================================================================
 // SNOWFALL & CONFETTI PARTICLE ENGINE
@@ -449,7 +456,7 @@ async function ensureDemoDataIfEmpty() {
 }
 
 // ============================================================================
-// DATABASE READ / WRITE (Including Reveal Notes Sync!)
+// DATABASE READ / WRITE
 // ============================================================================
 async function loadClassRosterAndProfiles() {
   const select = document.getElementById("studentSelect");
@@ -486,11 +493,23 @@ async function loadClassRosterAndProfiles() {
 function getPersonProfile(originalName) {
   const defaultIdx = Math.abs(hashCode(originalName)) % 5;
   const prof = classProfiles[originalName] || {};
+  const isEmil = isEmilPerson(originalName);
+  const lastName = isEmil ? "kabom!" : prof.lastName !== undefined ? prof.lastName : extractInitialLastName(originalName);
+  const displayName = buildLockedDisplayName(originalName, lastName);
+
   return {
-    displayName: prof.displayName || originalName,
+    firstName: extractFirstName(originalName),
+    lastName,
+    displayName,
     nickname: prof.nickname || "",
     colorIdx: prof.colorIdx !== undefined ? Number(prof.colorIdx) : defaultIdx,
-    wishNote: prof.wishNote || ""
+    likesText: prof.likesText || "",
+    likeTags: Array.isArray(prof.likeTags) ? prof.likeTags : [],
+    wishNote: prof.wishNote || "",
+    christmasWish: prof.christmasWish || "",
+    onboardingCompleted: Boolean(prof.onboardingCompleted),
+    registeredAt: prof.registeredAt || null,
+    updatedAt: prof.updatedAt || null
   };
 }
 
@@ -620,7 +639,6 @@ async function saveCurrentUserProgress() {
       localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(map));
     }
 
-    // ALSO sync detective notes, suspects & final guess to nisse_reveal_notes so Nissechefen can use them at the Big Reveal!
     await syncStudentRevealSummary();
 
     if (syncBadge) syncBadge.textContent = "☁️ Noter gemt til afsløring";
@@ -684,7 +702,19 @@ async function fetchAllRevealNotesForAdmin() {
 }
 
 async function savePublicPersonProfile(originalName, profileData) {
-  classProfiles[originalName] = profileData;
+  const existing = classProfiles[originalName] || {};
+  const nowIso = new Date().toISOString();
+
+  const mergedProfile = {
+    ...existing,
+    ...profileData,
+    displayName: buildLockedDisplayName(originalName, profileData.lastName),
+    onboardingCompleted: true,
+    registeredAt: existing.registeredAt || profileData.registeredAt || nowIso,
+    updatedAt: nowIso
+  };
+
+  classProfiles[originalName] = mergedProfile;
 
   if (isFirebaseConnected) {
     const { doc, setDoc } = firestoreApi;
@@ -692,7 +722,7 @@ async function savePublicPersonProfile(originalName, profileData) {
       doc(db, "nisse_meta", "roster"),
       {
         profiles: {
-          [originalName]: profileData
+          [originalName]: mergedProfile
         }
       },
       { merge: true }
@@ -896,11 +926,12 @@ function handleLogout() {
   hideTargetName();
   document.getElementById("appNavbar").classList.add("hidden");
   document.getElementById("appShell").classList.add("hidden");
+  document.getElementById("onboardingModal").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
 }
 
 // ============================================================================
-// MAIN NAVIGATION, PROFILE CHIP & BURGER MENU DRAWER
+// MAIN NAVIGATION & FIRST-TIME ONBOARDING WIZARD CHECK
 // ============================================================================
 function enterAuthenticatedApp() {
   document.getElementById("loginView").classList.add("hidden");
@@ -916,6 +947,12 @@ function enterAuthenticatedApp() {
   populateProfileForm();
   navigateToPage("home");
   refreshArcadeData();
+
+  // Check if this is the student's FIRST TIME logging in!
+  const myProf = getPersonProfile(currentUser.name);
+  if (!myProf.onboardingCompleted) {
+    openOnboardingWizard();
+  }
 }
 
 export function navigateToPage(pageId) {
@@ -985,6 +1022,159 @@ function refreshHeaderAndHomeUI() {
 }
 
 // ============================================================================
+// 🪄 STEP-BY-STEP FIRST-TIME ONBOARDING WIZARD (1 QUESTION / PAGE AT A TIME)
+// ============================================================================
+function openOnboardingWizard() {
+  if (!currentUser) return;
+  const prof = getPersonProfile(currentUser.name);
+  const isEmil = isEmilPerson(currentUser.name);
+
+  wizardCurrentStep = 0;
+  wizardColorIdx = prof.colorIdx;
+  wizardSelectedLikeTags = new Set(prof.likeTags || []);
+
+  // Populate Step 1 fields
+  document.getElementById("wizLockedFirstName").textContent = prof.firstName;
+  document.getElementById("wizLastNameInput").value = isEmil ? "kabom!" : prof.lastName;
+  document.getElementById("wizNicknameInput").value = prof.nickname;
+
+  // Emil Kabom special rule UI
+  document.getElementById("wizEmilBanner").classList.toggle("hidden", !isEmil);
+  document.getElementById("wizStandardNameBox").classList.toggle("hidden", isEmil);
+
+  // Populate Step 2 fields
+  document.getElementById("wizLikesTextInput").value = prof.likesText;
+  updateWizardLikeChipsUI();
+  updateWizardColorSwatchesUI();
+
+  // Populate Step 3 fields
+  document.getElementById("wizNisseWishInput").value = prof.wishNote;
+  document.getElementById("wizChristmasWishInput").value = prof.christmasWish;
+
+  setWizardStep(0);
+  document.getElementById("onboardingModal").classList.remove("hidden");
+}
+
+function setWizardStep(stepIdx) {
+  wizardCurrentStep = stepIdx;
+  const stepTitles = [
+    "🎄 TRIN 1 AF 4 • DIT NAVN & JULEKUGLE",
+    "🍫 TRIN 2 AF 4 • TING DU GODT KAN LIDE",
+    "🎁 TRIN 3 AF 4 • DINE ØNSKER TIL NISSEN & JUL",
+    "✨ TRIN 4 AF 4 • KLAR TIL NISSEHUSET!"
+  ];
+  document.getElementById("wizardStepLabel").textContent = stepTitles[stepIdx];
+
+  for (let i = 0; i < 4; i++) {
+    const page = document.getElementById(`wizPage${i}`);
+    const dot = document.getElementById(`wizDot${i}`);
+    if (page) page.classList.toggle("hidden", i !== stepIdx);
+    if (dot) {
+      dot.classList.toggle("active", i === stepIdx);
+      dot.classList.toggle("done", i < stepIdx);
+    }
+  }
+
+  if (stepIdx === 3) {
+    renderWizardStep4Summary();
+  }
+}
+
+function updateWizardColorSwatchesUI() {
+  document.querySelectorAll("#wizColorSwatches .color-swatch-btn").forEach((btn) => {
+    const idx = Number(btn.getAttribute("data-wiz-color"));
+    btn.classList.toggle("active", idx === wizardColorIdx);
+  });
+}
+
+function updateWizardLikeChipsUI() {
+  document.querySelectorAll("#wizLikeChips .like-chip-btn").forEach((btn) => {
+    const tag = btn.getAttribute("data-like-tag");
+    btn.classList.toggle("selected", wizardSelectedLikeTags.has(tag));
+  });
+}
+
+function getCombinedWizardLikesString() {
+  const tagsArr = Array.from(wizardSelectedLikeTags);
+  const extraText = document.getElementById("wizLikesTextInput").value.trim();
+  if (tagsArr.length && extraText) return `${tagsArr.join(", ")} • ${extraText}`;
+  if (tagsArr.length) return tagsArr.join(", ");
+  return extraText;
+}
+
+function renderWizardStep4Summary() {
+  if (!currentUser) return;
+  const lastName = document.getElementById("wizLastNameInput").value.trim();
+  const disp = buildLockedDisplayName(currentUser.name, lastName);
+  const nick = document.getElementById("wizNicknameInput").value.trim();
+  const initials = getBaubleInitials(disp);
+  const likesCombined = getCombinedWizardLikesString();
+  const nisseWish = document.getElementById("wizNisseWishInput").value.trim();
+  const christmasWish = document.getElementById("wizChristmasWishInput").value.trim();
+
+  document.getElementById("wizFinalBaublePreview").innerHTML = `
+    <div class="julekugle-item bauble-color-${wizardColorIdx}" style="cursor: default; width: 155px;">
+      <div class="bauble-visual-wrap">
+        <div class="bauble-cap"></div>
+        ${getNissehueSvg()}
+        <div class="bauble-sphere">
+          <div class="bauble-initials">${escapeHtml(initials)}</div>
+        </div>
+      </div>
+      <div class="bauble-person-name">${escapeHtml(disp)}</div>
+      ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
+    </div>
+  `;
+
+  document.getElementById("wizSummaryBox").innerHTML = `
+    <div style="margin-bottom: 6px;"><strong>🎅 Dit Navn på træet:</strong> ${escapeHtml(disp)} ${nick ? `("${escapeHtml(nick)}")` : ""}</div>
+    <div style="margin-bottom: 6px;"><strong>🍫 Kan godt lide:</strong> ${escapeHtml(likesCombined || "Ikke angivet")}</div>
+    <div style="margin-bottom: 6px;"><strong>🎁 Ønsker fra Nisseven:</strong> ${escapeHtml(nisseWish || "Ikke angivet")}</div>
+    <div><strong>🎄 Ønsker til Jul & andet:</strong> ${escapeHtml(christmasWish || "Ikke angivet")}</div>
+  `;
+}
+
+async function handleFinishOnboardingWizard() {
+  if (!currentUser) return;
+  const btn = document.getElementById("wizFinishBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ Gemmer din Nisseprofil...";
+
+  try {
+    const isEmil = isEmilPerson(currentUser.name);
+    const lastName = isEmil ? "kabom!" : document.getElementById("wizLastNameInput").value.trim();
+    const nickname = document.getElementById("wizNicknameInput").value.trim();
+    const likesCombined = getCombinedWizardLikesString();
+    const wishNote = document.getElementById("wizNisseWishInput").value.trim();
+    const christmasWish = document.getElementById("wizChristmasWishInput").value.trim();
+
+    await savePublicPersonProfile(currentUser.name, {
+      lastName,
+      nickname,
+      colorIdx: wizardColorIdx,
+      likeTags: Array.from(wizardSelectedLikeTags),
+      likesText: likesCombined,
+      wishNote,
+      christmasWish
+    });
+
+    playSound("win");
+    triggerConfettiBurst();
+    document.getElementById("onboardingModal").classList.add("hidden");
+
+    refreshHeaderAndHomeUI();
+    renderBaubleArenas();
+    populateProfileForm();
+    renderStudentDropdown();
+  } catch (e) {
+    console.error("Fejl ved gemning af onboarding:", e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🎄 Fuldfør & Træd ind i Nissehuset!";
+  }
+}
+
+// ============================================================================
 // 🏠 NISSEHUSET: JULEMANDSNYT, JULEJOKE & SUPERMARKEDS-TILBUDSRADAR
 // ============================================================================
 function renderSantaNews() {
@@ -1044,7 +1234,7 @@ function handleRandomGiftIdea() {
 }
 
 // ============================================================================
-// SECRET TARGET REVEAL
+// SECRET TARGET REVEAL (Shows Target's Name, Likes, Nisse-Wish & Christmas Wish!)
 // ============================================================================
 function toggleRevealTarget() {
   if (isTargetRevealed) {
@@ -1084,11 +1274,23 @@ function showTargetName() {
     nickEl.classList.add("hidden");
   }
 
+  const hintLines = [];
+  if (targetProf.likesText) {
+    hintLines.push(`<div><strong>🍫 Kan godt lide:</strong> ${escapeHtml(targetProf.likesText)}</div>`);
+  }
   if (targetProf.wishNote) {
-    wishEl.innerHTML = `<strong>💡 ${escapeHtml(targetProf.displayName)}s ønske/hint til dig:</strong><br/>"${escapeHtml(targetProf.wishNote)}"`;
+    hintLines.push(`<div><strong>🎁 Ønsker af sin nisse:</strong> "${escapeHtml(targetProf.wishNote)}"</div>`);
+  }
+  if (targetProf.christmasWish) {
+    hintLines.push(`<div><strong>🎄 Ønsker sig til jul & andet:</strong> "${escapeHtml(targetProf.christmasWish)}"</div>`);
+  }
+
+  if (hintLines.length) {
+    wishEl.innerHTML = hintLines.join("<div style='height:4px;'></div>");
     wishEl.classList.remove("hidden");
   } else {
-    wishEl.classList.add("hidden");
+    wishEl.innerHTML = `<em>${escapeHtml(targetProf.displayName)} har ikke skrevet sine ønsker ind endnu.</em>`;
+    wishEl.classList.remove("hidden");
   }
 
   btn.textContent = "🙈 Skjul navn igen";
@@ -1096,7 +1298,7 @@ function showTargetName() {
   const rect = box.getBoundingClientRect();
   triggerConfettiBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
-  let secondsLeft = 12;
+  let secondsLeft = 14;
   subtextEl.textContent = `Skjules automatisk om ${secondsLeft}s`;
 
   if (revealTimer) clearInterval(revealTimer);
@@ -1130,7 +1332,7 @@ function hideTargetName() {
 }
 
 // ============================================================================
-// PAGE 2: 🎄 MISTÆNKTE & MULIGE (JULEKUGLER + AFSLØRINGS-GÆT)
+// PAGE 2: 🎄 MISTÆNKTE & MULIGE (ONLY AUTO-SLIDE THE VERY FIRST TIME!)
 // ============================================================================
 function populateFinalGuessDropdown() {
   const select = document.getElementById("finalGuessSelect");
@@ -1349,9 +1551,6 @@ function renderSingleArena(elementId, items, emptyMessage) {
   el.innerHTML = items.map((item) => createBaubleHtml(item.name, item.idx)).join("");
 }
 
-// ============================================================================
-// DRAG-AND-DROP & CLICK INTERACTIONS FOR JULEKUGLER
-// ============================================================================
 function setupBaubleInteractions() {
   const arenas = [
     document.getElementById("arenaPossible"),
@@ -1395,7 +1594,7 @@ function handleBaublePointerDown(e) {
     const person = quickBtn.getAttribute("data-person");
     const targetStatus = quickBtn.getAttribute("data-quick-status");
     const baubleEl = quickBtn.closest(".julekugle-item");
-    animateAndChangePersonStatus(person, targetStatus, baubleEl, true);
+    animateAndChangePersonStatus(person, targetStatus, baubleEl);
     return;
   }
 
@@ -1469,7 +1668,7 @@ function handleBaublePointerDown(e) {
       if (newStatus) {
         if (!currentUser.positions) currentUser.positions = {};
         currentUser.positions[person] = { dx: 0, dy: 0 };
-        animateAndChangePersonStatus(person, newStatus, bauble, true);
+        animateAndChangePersonStatus(person, newStatus, bauble);
         return;
       }
     }
@@ -1494,7 +1693,8 @@ function handleBaublePointerDown(e) {
   bauble.addEventListener("pointercancel", onPointerUp);
 }
 
-function animateAndChangePersonStatus(person, newStatus, baubleEl = null, slideToTargetPage = false) {
+// ONLY AUTO-SLIDE THE VERY FIRST TIME a user excludes/suspects someone!
+function animateAndChangePersonStatus(person, newStatus, baubleEl = null) {
   if (!currentUser) return;
 
   if (newStatus === "excluded") playSound("freeze");
@@ -1513,9 +1713,14 @@ function animateAndChangePersonStatus(person, newStatus, baubleEl = null, slideT
   currentUser.statuses[person] = newStatus;
   saveCurrentUserProgress();
 
+  // Check if this user has already experienced the auto-slide once
+  const autoSlideKey = AUTO_SLIDE_ONCE_KEY_PREFIX + currentUser.name;
+  const hasAutoSlidBefore = localStorage.getItem(autoSlideKey) === "true";
+
   setTimeout(() => {
     renderBaubleArenas();
-    if (slideToTargetPage && targetSlide !== currentDetectiveSlide) {
+    if (!hasAutoSlidBefore && targetSlide !== currentDetectiveSlide) {
+      localStorage.setItem(autoSlideKey, "true");
       navigateToDetectiveSlide(targetSlide);
     }
   }, baubleEl ? 340 : 40);
@@ -1575,16 +1780,46 @@ function handleSaveBaubleModal() {
 }
 
 // ============================================================================
-// PAGE 4: 👤 MIN PROFIL & MINE GEMTE DETEKTIV-NOTER
+// PAGE 4: 👤 MIN PROFIL (LOCKED FORNAVN + EDITABLE EFTERNAVN / EMIL KABOM!)
 // ============================================================================
+function formatDanishTimestamp(isoStr) {
+  if (!isoStr) return "";
+  try {
+    const d = new Date(isoStr);
+    return d.toLocaleString("da-DK", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  } catch (_) {
+    return isoStr;
+  }
+}
+
 function populateProfileForm() {
   if (!currentUser) return;
   const prof = getPersonProfile(currentUser.name);
+  const isEmil = isEmilPerson(currentUser.name);
 
   document.getElementById("profileOriginalName").textContent = currentUser.name;
-  document.getElementById("profileDisplayNameInput").value = prof.displayName;
+  document.getElementById("profileLockedFirstName").textContent = prof.firstName;
+  document.getElementById("profileLastNameInput").value = isEmil ? "kabom!" : prof.lastName;
   document.getElementById("profileNicknameInput").value = prof.nickname;
+  document.getElementById("profileLikesInput").value = prof.likesText;
   document.getElementById("profileWishInput").value = prof.wishNote;
+  document.getElementById("profileChristmasWishInput").value = prof.christmasWish;
+
+  // Toggle Emil Kabom rule banner on Profile
+  document.getElementById("profileEmilNotice").classList.toggle("hidden", !isEmil);
+  document.getElementById("profileStandardNameRow").classList.toggle("hidden", isEmil);
+
+  const regTextEl = document.getElementById("profileRegisteredAtText");
+  if (prof.registeredAt) {
+    regTextEl.textContent = `✅ Oprettet: ${formatDanishTimestamp(prof.registeredAt)}`;
+  } else {
+    regTextEl.textContent = "";
+  }
 
   selectedProfileColorIdx = prof.colorIdx;
   updateProfileSwatchesUI();
@@ -1600,7 +1835,8 @@ function updateProfileSwatchesUI() {
 
 function renderProfileBaublePreview() {
   if (!currentUser) return;
-  const disp = document.getElementById("profileDisplayNameInput").value.trim() || currentUser.name;
+  const lastName = document.getElementById("profileLastNameInput").value.trim();
+  const disp = buildLockedDisplayName(currentUser.name, lastName);
   const nick = document.getElementById("profileNicknameInput").value.trim();
   const initials = getBaubleInitials(disp);
 
@@ -1624,28 +1860,32 @@ async function handleSaveProfileForm(e) {
   e.preventDefault();
   if (!currentUser) return;
 
-  const displayName = document.getElementById("profileDisplayNameInput").value.trim() || currentUser.name;
+  const isEmil = isEmilPerson(currentUser.name);
+  const lastName = isEmil ? "kabom!" : document.getElementById("profileLastNameInput").value.trim();
   const nickname = document.getElementById("profileNicknameInput").value.trim();
+  const likesText = document.getElementById("profileLikesInput").value.trim();
   const wishNote = document.getElementById("profileWishInput").value.trim();
+  const christmasWish = document.getElementById("profileChristmasWishInput").value.trim();
 
-  const profileData = {
-    displayName,
+  await savePublicPersonProfile(currentUser.name, {
+    lastName,
     nickname,
     colorIdx: selectedProfileColorIdx,
+    likesText,
     wishNote,
-    updatedAt: new Date().toISOString()
-  };
+    christmasWish
+  });
 
-  await savePublicPersonProfile(currentUser.name, profileData);
   playSound("suspect");
   triggerConfettiBurst();
 
   refreshHeaderAndHomeUI();
   renderBaubleArenas();
+  populateProfileForm();
   renderStudentDropdown();
 
   const alertEl = document.getElementById("profileSaveAlert");
-  alertEl.textContent = "✨ Din nisseprofil, julekugle-farve og dit kaldenavn er gemt!";
+  alertEl.textContent = "✨ Din nisseprofil, julekugle-farve og dine ønsker er gemt!";
   alertEl.classList.remove("hidden");
   setTimeout(() => alertEl.classList.add("hidden"), 4000);
 }
@@ -1698,7 +1938,7 @@ function renderMySavedNotesList() {
 }
 
 // ============================================================================
-// ADMIN PANEL: 🎉 AFSLØRINGS-SHOW & 📋 GOOGLE SHEETS IMPORT
+// ADMIN PANEL: ✅ OPRETTELSES-STATUS, 🎉 AFSLØRINGS-SHOW & 📋 GOOGLE SHEETS
 // ============================================================================
 async function handleAdminUnlock(e) {
   e.preventDefault();
@@ -1717,12 +1957,66 @@ async function handleAdminUnlock(e) {
     if (!pasteInput.value.trim()) {
       loadDemoRowsIntoAdmin();
     }
-    await renderAdminRevealShowDashboard();
+    await renderAdminRegistrationsDashboard();
   } else {
     playSound("miss");
     alertEl.textContent = "Forkert admin-kode!";
     alertEl.classList.remove("hidden");
   }
+}
+
+async function renderAdminRegistrationsDashboard() {
+  const container = document.getElementById("adminRegistrationsContainer");
+  const countBadge = document.getElementById("adminRegCountBadge");
+  if (!container) return;
+
+  await loadClassRosterAndProfiles();
+
+  let registeredCount = 0;
+  const rowsHtml = classRoster
+    .map((originalName) => {
+      const prof = getPersonProfile(originalName);
+      if (prof.onboardingCompleted) registeredCount++;
+
+      const statusBadge = prof.onboardingCompleted
+        ? `<span style="background: rgba(16,185,129,0.22); border: 1px solid var(--emerald); color: var(--emerald-light); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;">
+             ✅ Oprettet: ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}
+           </span>`
+        : `<span style="background: rgba(251,191,36,0.16); border: 1px solid rgba(251,191,36,0.4); color: var(--gold-light); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;">
+             ⏳ Mangler at logge ind første gang
+           </span>`;
+
+      const detailsLines = [];
+      if (prof.likesText) detailsLines.push(`🍫 <strong>Kan lide:</strong> ${escapeHtml(prof.likesText)}`);
+      if (prof.wishNote) detailsLines.push(`🎁 <strong>Nisse-ønske:</strong> "${escapeHtml(prof.wishNote)}"`);
+      if (prof.christmasWish) detailsLines.push(`🎄 <strong>Juleønske:</strong> "${escapeHtml(prof.christmasWish)}"`);
+
+      return `
+        <div class="challenge-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <strong style="font-size: 1rem; color: #fff;">🎅 ${escapeHtml(prof.displayName)}</strong>
+              ${prof.displayName !== originalName ? `<span style="font-size: 0.8rem; color: var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
+              ${prof.nickname ? `<span style="font-size: 0.8rem; color: var(--gold-light); font-weight: 700;"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
+            </div>
+            ${statusBadge}
+          </div>
+          ${
+            detailsLines.length
+              ? `<div style="font-size: 0.82rem; color: var(--text-muted); background: rgba(255,255,255,0.03); padding: 8px 10px; border-radius: 8px; margin-top: 2px;">
+                   ${detailsLines.join(" &nbsp;|&nbsp; ")}
+                 </div>`
+              : ""
+          }
+        </div>
+      `;
+    })
+    .join("");
+
+  if (countBadge) {
+    countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
+  }
+  container.innerHTML = rowsHtml || `<div style="padding: 14px; color: var(--text-muted);">Ingen elever på klasselisten endnu.</div>`;
 }
 
 async function renderAdminRevealShowDashboard() {
@@ -2047,7 +2341,6 @@ function updateSoundButtonLabel() {
 function attachEventListeners() {
   updateSoundButtonLabel();
 
-  // Login & Logout
   document.getElementById("loginForm").addEventListener("submit", handleLogin);
   document.getElementById("logoutBtn").addEventListener("click", handleLogout);
   document.getElementById("toggleRevealBtn").addEventListener("click", toggleRevealTarget);
@@ -2219,7 +2512,7 @@ function attachEventListeners() {
       const person = activeModalPerson;
       currentUser.notes[person] = document.getElementById("modalNoteTextarea").value.trim();
       closeBaubleModal();
-      animateAndChangePersonStatus(person, newStatus, null, true);
+      animateAndChangePersonStatus(person, newStatus, null);
     });
   });
 
@@ -2234,10 +2527,14 @@ function attachEventListeners() {
     openChallengeForPerson(person);
   });
 
-  // Profile Form
+  // Profile Form & Reopen Onboarding Wizard button
   document.getElementById("profileForm").addEventListener("submit", handleSaveProfileForm);
-  document.getElementById("profileDisplayNameInput").addEventListener("input", renderProfileBaublePreview);
+  document.getElementById("profileLastNameInput").addEventListener("input", renderProfileBaublePreview);
   document.getElementById("profileNicknameInput").addEventListener("input", renderProfileBaublePreview);
+  document.getElementById("reopenOnboardingWizardBtn").addEventListener("click", () => {
+    playSound("pop");
+    openOnboardingWizard();
+  });
 
   document.querySelectorAll("#profileColorSwatches .color-swatch-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2248,28 +2545,83 @@ function attachEventListeners() {
     });
   });
 
-  // Admin Panel & Reveal Show Tabs
+  // Onboarding Wizard Step-by-Step Navigation
+  document.getElementById("wizNextFrom0Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(1);
+  });
+  document.getElementById("wizBackFrom1Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(0);
+  });
+  document.getElementById("wizNextFrom1Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(2);
+  });
+  document.getElementById("wizBackFrom2Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(1);
+  });
+  document.getElementById("wizNextFrom2Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(3);
+  });
+  document.getElementById("wizBackFrom3Btn").addEventListener("click", () => {
+    playSound("slide");
+    setWizardStep(2);
+  });
+  document.getElementById("wizFinishBtn").addEventListener("click", handleFinishOnboardingWizard);
+
+  document.querySelectorAll("#wizColorSwatches .color-swatch-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("pop");
+      wizardColorIdx = Number(btn.getAttribute("data-wiz-color"));
+      updateWizardColorSwatchesUI();
+    });
+  });
+
+  document.querySelectorAll("#wizLikeChips .like-chip-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("pop");
+      const tag = btn.getAttribute("data-like-tag");
+      if (wizardSelectedLikeTags.has(tag)) {
+        wizardSelectedLikeTags.delete(tag);
+      } else {
+        wizardSelectedLikeTags.add(tag);
+      }
+      updateWizardLikeChipsUI();
+    });
+  });
+
+  // Admin Panel Tabs: 1. Oprettelses-Status | 2. Afslørings-Show | 3. Google Sheets
   document.getElementById("adminAuthForm").addEventListener("submit", handleAdminUnlock);
+
+  const switchAdminTab = (activeTabId) => {
+    playSound("slide");
+    const tabs = [
+      { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
+      { btn: "adminTabRevealBtn", panel: "adminRevealPanel", id: "reveal" },
+      { btn: "adminTabSheetsBtn", panel: "adminSheetsPanel", id: "sheets" }
+    ];
+    tabs.forEach((t) => {
+      document.getElementById(t.btn).classList.toggle("active", t.id === activeTabId);
+      document.getElementById(t.panel).classList.toggle("hidden", t.id !== activeTabId);
+    });
+    if (activeTabId === "reg") renderAdminRegistrationsDashboard();
+    if (activeTabId === "reveal") renderAdminRevealShowDashboard();
+  };
+
+  document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
+  document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
+  document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
+
+  document.getElementById("refreshRegistrationsBtn").addEventListener("click", () => {
+    playSound("pop");
+    renderAdminRegistrationsDashboard();
+  });
   document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => {
     playSound("pop");
     renderAdminRevealShowDashboard();
-  });
-
-  document.getElementById("adminTabRevealBtn").addEventListener("click", () => {
-    playSound("slide");
-    document.getElementById("adminTabRevealBtn").classList.add("active");
-    document.getElementById("adminTabSheetsBtn").classList.remove("active");
-    document.getElementById("adminRevealPanel").classList.remove("hidden");
-    document.getElementById("adminSheetsPanel").classList.add("hidden");
-    renderAdminRevealShowDashboard();
-  });
-
-  document.getElementById("adminTabSheetsBtn").addEventListener("click", () => {
-    playSound("slide");
-    document.getElementById("adminTabSheetsBtn").classList.add("active");
-    document.getElementById("adminTabRevealBtn").classList.remove("active");
-    document.getElementById("adminSheetsPanel").classList.remove("hidden");
-    document.getElementById("adminRevealPanel").classList.add("hidden");
   });
 
   document.getElementById("sheetPasteInput").addEventListener("input", handleSheetTextChanged);
