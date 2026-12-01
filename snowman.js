@@ -13,34 +13,67 @@ export const SNOWBALL_TIERS = [
 export const AVATAR_SWITCH_COST = 20;
 
 export const SNOWMAN_CATEGORIES = [
-  { id: "hat", label: "🎅 Hue & Hat" },
-  { id: "scarf", label: "🧣 Halstørklæde" },
-  { id: "face", label: "🕶️ Briller & Stil" },
-  { id: "outfit", label: "🧥 Tøj & Knapper" },
-  { id: "hand", label: "🎁 I Hånden" }
+  { id: "hat", label: "Hue & Hat" },
+  { id: "scarf", label: "Halstørklæde" },
+  { id: "face", label: "Briller & Stil" },
+  { id: "outfit", label: "Tøj & Knapper" },
+  { id: "hand", label: "I Hånden" },
+  { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export const BAUBLE_CATEGORIES = [
-  { id: "bauble_pattern", label: "✨ Mønster" },
-  { id: "bauble_top", label: "🎀 Top & Ophæng" },
-  { id: "bauble_glow", label: "🌟 Effekt & Glød" }
+  { id: "bauble_pattern", label: "Mønster" },
+  { id: "bauble_top", label: "Top & Ophæng" },
+  { id: "bauble_glow", label: "Effekt & Glød" },
+  { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export const ANGEL_CATEGORIES = [
-  { id: "angel_wings", label: "🪽 Vinger" },
-  { id: "angel_halo", label: "😇 Glorie" },
-  { id: "angel_prop", label: "✨ I Hånden" }
+  { id: "angel_wings", label: "Vinger" },
+  { id: "angel_halo", label: "Glorie" },
+  { id: "angel_prop", label: "I Hånden" },
+  { id: "limited_aura", label: "Limited & Aura" }
+];
+
+export const NISSE_CATEGORIES = [
+  { id: "hat", label: "Hue & Hat" },
+  { id: "scarf", label: "Halstørklæde" },
+  { id: "face", label: "Briller & Stil" },
+  { id: "hand", label: "I Hånden" },
+  { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export const GOD_CATEGORIES = [
-  { id: "god_aura", label: "⚡ Himmel-Kraft" }
+  { id: "god_aura", label: "Himmel-Kraft" },
+  { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export function getCategoriesForAvatarType(avatarType) {
   if (avatarType === "bauble") return BAUBLE_CATEGORIES;
   if (avatarType === "angel") return ANGEL_CATEGORIES;
+  if (avatarType === "nisse" || avatarType === "nissepige") return NISSE_CATEGORIES;
   if (avatarType === "god") return GOD_CATEGORIES;
   return SNOWMAN_CATEGORIES;
+}
+
+// Simulated date override for Julemandens Test-Tilstand (e.g. "2026-12-02")
+let simulatedDateIso = null;
+export function setSimulatedDateOverride(isoOrNull) {
+  simulatedDateIso = isoOrNull || null;
+}
+export function getSimulatedDateOverride() {
+  return simulatedDateIso;
+}
+export function getEffectiveDate() {
+  if (simulatedDateIso) {
+    const [y, m, d] = simulatedDateIso.split("-").map(Number);
+    if (y && m && d) return new Date(y, m - 1, d, 12, 0, 0);
+  }
+  return new Date();
+}
+export function getEffectiveMonthDay() {
+  const d = getEffectiveDate();
+  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export const SNOWMAN_CATALOG = {
@@ -52,7 +85,7 @@ export const SNOWMAN_CATALOG = {
     { id: "tophat", name: "Gentleman Tophat", emoji: "🎩", cost: 120 },
     { id: "nissehue_gold", name: "Guld-Nissehue", emoji: "✨", cost: 160 },
     { id: "halo", name: "Jule-Glorie", emoji: "😇", cost: 210 },
-    { id: "crown", name: "Snemands-Krone", emoji: "👑", cost: 260 }
+    { id: "crown", name: "Snemands-Krone", emoji: "👑", cost: 260, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   scarf: [
     { id: "none", name: "Ingen", emoji: "➖", cost: 0, starter: true },
@@ -60,15 +93,15 @@ export const SNOWMAN_CATALOG = {
     { id: "scarf_emerald", name: "Smaragdgrøn Strik", emoji: "💚", cost: 70 },
     { id: "bowtie", name: "Festlig Rød Sløjfe", emoji: "🎀", cost: 85 },
     { id: "scarf_gold", name: "Champagne Silke", emoji: "✨", cost: 125 },
-    { id: "scarf_aurora", name: "Nordlys-Tørklæde", emoji: "🌌", cost: 185 }
+    { id: "scarf_aurora", name: "Nordlys-Tørklæde", emoji: "🌌", cost: 185, maxStock: 5, limitedTag: "LIMITED" }
   ],
   face: [
-    { id: "classic", name: "Klassisk Gulerod", emoji: "🥕", cost: 0, starter: true },
+    { id: "classic", name: "Klassisk", emoji: "🥕", cost: 0, starter: true },
     { id: "shades", name: "Cool Solbriller", emoji: "🕶️", cost: 80 },
     { id: "gold_glasses", name: "Guld-Briller", emoji: "👓", cost: 95 },
     { id: "ski_goggles", name: "Alpe-Skibriller", emoji: "🥽", cost: 135 },
     { id: "santa_beard", name: "Julemands-Skæg", emoji: "🎅", cost: 155 },
-    { id: "star_eyes", name: "Stjerne-Øjne", emoji: "🤩", cost: 180 }
+    { id: "star_eyes", name: "Stjerne-Øjne", emoji: "⭐", cost: 180 }
   ],
   outfit: [
     { id: "coal", name: "Klassiske Kulknapper", emoji: "⚫", cost: 0, starter: true },
@@ -76,32 +109,32 @@ export const SNOWMAN_CATALOG = {
     { id: "vest", name: "Nisse-Jakke & Bælte", emoji: "🎄", cost: 135 },
     { id: "fairy_lights", name: "Glødende Lyskæde", emoji: "💡", cost: 165 },
     { id: "tuxedo", name: "Gallasmoking", emoji: "🤵", cost: 195 },
-    { id: "cape", name: "Super-Nisse Kappe", emoji: "🦸", cost: 230 }
+    { id: "cape", name: "Super-Nisse Kappe", emoji: "🦸", cost: 230, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   hand: [
-    { id: "twigs", name: "Klassiske Trægrene", emoji: "🌿", cost: 0, starter: true },
+    { id: "twigs", name: "Ingen / Standard", emoji: "🌿", cost: 0, starter: true },
     { id: "candycane", name: "Kæmpe Sukkerstok", emoji: "🍬", cost: 65 },
     { id: "cocoa", name: "Varm Kakao", emoji: "☕", cost: 85 },
     { id: "gift", name: "Hemmelig Julegave", emoji: "🎁", cost: 110 },
     { id: "lantern", name: "Glødende Lygte", emoji: "🏮", cost: 150 },
-    { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 260 }
+    { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 260, maxStock: 3, limitedTag: "KUN 3 STK." }
   ],
 
-  // 🎄 JULEKUGLENS EGNE ACCESSORIES
+  // JULEKUGLENS EGNE ACCESSORIES
   bauble_pattern: [
     { id: "bp_zigzag", name: "Klassisk Guld-Bånd", emoji: "〰️", cost: 0, starter: true },
     { id: "bp_snowflakes", name: "Snefnug-Krystal", emoji: "❄️", cost: 55 },
     { id: "bp_polka", name: "Glimmer-Prikker", emoji: "⚪", cost: 65 },
     { id: "bp_stars", name: "Stjernehimmel", emoji: "⭐", cost: 80 },
     { id: "bp_stripes", name: "Sukkerstok-Striber", emoji: "🍬", cost: 95 },
-    { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 135 }
+    { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 135, maxStock: 4, limitedTag: "LIMITED" }
   ],
   bauble_top: [
     { id: "bt_goldcap", name: "Klassisk Guld-Top", emoji: "🔔", cost: 0, starter: true },
     { id: "bt_bow", name: "Rød Fløjlssløjfe", emoji: "🎀", cost: 50 },
     { id: "bt_nissehue", name: "Rød Nissehue", emoji: "🎅", cost: 70 },
     { id: "bt_star", name: "Krystal-Stjerne", emoji: "🌟", cost: 100 },
-    { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 155 }
+    { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 155, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   bauble_glow: [
     { id: "bg_soft", name: "Blød Glasglans", emoji: "✨", cost: 0, starter: true },
@@ -110,40 +143,81 @@ export const SNOWMAN_CATALOG = {
     { id: "bg_prism", name: "Regnbue-Prisme", emoji: "🌈", cost: 150 }
   ],
 
-  // 👼 JULE-ENGLENS EGNE ACCESSORIES
+  // JULE-ENGLENS EGNE ACCESSORIES (ALLE TEGNET I HÅNDEN MED SKARP VEKTOR-GRAFIK!)
   angel_wings: [
     { id: "aw_white", name: "Klassiske Hvide Vinger", emoji: "🕊️", cost: 0, starter: true },
     { id: "aw_gold", name: "Gyldne Fjer-Vinger", emoji: "✨", cost: 75 },
     { id: "aw_ice", name: "Krystal-Isvinger", emoji: "❄️", cost: 110 },
-    { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 160 }
+    { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 160, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   angel_halo: [
     { id: "ah_gold", name: "Klassisk Guld-Glorie", emoji: "😇", cost: 0, starter: true },
     { id: "ah_stars", name: "Stjerne-Glorie", emoji: "⭐", cost: 80 },
     { id: "ah_diamond", name: "Diamant-Glorie", emoji: "💎", cost: 125 },
-    { id: "ah_sun", name: "Strålende Sol-Glorie", emoji: "☀️", cost: 170 }
+    { id: "ah_sun", name: "Strålende Sol-Glorie", emoji: "☀️", cost: 170, maxStock: 4, limitedTag: "LIMITED" }
   ],
   angel_prop: [
     { id: "ap_star", name: "Gylden Julestjerne", emoji: "🌟", cost: 0, starter: true },
     { id: "ap_heart", name: "Flettet Julehjerte", emoji: "❤️", cost: 60 },
     { id: "ap_harp", name: "Himmelsk Harpe", emoji: "🎵", cost: 80 },
-    { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "🪄", cost: 100 },
-    { id: "ap_lantern", name: "Glødende Julelygte", emoji: "🏮", cost: 120 }
+    { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "✨", cost: 100 },
+    { id: "ap_lantern", name: "Glødende Julelygte", emoji: "🏮", cost: 120 },
+    { id: "ap_candycane", name: "Sukkerstok-Stav", emoji: "🍬", cost: 90 },
+    { id: "ap_gift", name: "Gylden Julegave", emoji: "🎁", cost: 115 }
   ],
 
-  // ⚡ GUD (Eksklusivt for William!)
+  // GUD (Eksklusivt for William!)
   god_aura: [
     { id: "ga_sunburst", name: "Gylden Solstråle", emoji: "☀️", cost: 0, starter: true },
     { id: "ga_lightning", name: "Torden-Lyn", emoji: "⚡", cost: 80 },
     { id: "ga_cosmos", name: "Galakse-Glød", emoji: "🌌", cost: 140 }
+  ],
+
+  // LIMITED EDITION UNIVERSAL AURA & EFFEKTER (VIRKER PÅ ALLE FIGURER!)
+  limited_aura: [
+    { id: "lim_none", name: "Ingen Effekt", emoji: "➖", cost: 0, starter: true },
+    {
+      id: "lim_dec1_frost",
+      name: "1. Dec: Frost-Krystal Glorie",
+      emoji: "❄️",
+      cost: 95,
+      maxStock: 5,
+      limitedDate: "12-01",
+      limitedTag: "1. DEC LIMITED",
+      universal: true,
+      desc: "Eksklusiv 1. december-udgave med svævende iskrystaller til alle figurer!"
+    },
+    {
+      id: "lim_dec2_aurora",
+      name: "2. Dec: Nordlys-Krystal & Stjerne-Ring",
+      emoji: "🌌",
+      cost: 120,
+      maxStock: 5,
+      limitedDate: "12-02",
+      limitedTag: "2. DEC LIMITED",
+      universal: true,
+      desc: "Super sjælden 2. december Limited Edition til ALLE figurer: Glødende nordlys-ring, diamanter og guldstjerner!"
+    },
+    {
+      id: "lim_gold_storm",
+      name: "Gylden Stjernestorm-Aura",
+      emoji: "✨",
+      cost: 180,
+      maxStock: 3,
+      limitedTag: "KUN 3 STK.",
+      universal: true,
+      desc: "Sjælden eksklusiv aura med gyldne stjerner der omringer enhver figur."
+    }
   ]
 };
 
 export const AVATAR_TYPES = [
-  { id: "snowman", name: "Snemand", emoji: "⛄", desc: "2–5 kugler & fuldt tøjskab" },
-  { id: "bauble", name: "Julekugle", emoji: "🎄", desc: "Blank 3D-glaskugle med hue" },
-  { id: "angel", name: "Jule-Engel", emoji: "👼", desc: "Lysende vinger & glorie" },
-  { id: "god", name: "GUD", emoji: "⚡👑", desc: "Eksklusivt for William!", onlyForWilliam: true }
+  { id: "snowman", name: "Snemand", emoji: "⛄", desc: "2–5 kugler & fuldt tøjskab", purchaseCost: 0 },
+  { id: "bauble", name: "Julekugle", emoji: "🎄", desc: "Blank 3D-glaskugle med mønster", purchaseCost: 0 },
+  { id: "angel", name: "Jule-Engel", emoji: "👼", desc: "Lysende vinger, glorie & hånd-ting", purchaseCost: 0 },
+  { id: "nisse", name: "Nissen", emoji: "🧝", desc: "Eksklusiv jule-nisse med spidse ører", purchaseCost: 5000, limitedTag: "EKSKLUSIV FIGUR" },
+  { id: "nissepige", name: "Nissepigen", emoji: "🧝‍♀️", desc: "Eksklusiv nissepige med fletninger", purchaseCost: 5000, limitedTag: "EKSKLUSIV FIGUR" },
+  { id: "god", name: "GUD", emoji: "⚡", desc: "Eksklusivt for William!", onlyForWilliam: true, purchaseCost: 0 }
 ];
 
 export const AVATAR_COLORS = [
@@ -177,11 +251,13 @@ export function getDefaultSnowmanProfile() {
     angel_halo: "ah_gold",
     angel_prop: "ap_star",
     god_aura: "ga_sunburst",
+    limited_aura: "lim_none",
+    unlockedFigures: ["snowman", "bauble", "angel"],
     unlockedItems: [
       "nissehue_red", "none", "classic", "coal", "twigs",
       "bp_zigzag", "bt_goldcap", "bg_soft",
       "aw_white", "ah_gold", "ap_star",
-      "ga_sunburst"
+      "ga_sunburst", "lim_none"
     ],
     selectedBalls: null,
     lastQuizDate: "",
@@ -192,16 +268,19 @@ export function getDefaultSnowmanProfile() {
 export function normalizeSnowmanProfile(raw) {
   const base = getDefaultSnowmanProfile();
   if (!raw || typeof raw !== "object") return base;
+  const validFigures = ["snowman", "bauble", "angel", "nisse", "nissepige", "god"];
   const merged = {
     ...base,
     ...raw,
-    avatarType: ["snowman", "bauble", "angel", "god"].includes(raw.avatarType) ? raw.avatarType : "snowman",
+    avatarType: validFigures.includes(raw.avatarType) ? raw.avatarType : "snowman",
     colorIdx: Number.isFinite(Number(raw.colorIdx)) ? Math.max(0, Math.min(AVATAR_COLORS.length - 1, Number(raw.colorIdx))) : 0,
     points: Math.max(0, Number(raw.points) || 0),
     quizStreak: Math.max(0, Number(raw.quizStreak) || 0)
   };
   const unlockedSet = new Set([...base.unlockedItems, ...(Array.isArray(raw.unlockedItems) ? raw.unlockedItems : [])]);
   merged.unlockedItems = Array.from(unlockedSet);
+  const figSet = new Set([...base.unlockedFigures, ...(Array.isArray(raw.unlockedFigures) ? raw.unlockedFigures : [])]);
+  merged.unlockedFigures = Array.from(figSet);
   return merged;
 }
 
@@ -255,22 +334,82 @@ export function getAllCatalogItemsFlat(avatarType = null) {
 export function pickRandomLockedItem(sm) {
   const norm = normalizeSnowmanProfile(sm);
   const owned = new Set(norm.unlockedItems);
-  // Prefer unlocking an item for the player's CURRENT figure first!
-  const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter((item) => !item.starter && !owned.has(item.id));
+  // Don't randomly drop date-gated Limited Editions or ultra-scarce stock items!
+  const isNormalDrop = (item) => !item.starter && !item.limitedDate && !item.maxStock && !owned.has(item.id);
+  const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter(isNormalDrop);
   if (currentFigLocked.length) {
     return currentFigLocked[Math.floor(Math.random() * currentFigLocked.length)];
   }
-  const anyLocked = getAllCatalogItemsFlat(null).filter((item) => !item.starter && !owned.has(item.id));
+  const anyLocked = getAllCatalogItemsFlat(null).filter(isNormalDrop);
   if (!anyLocked.length) return null;
   return anyLocked[Math.floor(Math.random() * anyLocked.length)];
 }
 
 export function getTodayDateKey() {
-  const d = new Date();
+  const d = getEffectiveDate();
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+// ============================================================================
+// UNIVERSAL LIMITED EDITION AURA OVERLAY (Applies to ALL 6 Figures!)
+// ============================================================================
+function renderLimitedAuraOverlaySvg(sm, uid) {
+  if (!sm.limited_aura || sm.limited_aura === "lim_none") return "";
+
+  if (sm.limited_aura === "lim_dec2_aurora") {
+    // 2. DECEMBER LIMITED EDITION: Northern Lights Crystal Ring + Floating Ice Diamonds + Gold Stars!
+    return `
+      <g>
+        <defs>
+          <linearGradient id="${uid}_lim2Grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#34d399"/>
+            <stop offset="45%" stop-color="#38bdf8"/>
+            <stop offset="80%" stop-color="#c084fc"/>
+            <stop offset="100%" stop-color="#fde047"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="100" cy="126" rx="88" ry="96" fill="none" stroke="url(#${uid}_lim2Grad)" stroke-width="3.2" stroke-dasharray="14 8" opacity="0.88"/>
+        <ellipse cx="100" cy="126" rx="80" ry="88" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+        <!-- Floating Ice Diamonds -->
+        <polygon points="24,78 30,66 36,78 30,90" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>
+        <polygon points="164,78 170,66 176,78 170,90" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>
+        <polygon points="100,14 106,4 112,14 106,24" fill="#fde047" stroke="#ffffff" stroke-width="1"/>
+        <!-- 4-point Sparkle Stars -->
+        <path d="M 28 168 L 31 160 L 34 168 L 42 171 L 34 174 L 31 182 L 28 174 L 20 171 Z" fill="#fef08a"/>
+        <path d="M 166 164 L 169 156 L 172 164 L 180 167 L 172 170 L 169 178 L 166 170 L 158 167 Z" fill="#34d399"/>
+      </g>
+    `;
+  }
+
+  if (sm.limited_aura === "lim_dec1_frost") {
+    return `
+      <g>
+        <circle cx="100" cy="124" r="86" fill="none" stroke="rgba(186,230,253,0.7)" stroke-width="2.6" stroke-dasharray="6 9"/>
+        <g stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round">
+          <path d="M 26 66 L 26 82 M 18 74 L 34 74 M 21 69 L 31 79 M 31 69 L 21 79"/>
+          <path d="M 174 66 L 174 82 M 166 74 L 182 74 M 169 69 L 179 79 M 179 69 L 169 79"/>
+          <path d="M 100 10 L 100 26 M 92 18 L 108 18 M 95 13 L 105 23 M 105 13 L 95 23"/>
+        </g>
+      </g>
+    `;
+  }
+
+  if (sm.limited_aura === "lim_gold_storm") {
+    return `
+      <g>
+        <circle cx="100" cy="126" r="88" fill="none" stroke="rgba(253,224,71,0.72)" stroke-width="2.4" stroke-dasharray="10 6"/>
+        <path d="M 24 94 L 27 86 L 30 94 L 38 97 L 30 100 L 27 108 L 24 100 L 16 97 Z" fill="#fde047"/>
+        <path d="M 170 92 L 173 84 L 176 92 L 184 95 L 176 98 L 173 106 L 170 98 L 162 95 Z" fill="#fde047"/>
+        <path d="M 97 16 L 100 8 L 103 16 L 111 19 L 103 22 L 100 30 L 97 22 L 89 19 Z" fill="#fef9c3"/>
+        <circle cx="34" cy="172" r="3.2" fill="#fbbf24"/>
+        <circle cx="168" cy="174" r="3.2" fill="#fbbf24"/>
+      </g>
+    `;
+  }
+  return "";
 }
 
 // ============================================================================
@@ -343,12 +482,74 @@ function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
       <ellipse cx="74" cy="116" rx="18" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-32 74 116)"/>
       <text x="100" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#ffffff" style="font-family: Plus Jakarta Sans, sans-serif;">${initials}</text>
       ${topSvg}
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
     </svg>
   `;
 }
 
+function renderAngelPropVectorSvg(propId, uid) {
+  // Drawn right in the angel's right hand around (146, 152)!
+  if (propId === "ap_heart") {
+    return `
+      <g transform="translate(145, 146) rotate(8)">
+        <path d="M 0 18 C -16 6, -18 -10, -7 -12 C -2 -13, 0 -8, 0 -6 C 0 -8, 2 -13, 7 -12 C 18 -10, 16 6, 0 18 Z" fill="#e11d48" stroke="#ffffff" stroke-width="2"/>
+        <path d="M -8 -2 L 8 -2 M 0 -8 L 0 12" stroke="#ffffff" stroke-width="2.2" opacity="0.85"/>
+        <path d="M -5 -12 Q 0 -22 5 -12" stroke="#fde047" stroke-width="2" fill="none"/>
+      </g>`;
+  }
+  if (propId === "ap_harp") {
+    return `
+      <g transform="translate(144, 145) rotate(-6)">
+        <path d="M -10 16 L -10 -16 C 4 -18, 14 -6, 12 16 Z" fill="none" stroke="#fbbf24" stroke-width="3.6" stroke-linejoin="round"/>
+        <line x1="-5" y1="-13" x2="-5" y2="15" stroke="#fef08a" stroke-width="1.3"/>
+        <line x1="0" y1="-12" x2="0" y2="15" stroke="#fef08a" stroke-width="1.3"/>
+        <line x1="5" y1="-8" x2="5" y2="15" stroke="#fef08a" stroke-width="1.3"/>
+        <rect x="-12" y="14" width="26" height="4.5" rx="2" fill="#d97706"/>
+      </g>`;
+  }
+  if (propId === "ap_wand") {
+    return `
+      <g transform="translate(144, 148) rotate(22)">
+        <line x1="0" y1="22" x2="0" y2="-16" stroke="#fde68a" stroke-width="3.6" stroke-linecap="round"/>
+        <polygon points="0,-28 4,-19 14,-19 6,-13 9,-4 0,-9 -9,-4 -6,-13 -14,-19 -4,-19" fill="#fde047" stroke="#ffffff" stroke-width="1.2"/>
+        <circle cx="-11" cy="-26" r="2.2" fill="#38bdf8"/>
+        <circle cx="12" cy="-24" r="2" fill="#f472b6"/>
+      </g>`;
+  }
+  if (propId === "ap_lantern") {
+    return `
+      <g transform="translate(136, 144)">
+        <circle cx="10" cy="14" r="19" fill="rgba(251,191,36,0.34)"/>
+        <path d="M 5 3 Q 10 -4 15 3" stroke="#f59e0b" stroke-width="2.2" fill="none"/>
+        <rect x="2" y="3" width="16" height="21" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+        <rect x="6" y="7" width="8" height="13" rx="2" fill="#fef08a"/>
+      </g>`;
+  }
+  if (propId === "ap_candycane") {
+    return `
+      <g transform="translate(142, 128) rotate(14)">
+        <path d="M 0 36 L 0 8 A 7.5 7.5 0 0 1 15 8" stroke="#ffffff" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M 0 36 L 0 8 A 7.5 7.5 0 0 1 15 8" stroke="#e11d48" stroke-width="5.5" stroke-dasharray="5 5" fill="none" stroke-linecap="round"/>
+      </g>`;
+  }
+  if (propId === "ap_gift") {
+    return `
+      <g transform="translate(134, 138) rotate(-6)">
+        <rect x="0" y="4" width="22" height="20" rx="3" fill="#f59e0b" stroke="#fef08a" stroke-width="1.4"/>
+        <rect x="9" y="4" width="4" height="20" fill="#e11d48"/>
+        <rect x="0" y="12" width="22" height="4" fill="#e11d48"/>
+        <circle cx="8" cy="3" r="3.4" fill="#fb7185"/><circle cx="14" cy="3" r="3.4" fill="#fb7185"/>
+      </g>`;
+  }
+  // Default: ap_star (Golden Christmas Star!)
+  return `
+    <g transform="translate(146, 146)">
+      <circle cx="0" cy="0" r="18" fill="rgba(253,224,71,0.3)"/>
+      <polygon points="0,-16 4.5,-5 16,-5 7,2 10.5,14 0,7 -10.5,14 -7,2 -16,-5 -4.5,-5" fill="#fde047" stroke="#ffffff" stroke-width="1.4"/>
+    </g>`;
+}
+
 function renderAngelAvatarSvg(sm, col, uid, sizePx) {
-  // Angel Wings Style
   const wingFill =
     sm.angel_wings === "aw_gold"
       ? `url(#${uid}_angGold)`
@@ -359,19 +560,14 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
       : "rgba(255,255,255,0.93)";
   const wingStroke = sm.angel_wings === "aw_gold" ? "#fef08a" : "#e0f2fe";
 
-  // Angel Halo Style
   let haloSvg = `<ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.8"/><ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#ffffff" stroke-width="1.4"/>`;
   if (sm.angel_halo === "ah_stars") {
-    haloSvg = `<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fde047" stroke-width="3.6"/><text x="72" y="47" font-size="13">⭐</text><text x="100" y="39" text-anchor="middle" font-size="15">⭐</text><text x="120" y="47" font-size="13">⭐</text>`;
+    haloSvg = `<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fde047" stroke-width="3.6"/><polygon points="100,26 102,32 108,32 103,36 105,42 100,38 95,42 97,36 92,32 98,32" fill="#fef08a"/>`;
   } else if (sm.angel_halo === "ah_diamond") {
-    haloSvg = `<ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#38bdf8" stroke-width="4.5"/><ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#ffffff" stroke-width="1.6"/><text x="100" y="38" text-anchor="middle" font-size="15">💎</text>`;
+    haloSvg = `<ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#38bdf8" stroke-width="4.5"/><ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#ffffff" stroke-width="1.6"/><polygon points="100,24 108,34 100,44 92,34" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>`;
   } else if (sm.angel_halo === "ah_sun") {
     haloSvg = `<circle cx="100" cy="60" r="36" fill="rgba(254,240,138,0.28)"/><ellipse cx="100" cy="42" rx="28" ry="8" fill="none" stroke="#f59e0b" stroke-width="5"/><ellipse cx="100" cy="42" rx="28" ry="8" fill="none" stroke="#fef9c3" stroke-width="2"/>`;
   }
-
-  // Angel Held Prop
-  const propIcons = { ap_star: "🌟", ap_heart: "❤️", ap_harp: "🎵", ap_wand: "🪄", ap_lantern: "🏮" };
-  const propChar = propIcons[sm.angel_prop] || "🌟";
 
   return `
     <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
@@ -400,6 +596,11 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
       <!-- Angel Robe -->
       <path d="M 78 118 Q 100 110 122 118 L 144 210 Q 100 222 56 210 Z" fill="url(#${uid}_angRobe)" stroke="rgba(254,240,199,0.75)" stroke-width="2"/>
       <path d="M 76 138 Q 100 148 124 138" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+      <!-- Angel Sleeves & Hands (Holding the prop clearly!) -->
+      <path d="M 78 128 Q 58 140 62 154" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <circle cx="62" cy="155" r="6" fill="#fde6d2"/>
+      <path d="M 122 128 Q 140 138 142 152" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <circle cx="143" cy="153" r="6.5" fill="#fde6d2"/>
       <!-- Head -->
       <circle cx="100" cy="86" r="27" fill="#fde6d2" stroke="#fcd5b5" stroke-width="1.5"/>
       <path d="M 73 84 C 73 56, 127 56, 127 84 C 118 68, 82 68, 73 84 Z" fill="#f59e0b"/>
@@ -409,7 +610,126 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
       <circle cx="117" cy="92" r="4" fill="#fda4af" opacity="0.5"/>
       <path d="M 93 96 Q 100 102 107 96" stroke="#9f1239" stroke-width="2" fill="none" stroke-linecap="round"/>
       ${haloSvg}
-      <text x="100" y="178" text-anchor="middle" font-size="28">${propChar}</text>
+      ${renderAngelPropVectorSvg(sm.angel_prop, uid)}
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
+    </svg>
+  `;
+}
+
+// ============================================================================
+// 🧝 NISSEN & 🧝‍♀️ NISSEPIGEN (5.000 SNE EKSKLUSIVE FIGURER!)
+// ============================================================================
+function renderNisseAvatarSvg(sm, col, uid, sizePx, isGirl = false) {
+  const tunicMain = isGirl ? "#be123c" : "#047857";
+  const tunicTrim = isGirl ? "#f8fafc" : "#e11d48";
+  const hatFill =
+    sm.hat === "nissehue_ice"
+      ? "#38bdf8"
+      : sm.hat === "nissehue_gold"
+      ? "#f59e0b"
+      : "#dc2626";
+
+  // Hat options on Nisse / Nissepige
+  let hatSvg = `
+    <g transform="translate(100, 62)">
+      <path d="M -29 4 C -24 -34, 16 -46, 44 -14 C 28 -16, 16 -6, 16 4 Z" fill="${hatFill}"/>
+      <rect x="-32" y="-2" width="52" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.9"/>
+      <circle cx="45" cy="-12" r="8" fill="#ffffff"/>
+    </g>`;
+  if (sm.hat === "crown") {
+    hatSvg = `<polygon points="74,64 72,36 88,50 100,28 112,50 128,36 126,64" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`;
+  } else if (sm.hat === "tophat") {
+    hatSvg = `<g transform="translate(100, 62)"><rect x="-28" y="-2" width="56" height="6" rx="3" fill="#0f172a"/><rect x="-18" y="-30" width="36" height="28" rx="3" fill="#1e293b"/><rect x="-18" y="-9" width="36" height="6" fill="#dc2626"/></g>`;
+  } else if (sm.hat === "antlers") {
+    hatSvg = `<g transform="translate(100, 62)" stroke="#92400e" stroke-width="4.2" stroke-linecap="round" fill="none"><path d="M -12 2 Q -24 -12 -28 -26 M -20 -12 L -12 -22 M -25 -18 L -34 -18"/><path d="M 12 2 Q 24 -12 28 -26 M 20 -12 L 12 -22 M 25 -18 L 34 -18"/></g>`;
+  } else if (sm.hat === "halo") {
+    hatSvg = `<ellipse cx="100" cy="40" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.5"/>`;
+  } else if (sm.hat === "beanie") {
+    hatSvg = `<g transform="translate(100, 62)"><path d="M -26 3 A 26 26 0 0 1 26 3 Z" fill="#0d9488"/><rect x="-28" y="-1" width="56" height="9" rx="4.5" fill="#14b8a6"/><circle cx="0" cy="-25" r="7" fill="#fef3c7"/></g>`;
+  }
+
+  // Hand prop (shares Snowman hand catalog!)
+  let propSvg = "";
+  if (sm.hand === "candycane") {
+    propSvg = `<g transform="translate(148, 128) rotate(12)"><path d="M 0 38 L 0 8 A 8 8 0 0 1 16 8" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M 0 38 L 0 8 A 8 8 0 0 1 16 8" stroke="#e11d48" stroke-width="6" stroke-dasharray="5 5" fill="none" stroke-linecap="round"/></g>`;
+  } else if (sm.hand === "cocoa") {
+    propSvg = `<g transform="translate(140, 140)"><rect x="0" y="0" width="18" height="17" rx="4" fill="#dc2626" stroke="#fde68a" stroke-width="1.5"/><path d="M 18 4 C 24 4, 24 13, 18 13" stroke="#dc2626" stroke-width="2.6" fill="none"/><ellipse cx="9" cy="1" rx="8" ry="3" fill="#fffbeb"/></g>`;
+  } else if (sm.hand === "gift") {
+    propSvg = `<g transform="translate(138, 138) rotate(-6)"><rect x="0" y="4" width="22" height="20" rx="3" fill="#10b981" stroke="#a7f3d0" stroke-width="1.2"/><rect x="9" y="4" width="4" height="20" fill="#fbbf24"/><rect x="0" y="12" width="22" height="4" fill="#fbbf24"/></g>`;
+  } else if (sm.hand === "lantern") {
+    propSvg = `<g transform="translate(140, 140)"><circle cx="9" cy="14" r="18" fill="rgba(251,191,36,0.28)"/><rect x="2" y="2" width="14" height="20" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/><rect x="5" y="6" width="8" height="12" rx="2" fill="#fef08a"/></g>`;
+  } else if (sm.hand === "trophy") {
+    propSvg = `<g transform="translate(138, 132)"><path d="M 3 0 L 19 0 L 16 14 Q 11 19 6 14 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><rect x="9.5" y="16" width="3" height="7" fill="#f59e0b"/><rect x="5" y="22" width="12" height="4" rx="1.5" fill="#b45309"/></g>`;
+  }
+
+  // Face extras
+  let faceExtra = "";
+  if (sm.face === "shades") {
+    faceExtra = `<rect x="81" y="79" width="16" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><rect x="103" y="79" width="16" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><line x1="97" y1="83" x2="103" y2="83" stroke="#38bdf8" stroke-width="1.8"/>`;
+  } else if (sm.face === "gold_glasses") {
+    faceExtra = `<g fill="rgba(254,240,138,0.16)" stroke="#fbbf24" stroke-width="1.8"><circle cx="90" cy="84" r="6.5"/><circle cx="110" cy="84" r="6.5"/><line x1="96.5" y1="84" x2="103.5" y2="84"/></g>`;
+  } else if (sm.face === "santa_beard") {
+    faceExtra = `<path d="M 83 94 Q 84 114 100 118 Q 116 114 117 94 Q 100 101 83 94 Z" fill="#ffffff"/>`;
+  }
+
+  // Braids for Nissepigen
+  const braidsSvg = isGirl
+    ? `<g>
+         <path d="M 74 88 C 62 104, 62 126, 68 140" stroke="#b45309" stroke-width="9" stroke-linecap="round" fill="none"/>
+         <path d="M 126 88 C 138 104, 138 126, 132 140" stroke="#b45309" stroke-width="9" stroke-linecap="round" fill="none"/>
+         <circle cx="67" cy="138" r="5" fill="#e11d48"/>
+         <circle cx="133" cy="138" r="5" fill="#e11d48"/>
+       </g>`
+    : "";
+
+  return `
+    <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
+      <defs>
+        <radialGradient id="${uid}_nAura" cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stop-color="${col.glow}"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="100" cy="224" rx="46" ry="7" fill="rgba(0,0,0,0.34)"/>
+      <circle cx="100" cy="126" r="84" fill="url(#${uid}_nAura)"/>
+      <!-- Boots -->
+      <path d="M 76 196 L 76 214 Q 62 218 60 208 Q 66 204 76 204 Z" fill="#1e293b"/>
+      <path d="M 124 196 L 124 214 Q 138 218 140 208 Q 134 204 124 204 Z" fill="#1e293b"/>
+      <rect x="80" y="182" width="12" height="24" rx="4" fill="#f8fafc"/>
+      <rect x="108" y="182" width="12" height="24" rx="4" fill="#f8fafc"/>
+      <!-- Elf Tunic / Dress -->
+      ${
+        isGirl
+          ? `<path d="M 76 116 Q 100 108 124 116 L 146 196 Q 100 208 54 196 Z" fill="${tunicMain}" stroke="${col.accent1}" stroke-width="2"/>
+             <path d="M 80 156 L 120 156 L 130 194 Q 100 202 70 194 Z" fill="#ffffff" opacity="0.92"/>`
+          : `<path d="M 74 116 Q 100 108 126 116 L 138 188 L 124 180 L 112 192 L 100 180 L 88 192 L 76 180 L 62 188 Z" fill="${tunicMain}" stroke="${col.accent1}" stroke-width="2"/>`
+      }
+      <!-- Gold Belt -->
+      <rect x="68" y="152" width="64" height="10" rx="4" fill="#0f172a"/>
+      <rect x="92" y="150" width="16" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
+      <!-- White Collar -->
+      <polygon points="78,118 90,132 100,122 110,132 122,118" fill="${tunicTrim}"/>
+      <!-- Arms & Hands -->
+      <path d="M 74 126 Q 54 140 58 156" stroke="${tunicMain}" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <circle cx="58" cy="157" r="6.5" fill="#fde6d2"/>
+      <path d="M 126 126 Q 144 138 144 152" stroke="${tunicMain}" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <circle cx="144" cy="153" r="6.5" fill="#fde6d2"/>
+      ${braidsSvg}
+      <!-- Pointed Elf Ears -->
+      <polygon points="73,82 54,74 71,94" fill="#fde6d2" stroke="#f5c6a5" stroke-width="1.2"/>
+      <polygon points="127,82 146,74 129,94" fill="#fde6d2" stroke="#f5c6a5" stroke-width="1.2"/>
+      <!-- Head -->
+      <circle cx="100" cy="84" r="28" fill="#fde6d2" stroke="#fcd5b5" stroke-width="1.5"/>
+      <path d="M 73 78 C 75 56, 125 56, 127 78 C 116 66, 84 66, 73 78 Z" fill="${isGirl ? "#b45309" : "#92400e"}"/>
+      <circle cx="90" cy="84" r="3" fill="#0f172a"/>
+      <circle cx="110" cy="84" r="3" fill="#0f172a"/>
+      <circle cx="81" cy="91" r="4.5" fill="#fb7185" opacity="0.45"/>
+      <circle cx="119" cy="91" r="4.5" fill="#fb7185" opacity="0.45"/>
+      <path d="M 92 95 Q 100 102 108 95" stroke="#9f1239" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      ${faceExtra}
+      ${hatSvg}
+      ${propSvg}
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
     </svg>
   `;
 }
@@ -457,6 +777,7 @@ function renderGodAvatarSvg(sm, col, uid, sizePx) {
       <polygon points="78,60 76,38 90,50 100,32 110,50 124,38 122,60" fill="url(#${uid}_godGold)" stroke="#fef9c3" stroke-width="1.6"/>
       <text x="158" y="138" text-anchor="middle" font-size="30">${sm.god_aura === "ga_cosmos" ? "🌌" : "⚡"}</text>
       <text x="42" y="138" text-anchor="middle" font-size="22">✨</text>
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
     </svg>
   `;
 }
@@ -469,6 +790,8 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
   if (sm.avatarType === "god") return renderGodAvatarSvg(sm, col, uid, sizePx);
   if (sm.avatarType === "angel") return renderAngelAvatarSvg(sm, col, uid, sizePx);
   if (sm.avatarType === "bauble") return renderBaubleAvatarSvg(sm, col, uid, sizePx, options.initials || "🎄");
+  if (sm.avatarType === "nisse") return renderNisseAvatarSvg(sm, col, uid, sizePx, false);
+  if (sm.avatarType === "nissepige") return renderNisseAvatarSvg(sm, col, uid, sizePx, true);
 
   const balls = getActiveSnowballsCount(sm);
 
@@ -812,6 +1135,7 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
       ${faceSvg}
       ${hatSvg}
       ${handPropSvg}
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
     </svg>
   `;
 }

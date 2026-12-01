@@ -3,7 +3,8 @@
 // Spil 1: 3D Slæde-Jagt DX (Kæmpe verden, Dag/Nat-cyklus, Hop, Powerups & Onde Ånder!)
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
-import { playSound } from "./sound.js?v=16";
+import { playSound } from "./sound.js?v=17";
+import { AVATAR_COLORS } from "./snowman.js?v=17";
 
 let cachedThree = null;
 
@@ -214,7 +215,146 @@ function createPowerupMesh(THREE, type) {
   return g;
 }
 
-function createSleighMesh(THREE) {
+function parseHexColor(hexStr, fallback = 0xdc2626) {
+  if (!hexStr || typeof hexStr !== "string") return fallback;
+  const clean = hexStr.replace("#", "").trim();
+  const parsed = parseInt(clean, 16);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+// Builds a custom 3D character mesh matching the player's chosen figure & color!
+function createCustomPlayer3DModel(THREE, avatarProfile, isSittingInSleigh = false) {
+  const sm = avatarProfile || { avatarType: "snowman", colorIdx: 0 };
+  const colMeta = AVATAR_COLORS[sm.colorIdx] || AVATAR_COLORS[0];
+  const accentHex = parseHexColor(colMeta.accent1, 0xe11d48);
+  const accentDarkHex = parseHexColor(colMeta.accent2, 0x9f1239);
+  const snowHex = parseHexColor(colMeta.snowMid, 0xf1f5f9);
+
+  const group = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde6d2, roughness: 0.6 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.25, emissive: 0xd97706, emissiveIntensity: 0.2 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.38 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: snowHex, roughness: 0.55 });
+
+  let legL = null;
+  let legR = null;
+
+  if (sm.avatarType === "bauble") {
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.76, 16, 14),
+      new THREE.MeshStandardMaterial({ color: accentHex, metalness: 0.55, roughness: 0.18, emissive: accentDarkHex, emissiveIntensity: 0.2 })
+    );
+    orb.position.y = isSittingInSleigh ? 1.55 : 1.35;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.26, 10), goldMat);
+    cap.position.y = orb.position.y + 0.8;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 8, 20), goldMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = orb.position.y;
+    group.add(orb, cap, band);
+  } else if (sm.avatarType === "angel" || sm.avatarType === "god") {
+    const isGod = sm.avatarType === "god";
+    const robe = new THREE.Mesh(
+      new THREE.ConeGeometry(0.68, 1.55, 12),
+      new THREE.MeshStandardMaterial({ color: isGod ? 0xffffff : snowHex, roughness: 0.45 })
+    );
+    robe.position.y = isSittingInSleigh ? 1.5 : 1.15;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), skinMat);
+    head.position.y = robe.position.y + 0.95;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.055, 8, 20), goldMat);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = head.position.y + 0.52;
+    const wingMat = new THREE.MeshStandardMaterial({ color: isGod ? 0xfef08a : 0xf8fafc, emissive: isGod ? 0xf59e0b : 0xbae6fd, emissiveIntensity: 0.3 });
+    const wL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.12), wingMat);
+    wL.position.set(-0.68, robe.position.y + 0.35, 0.22);
+    wL.rotation.z = 0.35;
+    const wR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.12), wingMat);
+    wR.position.set(0.68, robe.position.y + 0.35, 0.22);
+    wR.rotation.z = -0.35;
+    group.add(robe, head, halo, wL, wR);
+    if (isGod) {
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.28, 6), goldMat);
+      crown.position.y = head.position.y + 0.38;
+      group.add(crown);
+    }
+  } else if (sm.avatarType === "nisse" || sm.avatarType === "nissepige") {
+    const isGirl = sm.avatarType === "nissepige";
+    const coatMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xbe123c : 0x047857, roughness: 0.45 });
+    const baseY = isSittingInSleigh ? 0.55 : 0;
+    if (!isSittingInSleigh) {
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+      legL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.8, 0.28), pantsMat);
+      legL.position.set(-0.22, 0.42, 0);
+      legR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.8, 0.28), pantsMat);
+      legR.position.set(0.22, 0.42, 0);
+      group.add(legL, legR);
+    }
+    const body = isGirl
+      ? new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 10), coatMat)
+      : new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.1, 0.52), coatMat);
+    body.position.y = baseY + 1.38;
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.58), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    belt.position.y = baseY + 1.15;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), skinMat);
+    head.position.y = baseY + 2.25;
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.92, 10), redMat);
+    hat.position.set(0, baseY + 2.82, 0.1);
+    hat.rotation.x = 0.24;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), whiteMat);
+    pom.position.set(0, baseY + 3.22, 0.22);
+    group.add(body, belt, head, hat, pom);
+    if (isGirl) {
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0xb45309 });
+      const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.7, 6), hairMat);
+      bL.position.set(-0.38, baseY + 1.95, 0.05);
+      const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.7, 6), hairMat);
+      bR.position.set(0.38, baseY + 1.95, 0.05);
+      group.add(bL, bR);
+    }
+  } else {
+    // Snowman (Default) in player's chosen color tint + scarf + carrot nose + Santa hat!
+    const baseY = isSittingInSleigh ? 0.65 : 0.1;
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), snowMat);
+    b1.position.y = baseY + 0.62;
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), snowMat);
+    b2.position.y = baseY + 1.44;
+    const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), snowMat);
+    b3.position.y = baseY + 2.08;
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.08, 8, 16), accentMat);
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = baseY + 1.78;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 6), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    nose.rotation.x = isSittingInSleigh ? -Math.PI / 2 : Math.PI / 2;
+    nose.position.set(0, baseY + 2.08, isSittingInSleigh ? -0.38 : 0.38);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.8, 10), redMat);
+    hat.position.set(0, baseY + 2.62, 0.05);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), whiteMat);
+    pom.position.set(0, baseY + 3.0, 0.08);
+    group.add(b1, b2, b3, scarf, nose, hat, pom);
+  }
+
+  // Limited Edition Aura Ring in 3D if equipped!
+  if (sm.limited_aura && sm.limited_aura !== "lim_none") {
+    const ringCol = sm.limited_aura === "lim_dec2_aurora" ? 0x38bdf8 : sm.limited_aura === "lim_gold_storm" ? 0xfde047 : 0xbae6fd;
+    const auraRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.06, 8, 24),
+      new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.78 })
+    );
+    auraRing.rotation.x = Math.PI / 2;
+    auraRing.position.y = isSittingInSleigh ? 1.8 : 1.45;
+    group.add(auraRing);
+  }
+
+  if (isSittingInSleigh) {
+    group.scale.setScalar(0.82);
+    group.position.set(0, 0.12, 0.35);
+  }
+
+  return { group, legL, legR };
+}
+
+function createSleighMesh(THREE, avatarProfile = null) {
   const group = new THREE.Group();
   const runnerMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 });
   const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 3.6), runnerMat);
@@ -235,21 +375,9 @@ function createSleighMesh(THREE) {
   trim.position.set(0, 1.15, 0);
   group.add(trim);
 
-  const driverBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.45, 0.9, 8),
-    new THREE.MeshStandardMaterial({ color: 0x15803d })
-  );
-  driverBody.position.set(0, 1.4, 0.35);
-  const driverHead = new THREE.Mesh(
-    new THREE.SphereGeometry(0.34, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xfde68a })
-  );
-  driverHead.position.set(0, 2.05, 0.35);
-  const driverHat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.85, 8), redMat);
-  driverHat.position.set(0, 2.55, 0.42);
-  driverHat.rotation.x = -0.25;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), furMat);
-  pom.position.set(0, 2.95, 0.52);
+  // Player's own customized figure riding the sleigh!
+  const { group: riderGroup } = createCustomPlayer3DModel(THREE, avatarProfile, true);
+  group.add(riderGroup);
 
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   lamp.position.set(0, 1.1, -1.55);
@@ -257,7 +385,6 @@ function createSleighMesh(THREE) {
   const headlight = new THREE.PointLight(0xfef08a, 4.5, 26);
   headlight.position.set(0, 1.6, -2.4);
 
-  // Protective Golden Shield Sphere (hidden unless Shield powerup is active!)
   const shieldBubble = new THREE.Mesh(
     new THREE.SphereGeometry(2.6, 18, 14),
     new THREE.MeshBasicMaterial({
@@ -271,14 +398,14 @@ function createSleighMesh(THREE) {
   shieldBubble.visible = false;
   shieldBubble.name = "shieldBubble";
 
-  group.add(driverBody, driverHead, driverHat, pom, lamp, headlight, shieldBubble);
+  group.add(lamp, headlight, shieldBubble);
   return { group, headlight, shieldBubble };
 }
 
 // ============================================================================
 // 🛷 SPIL 1: 3D SLÆDE-JAGT DX (Kæmpe Verden, Dag/Nat, Hop, Powerups & Ånder!)
 // ============================================================================
-export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
+export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfile = null) {
   stageEl.innerHTML = `
     <div style="height:100%; display:flex; align-items:center; justify-content:center; color:#e8c26b; font-weight:800; font-size:1.1rem;">
       🛷 Indlæser stor 3D-vinterverden...
@@ -502,8 +629,8 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
   snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
   scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.44, transparent: true, opacity: 0.8 })));
 
-  // Player Sleigh
-  const { group: sleigh, headlight, shieldBubble } = createSleighMesh(THREE);
+  // Player Sleigh (with player's customized figure!)
+  const { group: sleigh, headlight, shieldBubble } = createSleighMesh(THREE, avatarProfile);
   scene.add(sleigh);
 
   let sleighX = 0;
@@ -563,7 +690,46 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
     });
     btn.addEventListener("pointerup", () => { if (dir !== "jump") keys[dir] = false; });
     btn.addEventListener("pointerleave", () => { if (dir !== "jump") keys[dir] = false; });
+    btn.addEventListener("pointercancel", () => { if (dir !== "jump") keys[dir] = false; });
   });
+
+  // Touch-drag steering directly on the 3D screen (steer WITHOUT needing buttons!)
+  let dragActive = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartTime = 0;
+  let dragMoved = false;
+
+  mount.style.touchAction = "none";
+  mount.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button") || paused || finished) return;
+    dragActive = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartTime = Date.now();
+    dragMoved = false;
+  });
+  mount.addEventListener("pointermove", (e) => {
+    if (!dragActive || paused || finished) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 12) dragMoved = true;
+    keys.left = dx < -18;
+    keys.right = dx > 18;
+    keys.up = dy < -24;
+    keys.down = dy > 36;
+  });
+  const endCanvasDrag = () => {
+    if (!dragActive) return;
+    const dt = Date.now() - dragStartTime;
+    if (!dragMoved && dt < 220) {
+      triggerSleighJump(0.42); // Quick tap anywhere on screen = Jump!
+    }
+    dragActive = false;
+    keys.left = keys.right = keys.up = keys.down = false;
+  };
+  mount.addEventListener("pointerup", endCanvasDrag);
+  mount.addEventListener("pointercancel", endCanvasDrag);
 
   const onResize = () => {
     if (!mount || finished) return;
@@ -952,7 +1118,7 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
 // ============================================================================
 // 🎅 SPIL 2: JULE-SURFERS 3D DX (Blødere Start, Juleby, Togtage & Powerups!)
 // ============================================================================
-export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
+export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarProfile = null) {
   stageEl.innerHTML = `
     <div style="height:100%; display:flex; align-items:center; justify-content:center; color:#e8c26b; font-weight:800; font-size:1.1rem;">
       🎅 Indlæser 3D Jule-Surfers...
@@ -1040,30 +1206,9 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
     }
   }
 
-  // Player 3D Runner (Nisse with Santa Hat & animated arms/legs)
-  const player = new THREE.Group();
-  const coatMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+  // Player's OWN Customized 3D Figure Running on the Tracks!
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.7 });
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.18, 0.55), coatMat);
-  torso.position.y = 1.48;
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.2, 0.6), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-  belt.position.y = 1.16;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
-  head.position.y = 2.38;
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.96, 10), coatMat);
-  hat.position.set(0, 2.98, 0.12);
-  hat.rotation.x = 0.25;
-  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), whiteMat);
-  hatPom.position.set(0, 3.4, 0.25);
-
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.85, 0.3), pantsMat);
-  legL.position.set(-0.24, 0.45, 0);
-  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.85, 0.3), pantsMat);
-  legR.position.set(0.24, 0.45, 0);
-
-  player.add(torso, belt, head, hat, hatPom, legL, legR);
+  const { group: player, legL, legR } = createCustomPlayer3DModel(THREE, avatarProfile, false);
   scene.add(player);
 
   const surferObstacles = [];
@@ -1102,13 +1247,13 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
         }
 
         if (hasRamp) {
-          // Sloped ramp in front of train so you can run RIGHT UP onto the train roof!
+          // True sloped ramp rising cleanly from z_local = +9.4 (y=0) up to z_local = +5.2 (y=3.15)!
           const ramp = new THREE.Mesh(
-            new THREE.BoxGeometry(2.35, 0.3, 4.4),
-            new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+            new THREE.BoxGeometry(2.38, 0.32, 5.25),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, emissive: 0xb45309, emissiveIntensity: 0.2 })
           );
-          ramp.rotation.x = 0.62;
-          ramp.position.set(0, 1.45, 7.1);
+          ramp.rotation.x = 0.64; // Matches atan2(3.15, 4.2) = 0.643 rad!
+          ramp.position.set(0, 1.52, 7.3);
           trainGroup.add(ramp);
         }
 
@@ -1241,7 +1386,8 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
   function doJump() {
     if (paused || finished) return;
     if (playerVy === 0) {
-      playerVy = superJumpTimer > 0 ? 0.56 : 0.43;
+      // Realistic jump height (~1.85u normal -> clears low fences, CANNOT jump onto trains without a ramp!)
+      playerVy = superJumpTimer > 0 ? 0.37 : 0.30;
       rollTimer = 0;
       playSound("jump");
     }
@@ -1274,7 +1420,7 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
     if (e.target.closest("button")) return;
     const dx = e.clientX - touchStartX;
     const dy = e.clientY - touchStartY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
     if (Math.abs(dx) > Math.abs(dy)) {
       if (dx > 0) moveRight(); else moveLeft();
     } else {
@@ -1330,27 +1476,36 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
     playerX += (targetX - playerX) * 0.2;
     camera.position.x += (playerX * 0.38 - camera.position.x) * 0.1;
 
-    // Check ground floor (normal = 0, or Train Roof = 3.15 if on top of a train!)
+    // Check ground floor (normal = 0, Ramp climb = smooth 0 -> 3.15, or Train Roof = 3.15!)
     let floorY = 0;
+    let onRampNow = false;
     for (const ob of surferObstacles) {
-      if (ob.type === "train" && Math.abs(ob.mesh.position.x - playerX) < 1.2) {
-        const z = ob.mesh.position.z;
-        // Sloped ramp climb!
-        if (ob.hasRamp && z > -9.2 && z < -4.2) {
-          const t = Math.max(0, Math.min(1, (-4.2 - z) / 5.0));
-          floorY = Math.max(floorY, t * ob.roofY);
-        } else if (Math.abs(z) < ob.halfLen + 0.3 && playerY >= ob.roofY - 0.85) {
+      if (ob.type === "train" && Math.abs(ob.mesh.position.x - playerX) < 1.38) {
+        // Player is at z=0, so player's coordinate in train's local space is localZ = -ob.mesh.position.z
+        const localZ = -ob.mesh.position.z;
+        if (ob.hasRamp && localZ >= 5.0 && localZ <= 9.6) {
+          const rampT = Math.max(0, Math.min(1, (9.5 - localZ) / (9.5 - 5.1)));
+          const rampY = rampT * ob.roofY;
+          floorY = Math.max(floorY, rampY);
+          onRampNow = true;
+        } else if (localZ >= -ob.halfLen - 0.35 && localZ <= ob.halfLen + 0.35 && playerY >= ob.roofY - 0.78) {
           floorY = Math.max(floorY, ob.roofY);
         }
       }
     }
 
-    playerY += playerVy;
-    if (playerY > floorY) {
-      playerVy -= 0.022;
-    } else {
+    if (onRampNow && playerY < floorY) {
+      // Smoothly climb ramp without ever clipping through!
       playerY = floorY;
-      playerVy = 0;
+      if (playerVy < 0) playerVy = 0;
+    } else {
+      playerY += playerVy;
+      if (playerY > floorY) {
+        playerVy -= 0.024;
+      } else {
+        playerY = floorY;
+        playerVy = 0;
+      }
     }
 
     camera.position.y += (6.2 + playerY * 0.55 - camera.position.y) * 0.12;
@@ -1362,8 +1517,13 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
       player.scale.y += (1.0 - player.scale.y) * 0.25;
     }
 
-    legL.rotation.x = Math.sin(runAnimT) * 0.65;
-    legR.rotation.x = -Math.sin(runAnimT) * 0.65;
+    if (legL && legR) {
+      legL.rotation.x = Math.sin(runAnimT) * 0.65;
+      legR.rotation.x = -Math.sin(runAnimT) * 0.65;
+    } else {
+      // Gentle playful hop-bob for Snowman / Bauble / Angel / God!
+      player.rotation.z = Math.sin(runAnimT * 0.7) * 0.06;
+    }
     player.position.set(playerX, playerY, 0);
 
     if (invulnFrames > 0) {
@@ -1437,14 +1597,16 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
 
       if (zHit && xHit && invulnFrames <= 0) {
         let crashed = false;
+        const localZ = -ob.mesh.position.z;
         if (ob.type === "train") {
-          // Safe if riding on roof OR climbing ramp!
-          if (playerY < ob.roofY - 0.85 && !(ob.hasRamp && ob.mesh.position.z < -4.0)) {
+          // Only crash into train body if NOT safely on roof and NOT climbing its front ramp!
+          const climbingRamp = ob.hasRamp && localZ >= 4.8;
+          if (!climbingRamp && playerY < ob.roofY - 0.78) {
             crashed = true;
           }
-        } else if (ob.type === "low" && playerY < 1.0) {
+        } else if (ob.type === "low" && playerY < 0.95) {
           crashed = true;
-        } else if (ob.type === "high" && rollTimer <= 0 && playerY < 2.2) {
+        } else if (ob.type === "high" && rollTimer <= 0 && playerY < 3.2) {
           crashed = true;
         }
 

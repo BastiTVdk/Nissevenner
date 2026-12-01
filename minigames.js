@@ -1,9 +1,9 @@
 // ============================================================================
 // 🎮 NISSE-ARKADEN: FULLSCREEN 3D-SPIL & 2-SKÆRMS MULTIPLAYER NISSE-STRATEGO
 // ============================================================================
-import { playSound } from "./sound.js?v=16";
-import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=16";
-import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=16";
+import { playSound } from "./sound.js?v=17";
+import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=17";
+import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=17";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v4";
 const LOCAL_LEADERBOARD_KEY = "nisse_local_leaderboard_v4";
@@ -483,11 +483,12 @@ async function launchFullscreen3DGame(config) {
     await refreshArcadeData();
   };
 
+  const myAvatarProfile = typeof arcadeCtx.getMyAvatarProfile === "function" ? arcadeCtx.getMyAvatarProfile() : null;
   if (config.gameId === "sleigh3d") {
-    const ctrl = await start3DSleighWorldGame(stageEl, hud, onGameFinished);
+    const ctrl = await start3DSleighWorldGame(stageEl, hud, onGameFinished, myAvatarProfile);
     activeGameCtrl = { ...ctrl, isStratego: false };
   } else {
-    const ctrl = await startChristmasSurfersGame(stageEl, hud, onGameFinished);
+    const ctrl = await startChristmasSurfersGame(stageEl, hud, onGameFinished, myAvatarProfile);
     activeGameCtrl = { ...ctrl, isStratego: false };
   }
 }

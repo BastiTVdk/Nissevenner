@@ -49,5 +49,15 @@ service cloud.firestore {
     match /nisse_trades/{tradeId} {
       allow read, write: if true;
     }
+
+    // Nisse-Vinted (Genbrug: sælg brugte ting videre for Sne)
+    match /nisse_vinted/{listingId} {
+      allow read, write: if true;
+    }
+
+    // Limited Edition lagerbeholdning i Julebutikken
+    match /nisse_shop_stock/{itemId} {
+      allow read, write: if true;
+    }
   }
 }

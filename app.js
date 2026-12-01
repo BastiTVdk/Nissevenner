@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=16";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=17";
 import {
   playSound,
   isSoundMuted,
@@ -12,7 +12,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=16";
+} from "./sound.js?v=17";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -29,9 +29,13 @@ import {
   getAllCatalogItemsFlat,
   pickRandomLockedItem,
   getTodayDateKey,
+  getEffectiveDate,
+  getEffectiveMonthDay,
+  setSimulatedDateOverride,
+  getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=16";
+} from "./snowman.js?v=17";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -41,6 +45,7 @@ const ADMIN_CODE_HASH =
 const ADMIN_PIN_HASH = "14a76a32964a6a8cad3bb93e66b1025b9b8ea1982e488f7559ded238600792aa";
 const SESSION_ADMIN_KEY = "nisse_admin_control_session_v1";
 let isAdminControlMode = false;
+let isSantaTestMode = false;
 
 // ============================================================================
 // STATE & STORAGE KEYS
@@ -51,6 +56,8 @@ const LOCAL_USERS_KEY = "nisse_local_users_v1";
 const LOCAL_REVEAL_NOTES_KEY = "nisse_local_reveal_notes_v1";
 const LOCAL_CALENDAR_KEY = "nisse_local_calendar_v1";
 const LOCAL_TRADES_KEY = "nisse_local_trades_v1";
+const LOCAL_VINTED_KEY = "nisse_local_vinted_v1";
+const LOCAL_SHOP_STOCK_KEY = "nisse_local_shop_stock_v1";
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
@@ -916,13 +923,16 @@ function handleLogout() {
 
 async function enterAdminControlCenter(unlocked = false) {
   isAdminControlMode = true;
+  isSantaTestMode = false;
+  setSimulatedDateOverride(null);
+  document.getElementById("santaTestBanner")?.classList.add("hidden");
   closeBurgerDrawer();
   document.getElementById("loginView").classList.add("hidden");
   document.getElementById("appNavbar").classList.add("hidden");
   document.getElementById("mobileBottomNav")?.classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
 
-  ["pageHome", "pageCalendar", "pageDetective", "pageArcade", "pageCustomize", "pageShop", "pageProfile"].forEach((id) => {
+  ["pageHome", "pageCalendar", "pageDetective", "pageArcade", "pageCustomize", "pageShop", "pageTrade", "pageProfile"].forEach((id) => {
     document.getElementById(id)?.classList.add("hidden");
   });
   document.getElementById("pageAdminCenter")?.classList.remove("hidden");
@@ -998,17 +1008,72 @@ export function switchProfileTab(tabId = "info") {
   if (safeTab === "notes") renderMySavedNotesList();
 }
 
-export function switchShopTab(tabId = "store") {
-  activeShopTab = tabId === "trade" ? "trade" : "store";
-  document.getElementById("shopTabBtnStore")?.classList.toggle("active", activeShopTab === "store");
-  document.getElementById("shopTabBtnTrade")?.classList.toggle("active", activeShopTab === "trade");
-  document.getElementById("shopPanelStore")?.classList.toggle("hidden", activeShopTab !== "store");
-  document.getElementById("shopPanelTrade")?.classList.toggle("hidden", activeShopTab !== "trade");
-  if (activeShopTab === "store") renderShopCatalog();
-  if (activeShopTab === "trade") {
+function startSantaTestMode() {
+  playSound("unlock");
+  isAdminControlMode = false;
+  isSantaTestMode = true;
+
+  // Sandboxed test profile for Julemanden (never overwrites real student accounts!)
+  const sampleTarget = classRoster[0] || "Freja";
+  if (!classProfiles["Julemanden"]) {
+    const startSm = normalizeSnowmanProfile({ points: 600, avatarType: "snowman" });
+    classProfiles["Julemanden"] = {
+      firstName: "Julemanden",
+      lastName: "(Test)",
+      displayName: "Julemanden (Test)",
+      nickname: "Test-Tilstand",
+      colorIdx: 0,
+      onboardingCompleted: true,
+      snowman: startSm
+    };
+  }
+  currentUser = {
+    docId: "santa_sandbox_test",
+    name: "Julemanden",
+    targetName: sampleTarget,
+    topGuess: "",
+    statuses: {},
+    notes: {},
+    positions: {}
+  };
+  currentLoginTimestamp = Date.now();
+
+  document.getElementById("santaTestBanner")?.classList.remove("hidden");
+  updateSantaTestDec2Button();
+  enterAuthenticatedApp();
+  navigateToPage("customize");
+}
+
+function updateSantaTestDec2Button() {
+  const btn = document.getElementById("santaTestToggleDec2Btn");
+  if (!btn) return;
+  const active = getSimulatedDateOverride() === "2026-12-02";
+  btn.textContent = active ? "Simulér 2. dec: TIL" : "Simulér 2. dec: Fra";
+  btn.style.borderColor = active ? "var(--gold)" : "";
+  btn.style.color = active ? "var(--gold-light)" : "";
+}
+
+export function switchTradeSubTab(subId = "swap") {
+  activeTradeSubTab = subId === "vinted" ? "vinted" : "swap";
+  document.getElementById("tradeSubBtnSwap")?.classList.toggle("active", activeTradeSubTab === "swap");
+  document.getElementById("tradeSubBtnVinted")?.classList.toggle("active", activeTradeSubTab === "vinted");
+  document.getElementById("tradePanelSwap")?.classList.toggle("hidden", activeTradeSubTab !== "swap");
+  document.getElementById("tradePanelVinted")?.classList.toggle("hidden", activeTradeSubTab !== "vinted");
+  if (activeTradeSubTab === "swap") {
     subscribeToClassTrades();
     renderTradeCenter();
+  } else {
+    subscribeToVintedListings();
+    renderVintedCenter();
   }
+}
+
+export function switchShopTab(tabId = "store") {
+  if (tabId === "trade") {
+    navigateToPage("trade");
+    return;
+  }
+  navigateToPage("shop");
 }
 
 export function navigateToPage(pageId) {
@@ -1023,6 +1088,7 @@ export function navigateToPage(pageId) {
     arcade: document.getElementById("pageArcade"),
     customize: document.getElementById("pageCustomize"),
     shop: document.getElementById("pageShop"),
+    trade: document.getElementById("pageTrade"),
     profile: document.getElementById("pageProfile"),
     admin: document.getElementById("pageAdminCenter")
   };
@@ -1031,12 +1097,13 @@ export function navigateToPage(pageId) {
     if (el) el.classList.toggle("hidden", key !== targetPage);
   });
 
+  const navHighlight = targetPage === "shop" || targetPage === "trade" ? "customize" : targetPage;
   document.querySelectorAll(".header-nav-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-page") === targetPage);
+    btn.classList.toggle("active", btn.getAttribute("data-page") === navHighlight);
   });
 
   document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-page") === targetPage);
+    btn.classList.toggle("active", btn.getAttribute("data-page") === navHighlight);
   });
 
   const profileChip = document.getElementById("headerProfileChip");
@@ -1055,15 +1122,24 @@ export function navigateToPage(pageId) {
   } else if (targetPage === "arcade") {
     refreshArcadeData();
   } else if (targetPage === "customize") {
+    subscribeToClassTrades();
     renderSnowmanStudio();
   } else if (targetPage === "shop") {
     if (currentUser && !shopFigureInitialized) {
       activeShopFigure = getMySnowman().avatarType || "snowman";
       shopFigureInitialized = true;
     }
+    subscribeToShopStock();
     subscribeToClassTrades();
+    renderShopCarousel();
+    renderExclusiveFiguresShowcase();
     renderShopCatalog();
+  } else if (targetPage === "trade") {
+    subscribeToClassTrades();
+    subscribeToVintedListings();
+    renderSnowmanStudio();
     renderTradeCenter();
+    renderVintedCenter();
   } else if (targetPage === "profile") {
     renderSnowmanStudio();
     switchProfileTab("info");
@@ -1119,7 +1195,7 @@ function markDoorAsOpened(dayNum) {
 function isCalendarDoorUnlockable(dayNum) {
   const entry = calendarDays[String(dayNum)];
   if (entry && entry.forceOpen) return true;
-  const now = new Date();
+  const now = getEffectiveDate();
   if (now.getMonth() === 11 && now.getDate() >= dayNum) return true;
   return false;
 }
@@ -1200,9 +1276,9 @@ function renderAdventCalendarGrid() {
   const todayBadge = document.getElementById("calendarTodayBadge");
   if (!atticEl || !floor2El || !floor1El || !groundEl) return;
 
-  const now = new Date();
+  const now = getEffectiveDate();
   if (todayBadge) {
-    todayBadge.textContent = `📅 I dag: ${now.toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
+    todayBadge.textContent = `I dag: ${now.toLocaleDateString("da-DK", { day: "numeric", month: "long" })}`;
   }
 
   const openedSet = getOpenedDoorsSet();
@@ -1517,21 +1593,26 @@ async function saveMySnowman(nextSnowman) {
   };
   classProfiles[currentUser.name] = merged;
 
-  if (isFirebaseConnected) {
-    try {
-      const { doc, setDoc } = firestoreApi;
-      await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [currentUser.name]: merged } }, { merge: true });
-    } catch (e) {
-      console.warn("Kunne ikke gemme snemand i Firebase:", e);
+  if (!isSantaTestMode) {
+    if (isFirebaseConnected) {
+      try {
+        const { doc, setDoc } = firestoreApi;
+        await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [currentUser.name]: merged } }, { merge: true });
+      } catch (e) {
+        console.warn("Kunne ikke gemme snemand i Firebase:", e);
+      }
+    } else {
+      localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
     }
-  } else {
-    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
   }
 
   renderHomeSnowmanWidget();
   renderSnowmanStudio();
   renderShopCatalog();
+  renderExclusiveFiguresShowcase();
+  renderShopCarousel();
   renderTradeCenter();
+  renderVintedCenter();
   renderBaubleArenas();
 }
 
@@ -1586,17 +1667,21 @@ function renderHomeSnowmanWidget() {
   if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 86, { initials: myInitials });
 
   const ptsPill = document.getElementById("homeSnowmanPointsPill");
-  if (ptsPill) ptsPill.textContent = `❄️ ${sm.points} pt`;
+  if (ptsPill) ptsPill.textContent = `${sm.points} Sne`;
 
   const tierLbl = document.getElementById("homeSnowmanTierLabel");
   if (tierLbl) {
     tierLbl.textContent =
       sm.avatarType === "god"
-        ? "⚡👑 GUD"
+        ? "GUD"
         : sm.avatarType === "angel"
-        ? "👼 Jule-Engel"
+        ? "Jule-Engel"
         : sm.avatarType === "bauble"
-        ? "🎄 Julekugle"
+        ? "Julekugle"
+        : sm.avatarType === "nisse"
+        ? "Nissen"
+        : sm.avatarType === "nissepige"
+        ? "Nissepigen"
         : `${activeBalls} Kugler`;
   }
 
@@ -1631,21 +1716,27 @@ function renderSnowmanStudio() {
   if (ownerEl) ownerEl.textContent = prof.displayName;
 
   const ptsBadge = document.getElementById("studioPointsBadge");
-  if (ptsBadge) ptsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
+  if (ptsBadge) ptsBadge.textContent = `${sm.points} Sne`;
   const shopPtsBadge = document.getElementById("shopPointsBadge");
-  if (shopPtsBadge) shopPtsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
+  if (shopPtsBadge) shopPtsBadge.textContent = `${sm.points} Sne`;
+  const tradePtsBadge = document.getElementById("tradePointsBadge");
+  if (tradePtsBadge) tradePtsBadge.textContent = `${sm.points} Sne`;
   const profPtsBadge = document.getElementById("profilePointsBadge");
-  if (profPtsBadge) profPtsBadge.textContent = `❄️ ${sm.points} Sne-Point`;
+  if (profPtsBadge) profPtsBadge.textContent = `${sm.points} Sne`;
 
   const tierTitle = document.getElementById("studioTierTitle");
   if (tierTitle) {
     tierTitle.textContent =
       sm.avatarType === "god"
-        ? "⚡👑 GUD • Eksklusiv Himmel-Status!"
+        ? "GUD • Eksklusiv Himmel-Status"
         : sm.avatarType === "angel"
-        ? `👼 Jule-Engel • ${sm.points} Sne-Point`
+        ? `Jule-Engel • ${sm.points} Sne`
         : sm.avatarType === "bauble"
-        ? `🎄 Julekugle • ${sm.points} Sne-Point`
+        ? `Julekugle • ${sm.points} Sne`
+        : sm.avatarType === "nisse"
+        ? `Nissen (Eksklusiv) • ${sm.points} Sne`
+        : sm.avatarType === "nissepige"
+        ? `Nissepigen (Eksklusiv) • ${sm.points} Sne`
         : `${activeBalls} Kugler • ${tier.current.title}`;
   }
 
@@ -1655,32 +1746,41 @@ function renderSnowmanStudio() {
   const tierHint = document.getElementById("studioTierHint");
   if (tierHint) {
     tierHint.textContent = tier.next
-      ? `Mangler ${tier.next.minPoints - sm.points} Sne-Point for at låse op for ${tier.next.balls} snemandskugler!`
-      : "👑 Legendarisk! Du har låst op for alle 5 snemandskugler!";
+      ? `Mangler ${tier.next.minPoints - sm.points} Sne for at låse op for ${tier.next.balls} snemandskugler`
+      : "Alle 5 snemandskugler er låst op!";
   }
 
   // Show Snowball selector only when Snowman figure is active
   const ballsWrap = document.getElementById("studioBallsSectionWrap");
   if (ballsWrap) ballsWrap.classList.toggle("hidden", sm.avatarType !== "snowman");
 
-  // Avatar Type Selector (Snemand / Julekugle / Engel — og KUN William ser ⚡👑 GUD! Skift koster 20 pt!)
+  // Avatar Type Selector (Includes unlocked Nissen/Nissepigen OR link to buy for 5.000 Sne!)
   const typeBar = document.getElementById("studioAvatarTypeBar");
   if (typeBar) {
-    const canBeGod = isWilliamPerson(currentUser.name);
+    const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
     const allowedTypes = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
+    const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
     typeBar.innerHTML = allowedTypes
       .map((t) => {
         const isCurrent = sm.avatarType === t.id;
+        const isPurchased = t.purchaseCost === 0 || unlockedFigs.has(t.id);
         return `
           <button
             type="button"
             class="avatar-type-card ${isCurrent ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
             data-select-avatar-type="${t.id}"
           >
-            <span style="font-size: 1.55rem;">${t.emoji}</span>
             <strong style="font-size: 0.84rem;">${escapeHtml(t.name)}</strong>
-            <span style="font-size: 0.7rem; font-weight: 700; color: ${isCurrent ? "var(--emerald-light)" : "var(--gold-light)"};">
-              ${isCurrent ? "✅ Valgt" : `🔄 Skift (${AVATAR_SWITCH_COST} ❄️ pt)`}
+            <span style="font-size: 0.69rem; font-weight: 700; color: ${isCurrent ? "var(--emerald-light)" : isPurchased ? "var(--gold-light)" : "var(--ice-light)"};">
+              ${
+                isCurrent
+                  ? "Valgt"
+                  : !isPurchased
+                  ? `Køb (${t.purchaseCost.toLocaleString("da-DK")} Sne)`
+                  : isSantaTestMode
+                  ? "Skift (Gratis test)"
+                  : `Skift (${AVATAR_SWITCH_COST} Sne)`
+              }
             </span>
           </button>
         `;
@@ -1880,9 +1980,9 @@ async function handleDailyQuizAnswerClick(optIdx) {
       activeQuizState.answeredCurrent = false;
       renderDailyQuiz();
     } else {
-      // Quiz finished! Award rebalanced Snow Points + Guaranteed Daily Clothing Drop!
+      // Quiz finished! Award balanced Snow + Guaranteed Daily Clothing Drop!
       const correct = activeQuizState.correctCount;
-      const earned = correct === 0 ? 10 : correct * 15 + (correct === questions.length ? 15 : 0);
+      const earned = correct === 0 ? 5 : correct * 8 + (correct === questions.length ? 6 : 0);
 
       const sm = { ...getMySnowman() };
       sm.lastQuizDate = getTodayDateKey();
@@ -1894,10 +1994,10 @@ async function handleDailyQuizAnswerClick(optIdx) {
       triggerConfettiBurst();
 
       const dropText = res?.unlockedItem
-        ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.emoji} ${res.unlockedItem.name}!`
-        : " + 25 ekstra bonus-point (du ejer allerede alt tøj!)";
-      const levelText = res?.leveledUpBalls ? ` ⛄ NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
-      const quizMsg = `🧠 Dagens Quiz klaret (${correct}/${questions.length} rigtige)! +${earned} ❄️ Sne-Point${dropText}${levelText}`;
+        ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.name}!`
+        : " + 25 ekstra Sne (du ejer allerede alt standardtøj!)";
+      const levelText = res?.leveledUpBalls ? ` • NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
+      const quizMsg = `Dagens Quiz klaret (${correct}/${questions.length} rigtige): +${earned} Sne${dropText}${levelText}`;
       const qToast = document.getElementById("quizRewardToast");
       if (qToast) {
         qToast.textContent = quizMsg;
@@ -1915,7 +2015,7 @@ function setupSnowmanStudioInteractions() {
     const btn = e.target.closest("[data-select-avatar-type]");
     if (!btn || !currentUser) return;
     const nextType = btn.getAttribute("data-select-avatar-type");
-    if (nextType === "god" && !isWilliamPerson(currentUser.name)) {
+    if (nextType === "god" && !isWilliamPerson(currentUser.name) && !isSantaTestMode) {
       playSound("quiz_wrong");
       return;
     }
@@ -1923,18 +2023,28 @@ function setupSnowmanStudioInteractions() {
     const currentSm = getMySnowman();
     if (currentSm.avatarType === nextType) return;
 
-    // Switching figure costs 20 Snow Points so people don't spam-switch constantly!
-    if (currentSm.points < AVATAR_SWITCH_COST) {
+    const typeMeta = AVATAR_TYPES.find((t) => t.id === nextType);
+    const unlockedFigs = new Set(currentSm.unlockedFigures || ["snowman", "bauble", "angel"]);
+
+    // If this is a purchasable figure (Nissen / Nissepigen = 5.000 Sne) not yet owned, open Try-On & Buy Modal!
+    if (typeMeta && typeMeta.purchaseCost > 0 && !unlockedFigs.has(nextType)) {
+      playSound("pop");
+      openShopPreviewModal({ kind: "figure", figureId: nextType });
+      return;
+    }
+
+    const switchCost = isSantaTestMode ? 0 : AVATAR_SWITCH_COST;
+    if (currentSm.points < switchCost) {
       playSound("quiz_wrong");
       showStudioRewardBanner(
-        `🔒 Det koster ${AVATAR_SWITCH_COST} ❄️ Sne-Point at skifte figur (du har ${currentSm.points} pt — spil et hurtigt minigame eller tag Dagens Quiz!).`
+        `Det koster ${AVATAR_SWITCH_COST} Sne at skifte figur (du har ${currentSm.points} Sne — spil et minigame eller tag Dagens Quiz).`
       );
       return;
     }
 
     const sm = {
       ...currentSm,
-      points: currentSm.points - AVATAR_SWITCH_COST,
+      points: currentSm.points - switchCost,
       avatarType: nextType
     };
     const nextCats = getCategoriesForAvatarType(nextType);
@@ -1944,11 +2054,10 @@ function setupSnowmanStudioInteractions() {
     triggerConfettiBurst();
     await saveMySnowman(sm);
 
-    const typeMeta = AVATAR_TYPES.find((t) => t.id === nextType);
     showStudioRewardBanner(
       nextType === "god"
-        ? `⚡👑 VELKOMMEN, GUD WILLIAM! (-${AVATAR_SWITCH_COST} ❄️ pt)`
-        : `✨ Du skiftede til ${typeMeta?.emoji || ""} ${typeMeta?.name || nextType} for ${AVATAR_SWITCH_COST} ❄️ Sne-Point — se dine nye tilbehør nedenfor!`
+        ? `VELKOMMEN, GUD! (${switchCost ? `-${switchCost} Sne` : "Gratis i test"})`
+        : `Du skiftede til ${typeMeta?.name || nextType}${switchCost ? ` (-${switchCost} Sne)` : " (Gratis i test)"}!`
     );
   });
 
@@ -2030,18 +2139,27 @@ function setupSnowmanStudioInteractions() {
 }
 
 // ============================================================================
-// 🛍️ NISSE-SHOP & 🤝 BYTTECENTRAL (LIVE FIREBASE + LOCALSTORAGE HANDEL)
+// JULEBUTIK (WEBSHOP, KARRUSEL, LIMITED STOCK, TRY-ON) + BYT & NISSE-VINTED
 // ============================================================================
-let activeShopTab = "store";
 let activeShopFigure = "snowman";
 let activeShopCategory = "all";
 let shopFigureInitialized = false;
+let shopCarouselIdx = 0;
+let shopCarouselTimer = null;
+let activeShopPreviewTarget = null; // { kind: "item", itemId, catId } | { kind: "figure", figureId }
 
+let shopStockMap = {}; // { [itemId]: soldCount }
+let shopStockUnsub = null;
+
+let activeTradeSubTab = "swap"; // "swap" | "vinted"
 let classTrades = [];
 let tradesUnsub = null;
+let selectedTradePartner = "";
 const tradeOfferSelected = new Set();
 const tradeWantSelected = new Set();
-let tradeWantSearch = "";
+
+let vintedListings = [];
+let vintedUnsub = null;
 
 function findItemCatalogEntry(itemId) {
   for (const [catId, list] of Object.entries(SNOWMAN_CATALOG)) {
@@ -2051,6 +2169,7 @@ function findItemCatalogEntry(itemId) {
       if (catId.startsWith("bauble_")) figureType = "bauble";
       else if (catId.startsWith("angel_")) figureType = "angel";
       else if (catId.startsWith("god_")) figureType = "god";
+      else if (catId === "limited_aura") figureType = "all";
       return { ...found, catId, figureType };
     }
   }
@@ -2073,10 +2192,196 @@ function showShopToast(message, isError = false) {
   el._hideTimer = setTimeout(() => el.classList.add("hidden"), 6000);
 }
 
+function showTradeToast(message, isError = false) {
+  const el = document.getElementById("tradeToastAlert");
+  if (!el) return;
+  el.className = `alert ${isError ? "alert-error" : "alert-success"}`;
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(() => el.classList.add("hidden"), 6000);
+}
+
+// ---------- LIMITED EDITION STOCK & DATE AVAILABILITY ----------
+function subscribeToShopStock() {
+  if (isFirebaseConnected) {
+    if (shopStockUnsub) return;
+    try {
+      const { collection, onSnapshot } = firestoreApi;
+      shopStockUnsub = onSnapshot(collection(db, "nisse_shop_stock"), (snap) => {
+        const next = {};
+        snap.forEach((d) => {
+          next[d.id] = Number(d.data()?.soldCount) || 0;
+        });
+        shopStockMap = next;
+        if (currentMainPage === "shop") {
+          renderShopCarousel();
+          renderShopCatalog();
+        }
+      });
+    } catch (e) {
+      console.warn("Kunne ikke hente shop stock:", e);
+    }
+  } else {
+    try {
+      const raw = localStorage.getItem(LOCAL_SHOP_STOCK_KEY);
+      shopStockMap = raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      shopStockMap = {};
+    }
+  }
+}
+
+async function incrementShopStockSold(itemId) {
+  const nextCount = (Number(shopStockMap[itemId]) || 0) + 1;
+  shopStockMap[itemId] = nextCount;
+  if (isSantaTestMode) return;
+  if (isFirebaseConnected) {
+    try {
+      const { doc, setDoc } = firestoreApi;
+      await setDoc(doc(db, "nisse_shop_stock", itemId), { soldCount: nextCount, updatedAt: new Date().toISOString() }, { merge: true });
+    } catch (_) {}
+  } else {
+    localStorage.setItem(LOCAL_SHOP_STOCK_KEY, JSON.stringify(shopStockMap));
+  }
+}
+
+function getStockInfo(item) {
+  if (!item || !item.maxStock) return { hasLimit: false, remaining: 999, isSoldOut: false, soldCount: 0 };
+  const soldCount = Number(shopStockMap[item.id]) || 0;
+  const remaining = Math.max(0, item.maxStock - soldCount);
+  return { hasLimit: true, maxStock: item.maxStock, soldCount, remaining, isSoldOut: remaining <= 0 };
+}
+
+function getLimitedDateStatus(item) {
+  if (!item || !item.limitedDate) return { available: true, status: "open", label: "" };
+  const todayMD = getEffectiveMonthDay(); // "MM-DD"
+  if (todayMD === item.limitedDate) return { available: true, status: "today", label: "Ude i dag!" };
+  if (todayMD < item.limitedDate) {
+    const dayNum = Number(item.limitedDate.split("-")[1]);
+    return { available: false, status: "upcoming", label: `Kommer ${dayNum}. dec` };
+  }
+  return { available: false, status: "ended", label: "Udløbet Limited" };
+}
+
+// ---------- HERO REKLAME-KARRUSEL IN WEBSHOP ----------
+function renderShopCarousel() {
+  const track = document.getElementById("shopCarouselTrack");
+  const dotsEl = document.getElementById("shopCarouselDots");
+  if (!track || !currentUser) return;
+
+  const mySm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+
+  const dec2Item = findItemCatalogEntry("lim_dec2_aurora");
+  const dec2Stock = getStockInfo(dec2Item);
+  const dec2Date = getLimitedDateStatus(dec2Item);
+
+  const dec1Item = findItemCatalogEntry("lim_dec1_frost");
+  const dec1Stock = getStockInfo(dec1Item);
+
+  const slides = [
+    {
+      cls: "slide-dec2",
+      kicker: dec2Date.status === "today" ? "LIMITED EDITION • UDE I DAG (2. DEC)" : "LIMITED EDITION • 2. DECEMBER",
+      title: "Nordlys-Krystal & Stjerne-Ring (Alle Figurer!)",
+      desc: dec2Date.status === "today"
+        ? `Sjælden 2. december-udgave der virker på ALLE figurer! ${dec2Stock.isSoldOut ? "Desværre UDSOLGT." : `Kun ${dec2Stock.remaining} af ${dec2Item.maxStock} tilbage • ${dec2Item.cost} Sne.`}`
+        : `Eksklusiv Limited Edition til alle figurer – åbner i morgen 2. december (${dec2Item.cost} Sne • Kun ${dec2Item.maxStock} stk. i klassen). Prøv den allerede nu!`,
+      btnLabel: "Prøv på din figur",
+      actionAttr: `data-carousel-preview-item="lim_dec2_aurora" data-carousel-preview-cat="limited_aura"`,
+      previewHtml: renderSnowmanSvg({ ...mySm, limited_aura: "lim_dec2_aurora" }, 138, { initials })
+    },
+    {
+      cls: "slide-elf",
+      kicker: "NYE EKSKLUSIVE FIGURER • 5.000 SNE",
+      title: "Bliv Nissen eller Nissepigen!",
+      desc: "Spar Sne op i minigames, quiz og Nisse-Vinted og lås op for de to sjældne Nisse-figurer — fuldt tilpassede i både garderoben og 3D-spillene.",
+      btnLabel: "Prøv Nissen & Nissepigen",
+      actionAttr: `data-carousel-preview-figure="nisse"`,
+      previewHtml: `<div style="display:flex; gap:6px; justify-content:center;">${renderSnowmanSvg({ ...mySm, avatarType: "nisse" }, 96)}${renderSnowmanSvg({ ...mySm, avatarType: "nissepige" }, 96)}</div>`
+    },
+    {
+      cls: "slide-limited",
+      kicker: "BEGRÆNSET LAGER • FØRST TIL MØLLE",
+      title: dec1Stock.isSoldOut ? "Gylden Stjernestorm-Aura" : "1. Dec: Frost-Krystal Glorie",
+      desc: dec1Stock.isSoldOut
+        ? "Flere Limited-varer har begrænset antal i klassen — når lageret rammer 0, står der UDSOLGT!"
+        : `Eksklusiv 1. december-effekt til alle figurer (${dec1Item.cost} Sne • Kun ${dec1Stock.remaining} stk. tilbage).`,
+      btnLabel: "Se & Prøv nu",
+      actionAttr: dec1Stock.isSoldOut
+        ? `data-carousel-preview-item="lim_gold_storm" data-carousel-preview-cat="limited_aura"`
+        : `data-carousel-preview-item="lim_dec1_frost" data-carousel-preview-cat="limited_aura"`,
+      previewHtml: renderSnowmanSvg({ ...mySm, limited_aura: dec1Stock.isSoldOut ? "lim_gold_storm" : "lim_dec1_frost" }, 138, { initials })
+    }
+  ];
+
+  shopCarouselIdx = ((shopCarouselIdx % slides.length) + slides.length) % slides.length;
+  track.innerHTML = slides
+    .map(
+      (s) => `
+      <div class="carousel-slide ${s.cls}">
+        <div>
+          <span class="carousel-kicker">${escapeHtml(s.kicker)}</span>
+          <h2 style="font-size: clamp(1.2rem, 2.4vw, 1.65rem); color: #fff; margin-bottom: 8px; line-height: 1.2;">${escapeHtml(s.title)}</h2>
+          <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.55;">${escapeHtml(s.desc)}</p>
+          <button type="button" class="btn btn-gold btn-sm" ${s.actionAttr}>${escapeHtml(s.btnLabel)}</button>
+        </div>
+        <div style="display:flex; justify-content:center; align-items:center;">
+          ${s.previewHtml}
+        </div>
+      </div>
+    `
+    )
+    .join("");
+  track.style.transform = `translateX(-${shopCarouselIdx * 100}%)`;
+
+  if (dotsEl) {
+    dotsEl.innerHTML = slides
+      .map((_, i) => `<button type="button" class="carousel-dot ${i === shopCarouselIdx ? "active" : ""}" data-carousel-dot="${i}" aria-label="Slide ${i + 1}"></button>`)
+      .join("");
+  }
+}
+
+function goToShopCarouselSlide(idx) {
+  shopCarouselIdx = idx;
+  renderShopCarousel();
+}
+
+function renderExclusiveFiguresShowcase() {
+  const grid = document.getElementById("shopExclusiveFiguresGrid");
+  if (!grid || !currentUser) return;
+  const sm = getMySnowman();
+  const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
+
+  const exclusive = AVATAR_TYPES.filter((t) => t.purchaseCost > 0);
+  grid.innerHTML = exclusive
+    .map((fig) => {
+      const owned = unlockedFigs.has(fig.id);
+      return `
+        <button type="button" class="shop-figure-card" data-preview-figure="${fig.id}">
+          <div style="flex-shrink: 0;">${renderSnowmanSvg({ ...sm, avatarType: fig.id }, 88)}</div>
+          <div style="min-width: 0; flex: 1;">
+            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">${owned ? "Ejes" : "Eksklusiv Figur"}</span>
+            <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 3px;">${escapeHtml(fig.name)}</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml(fig.desc)}</div>
+            <span class="webshop-price-pill" style="${owned ? "border-color: var(--emerald); color: var(--emerald-light); background: rgba(16,185,129,0.14);" : ""}">
+              ${owned ? "Ejes • Klik for at bruge" : `${fig.purchaseCost.toLocaleString("da-DK")} Sne • Prøv & Køb`}
+            </span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
 function renderShopCatalog() {
   if (!currentUser) return;
   const sm = getMySnowman();
-  const canBeGod = isWilliamPerson(currentUser.name);
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+  const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
   const allowedFigures = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
   if (!allowedFigures.some((t) => t.id === activeShopFigure)) {
     activeShopFigure = allowedFigures[0].id;
@@ -2088,7 +2393,7 @@ function renderShopCatalog() {
       .map(
         (t) => `
         <button type="button" class="wardrobe-cat-btn ${t.id === activeShopFigure ? "active" : ""}" data-shop-fig="${t.id}">
-          ${t.emoji} ${escapeHtml(t.name)}
+          ${escapeHtml(t.name)}
         </button>
       `
       )
@@ -2103,11 +2408,11 @@ function renderShopCatalog() {
   const catBar = document.getElementById("shopCategoryFilterBar");
   if (catBar) {
     catBar.innerHTML = [
-      `<button type="button" class="wardrobe-cat-btn ${activeShopCategory === "all" ? "active" : ""}" data-shop-cat="all">✨ Alle</button>`,
+      `<button type="button" class="wardrobe-cat-btn ${activeShopCategory === "all" ? "active" : ""}" data-shop-cat="all">Alle</button>`,
       ...figCats.map(
         (c) => `
         <button type="button" class="wardrobe-cat-btn ${activeShopCategory === c.id ? "active" : ""}" data-shop-cat="${c.id}">
-          ${c.label}
+          ${escapeHtml(c.label)}
         </button>
       `
       )
@@ -2134,20 +2439,46 @@ function renderShopCatalog() {
   grid.innerHTML = items
     .map((item) => {
       const owned = ownedSet.has(item.id);
-      const canAfford = sm.points >= item.cost;
-      const isEquipped = sm[item.catId] === item.id;
+      const stock = getStockInfo(item);
+      const dateInfo = getLimitedDateStatus(item);
+      const isSoldOut = !owned && stock.isSoldOut;
+      const isLimited = Boolean(item.maxStock || item.limitedDate);
+
+      // Live miniature try-on preview on the selected figure!
+      const previewSm = { ...sm, avatarType: activeShopFigure, [item.catId]: item.id };
+      const thumbSvg = renderSnowmanSvg(previewSm, 78, { initials });
+
+      let badgeHtml = "";
+      if (owned) badgeHtml = `<span class="webshop-badge badge-owned">Ejes</span>`;
+      else if (isSoldOut) badgeHtml = `<span class="webshop-badge badge-soldout">Udsolgt</span>`;
+      else if (dateInfo.status === "upcoming") badgeHtml = `<span class="webshop-badge badge-limited">${escapeHtml(dateInfo.label)}</span>`;
+      else if (item.limitedTag) badgeHtml = `<span class="webshop-badge badge-limited">${escapeHtml(item.limitedTag)}</span>`;
+
+      const stockSub = owned
+        ? "I din garderobe"
+        : isSoldOut
+        ? "Udsolgt i klassen"
+        : dateInfo.status === "upcoming"
+        ? `${dateInfo.label} • Prøv nu`
+        : stock.hasLimit
+        ? `Kun ${stock.remaining} tilbage`
+        : item.catLabel;
+
       return `
         <button
           type="button"
-          class="wardrobe-item-card ${owned ? "equipped" : "locked-item"}"
-          data-shop-buy-item="${item.id}"
-          data-shop-buy-cat="${item.catId}"
+          class="webshop-card ${owned ? "is-owned" : ""} ${isLimited ? "is-limited" : ""} ${isSoldOut ? "is-sold-out" : ""}"
+          data-shop-preview-item="${item.id}"
+          data-shop-preview-cat="${item.catId}"
         >
-          <div style="font-size: 1.9rem; line-height: 1;">${item.emoji}</div>
-          <div style="font-size: 0.8rem; font-weight: 800; line-height: 1.25;">${escapeHtml(item.name)}</div>
-          <div style="font-size: 0.68rem; color: var(--text-dim);">${escapeHtml(item.catLabel)}</div>
-          <div style="font-size: 0.74rem; font-weight: 800; color: ${owned ? "var(--emerald-light)" : canAfford ? "var(--gold-light)" : "var(--text-dim)"};">
-            ${isEquipped ? "✅ Ejes & På" : owned ? "✅ Ejes" : `❄️ ${item.cost} pt • Køb`}
+          ${badgeHtml}
+          <div class="webshop-thumb">${thumbSvg}</div>
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 800; line-height: 1.25; margin-bottom: 2px;">${escapeHtml(item.name)}</div>
+            <div style="font-size: 0.69rem; color: var(--text-muted); margin-bottom: 7px;">${escapeHtml(stockSub)}</div>
+            <span class="webshop-price-pill">
+              ${owned ? "Ejes • Tag på" : isSoldOut ? "Udsolgt" : `${item.cost} Sne • Prøv`}
+            </span>
           </div>
         </button>
       `;
@@ -2155,6 +2486,156 @@ function renderShopCatalog() {
     .join("");
 }
 
+// ---------- TRY-ON FITTING ROOM & CONFIRMATION MODAL ("Vil du købe ...?") ----------
+function openShopPreviewModal(target) {
+  if (!currentUser) return;
+  activeShopPreviewTarget = target;
+  const sm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+
+  const badgeEl = document.getElementById("shopPreviewBadge");
+  const titleEl = document.getElementById("shopPreviewTitle");
+  const stageEl = document.getElementById("shopPreviewAvatarStage");
+  const descEl = document.getElementById("shopPreviewDesc");
+  const stockEl = document.getElementById("shopPreviewStockLine");
+  const qEl = document.getElementById("shopConfirmQuestion");
+  const buyBtn = document.getElementById("shopConfirmBuyBtn");
+
+  if (target.kind === "figure") {
+    const fig = AVATAR_TYPES.find((t) => t.id === target.figureId);
+    if (!fig) return;
+    const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
+    const owned = fig.purchaseCost === 0 || unlockedFigs.has(fig.id);
+    const previewSm = { ...sm, avatarType: fig.id };
+
+    badgeEl.textContent = "Prøverum • Eksklusiv Figur";
+    titleEl.textContent = fig.name;
+    stageEl.innerHTML = renderSnowmanSvg(previewSm, 185, { initials });
+    descEl.textContent = fig.desc;
+    stockEl.textContent = owned ? "Du ejer allerede denne figur!" : `Pris: ${fig.purchaseCost.toLocaleString("da-DK")} Sne • Du har ${sm.points.toLocaleString("da-DK")} Sne`;
+
+    if (owned) {
+      qEl.textContent = `Vil du skifte til ${fig.name} nu?`;
+      buyBtn.disabled = false;
+      buyBtn.textContent = "Skift til figuren";
+    } else {
+      qEl.textContent = `Vil du købe ${fig.name} for ${fig.purchaseCost.toLocaleString("da-DK")} Sne?`;
+      buyBtn.disabled = sm.points < fig.purchaseCost;
+      buyBtn.textContent = sm.points < fig.purchaseCost ? `Mangler ${(fig.purchaseCost - sm.points).toLocaleString("da-DK")} Sne` : "Ja, køb nu";
+    }
+  } else {
+    const item = (SNOWMAN_CATALOG[target.catId] || []).find((i) => i.id === target.itemId);
+    if (!item) return;
+    const owned = sm.unlockedItems.includes(item.id);
+    const stock = getStockInfo(item);
+    const dateInfo = getLimitedDateStatus(item);
+    const previewFig = item.universal ? sm.avatarType : activeShopFigure;
+    const previewSm = { ...sm, avatarType: previewFig, [target.catId]: item.id };
+
+    badgeEl.textContent = item.limitedTag ? `Prøverum • ${item.limitedTag}` : "Prøverum • Se den på din figur";
+    titleEl.textContent = item.name;
+    stageEl.innerHTML = renderSnowmanSvg(previewSm, 185, { initials });
+    descEl.textContent = item.desc || `Sådan ser ${item.name} ud på din figur.`;
+
+    if (owned) {
+      stockEl.textContent = "Du ejer allerede denne vare i din garderobe.";
+      qEl.textContent = `Vil du tage ${item.name} på nu?`;
+      buyBtn.disabled = false;
+      buyBtn.textContent = "Tag på i Garderoben";
+    } else if (stock.isSoldOut) {
+      stockEl.textContent = `UDSOLGT (0 af ${stock.maxStock} tilbage i klassen)`;
+      qEl.textContent = `${item.name} er desværre udsolgt! Hold øje med Nisse-Vinted genbrug.`;
+      buyBtn.disabled = true;
+      buyBtn.textContent = "Udsolgt";
+    } else if (!dateInfo.available) {
+      stockEl.textContent = `${dateInfo.label} • Pris: ${item.cost} Sne ${stock.hasLimit ? `• Kun ${stock.maxStock} stk.` : ""}`;
+      qEl.textContent = dateInfo.status === "upcoming"
+        ? `Denne Limited Edition åbner ${dateInfo.label}!`
+        : "Denne Limited Edition er desværre udløbet.";
+      buyBtn.disabled = true;
+      buyBtn.textContent = dateInfo.label;
+    } else {
+      stockEl.textContent = `Pris: ${item.cost} Sne • Du har ${sm.points} Sne${stock.hasLimit ? ` • Kun ${stock.remaining} af ${stock.maxStock} tilbage` : ""}`;
+      qEl.textContent = `Vil du købe ${item.name} for ${item.cost} Sne?`;
+      buyBtn.disabled = sm.points < item.cost;
+      buyBtn.textContent = sm.points < item.cost ? `Mangler ${item.cost - sm.points} Sne` : "Ja, køb nu";
+    }
+  }
+
+  document.getElementById("shopPreviewModal").classList.remove("hidden");
+}
+
+function closeShopPreviewModal() {
+  document.getElementById("shopPreviewModal")?.classList.add("hidden");
+  activeShopPreviewTarget = null;
+}
+
+async function handleConfirmShopPreviewPurchase() {
+  if (!currentUser || !activeShopPreviewTarget) return;
+  const target = activeShopPreviewTarget;
+  const sm = { ...getMySnowman() };
+
+  if (target.kind === "figure") {
+    const fig = AVATAR_TYPES.find((t) => t.id === target.figureId);
+    if (!fig) return;
+    const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
+    if (unlockedFigs.has(fig.id) || fig.purchaseCost === 0) {
+      sm.avatarType = fig.id;
+      playSound("equip");
+      await saveMySnowman(sm);
+      closeShopPreviewModal();
+      showShopToast(`Du bruger nu figuren ${fig.name}!`);
+      return;
+    }
+    if (sm.points < fig.purchaseCost) {
+      playSound("quiz_wrong");
+      return;
+    }
+    sm.points -= fig.purchaseCost;
+    sm.unlockedFigures = Array.from(new Set([...unlockedFigs, fig.id]));
+    sm.avatarType = fig.id;
+    playSound("win");
+    triggerConfettiBurst();
+    await saveMySnowman(sm);
+    closeShopPreviewModal();
+    showShopToast(`Tillykke! Du har købt og låst op for ${fig.name}!`);
+    return;
+  }
+
+  const item = (SNOWMAN_CATALOG[target.catId] || []).find((i) => i.id === target.itemId);
+  if (!item) return;
+
+  if (sm.unlockedItems.includes(item.id)) {
+    sm[target.catId] = item.id;
+    playSound("equip");
+    await saveMySnowman(sm);
+    closeShopPreviewModal();
+    showShopToast(`${item.name} er nu taget på!`);
+    return;
+  }
+
+  const stock = getStockInfo(item);
+  const dateInfo = getLimitedDateStatus(item);
+  if (stock.isSoldOut || !dateInfo.available || sm.points < item.cost) {
+    playSound("quiz_wrong");
+    return;
+  }
+
+  sm.points -= item.cost;
+  sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, item.id]));
+  sm[target.catId] = item.id;
+  if (item.maxStock) {
+    await incrementShopStockSold(item.id);
+  }
+  playSound("unlock");
+  triggerConfettiBurst();
+  await saveMySnowman(sm);
+  closeShopPreviewModal();
+  showShopToast(`Købt & gemt i din Garderobe: ${item.name}!`);
+}
+
+// ---------- PARTNER-FIRST 1-TIL-1 BYTTEHANDEL ----------
 function subscribeToClassTrades() {
   if (isFirebaseConnected) {
     if (tradesUnsub) return;
@@ -2167,9 +2648,7 @@ function subscribeToClassTrades() {
           .filter((t) => t.status === "open")
           .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
         updateOpenTradesCountBadge();
-        if (currentMainPage === "shop" && activeShopTab === "trade") {
-          renderActiveTradesList();
-        }
+        if (currentMainPage === "trade") renderActiveTradesList();
       });
     } catch (e) {
       console.warn("Kunne ikke abonnere på nisse_trades:", e);
@@ -2198,21 +2677,28 @@ function saveLocalTradesAll(list) {
 }
 
 function updateOpenTradesCountBadge() {
-  const badge = document.getElementById("openTradesCountBadge");
-  if (badge) badge.textContent = String(classTrades.length);
+  const totalOpen = classTrades.length + vintedListings.length;
+  const b1 = document.getElementById("openTradesCountBadge");
+  const b2 = document.getElementById("openTradesCountBadgeShop");
+  const bDirect = document.getElementById("directTradesCountBadge");
+  const bVint = document.getElementById("vintedCountBadge");
+  if (b1) b1.textContent = String(totalOpen);
+  if (b2) b2.textContent = String(totalOpen);
+  if (bDirect) bDirect.textContent = String(classTrades.length);
+  if (bVint) bVint.textContent = String(vintedListings.length);
 }
 
 function populateTradeTargetDropdown() {
   const select = document.getElementById("tradeTargetSelect");
   if (!select || !currentUser) return;
-  const prev = select.value;
   const others = classRoster.filter((n) => n !== currentUser.name);
   select.innerHTML =
-    `<option value="">🌍 Åben for hele klassen</option>` +
+    `<option value="">-- Vælg først hvem du vil bytte med --</option>` +
     others
-      .map((n) => `<option value="${escapeHtml(n)}">👤 Kun til ${escapeHtml(getDisplayName(n))}</option>`)
+      .map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(getDisplayName(n))}</option>`)
       .join("");
-  if (others.includes(prev)) select.value = prev;
+  if (others.includes(selectedTradePartner)) select.value = selectedTradePartner;
+  else selectedTradePartner = "";
 }
 
 function updateTradeSelectionSummary() {
@@ -2221,17 +2707,18 @@ function updateTradeSelectionSummary() {
   const offerArr = Array.from(tradeOfferSelected).map(findItemCatalogEntry).filter(Boolean);
   const wantArr = Array.from(tradeWantSelected).map(findItemCatalogEntry).filter(Boolean);
   const wantPts = Math.max(0, Math.floor(Number(document.getElementById("tradeWantPointsInput")?.value) || 0));
+  const partnerDisp = selectedTradePartner ? getDisplayName(selectedTradePartner) : "din partner";
 
   if (!offerArr.length) {
-    el.textContent = "Vælg mindst 1 af dine egne ting til venstre, og vælg derefter Sne-Point og/eller ønskede ting.";
+    el.textContent = `Vælg mindst 1 af dine egne ting til venstre, og vælg hvad du vil have fra ${partnerDisp}.`;
     return;
   }
-  const offerText = offerArr.map((i) => `${i.emoji} ${i.name}`).join(", ");
+  const offerText = offerArr.map((i) => i.name).join(", ");
   const wantParts = [];
-  if (wantPts > 0) wantParts.push(`❄️ ${wantPts} Sne-Point`);
-  if (wantArr.length) wantParts.push(wantArr.map((i) => `${i.emoji} ${i.name}`).join(", "));
-  el.innerHTML = `<strong>Du giver:</strong> ${escapeHtml(offerText)}<br><strong>Du vil have:</strong> ${
-    wantParts.length ? escapeHtml(wantParts.join(" + ")) : "<em>(Sæt point eller vælg mindst 1 ønsket ting!)</em>"
+  if (wantArr.length) wantParts.push(wantArr.map((i) => i.name).join(", "));
+  if (wantPts > 0) wantParts.push(`${wantPts} Sne`);
+  el.innerHTML = `<strong>Du giver til ${escapeHtml(partnerDisp)}:</strong> ${escapeHtml(offerText)}<br><strong>Du får i bytte:</strong> ${
+    wantParts.length ? escapeHtml(wantParts.join(" + ")) : "<em>(Vælg mindst 1 ting eller Sne)</em>"
   }`;
 }
 
@@ -2240,70 +2727,65 @@ function renderTradeCenter() {
   const sm = getMySnowman();
   populateTradeTargetDropdown();
 
-  // 1) Picker of user's own tradeable (non-starter) items
-  const offerGrid = document.getElementById("tradeOfferPickerGrid");
-  if (offerGrid) {
-    const ownedTradeable = sm.unlockedItems
-      .map(findItemCatalogEntry)
-      .filter((it) => it && !it.starter);
+  const workspace = document.getElementById("tradePartnerWorkspace");
+  if (workspace) workspace.classList.toggle("hidden", !selectedTradePartner);
 
-    // Prune any selected items no longer owned
-    Array.from(tradeOfferSelected).forEach((id) => {
-      if (!ownedTradeable.some((it) => it.id === id)) tradeOfferSelected.delete(id);
-    });
+  if (selectedTradePartner) {
+    const partnerDisp = getDisplayName(selectedTradePartner);
+    const partnerSm = getPersonProfile(selectedTradePartner).snowman;
+    const heading = document.getElementById("tradePartnerItemsHeading");
+    if (heading) heading.textContent = `${partnerDisp}s ting du kan bede om (${partnerSm.points} Sne)`;
 
-    if (!ownedTradeable.length) {
-      offerGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; font-size: 0.8rem; color: var(--text-muted); padding: 10px 4px;">
-          Du har ingen optjente eller købte ting at bytte endnu. Spil Minigames, tag Dagens Quiz eller køb noget i Shoppen!
-        </div>
-      `;
-    } else {
-      offerGrid.innerHTML = ownedTradeable
-        .map((it) => {
-          const isSel = tradeOfferSelected.has(it.id);
-          return `
-            <button type="button" class="trade-pick-btn ${isSel ? "selected" : ""}" data-trade-offer-id="${it.id}">
-              <span style="font-size: 1.45rem;">${it.emoji}</span>
-              <span style="font-size: 0.72rem; font-weight: 800; line-height: 1.2;">${escapeHtml(it.name)}</span>
-              <span style="font-size: 0.65rem; color: ${isSel ? "var(--ice-light)" : "var(--text-dim)"};">${isSel ? "✅ Valgt" : "Vælg"}</span>
-            </button>
-          `;
-        })
-        .join("");
-    }
-  }
-
-  // 2) Picker of wanted items across catalog
-  const wantGrid = document.getElementById("tradeWantPickerGrid");
-  if (wantGrid) {
-    const canBeGod = isWilliamPerson(currentUser.name);
-    const q = tradeWantSearch.trim().toLowerCase();
-    const allWantable = [];
-    for (const [catId, list] of Object.entries(SNOWMAN_CATALOG)) {
-      if (catId.startsWith("god_") && !canBeGod) continue;
-      for (const it of list) {
-        if (it.starter) continue;
-        if (q && !it.name.toLowerCase().includes(q)) continue;
-        allWantable.push(it);
+    // 1) Picker of YOUR own tradeable items
+    const offerGrid = document.getElementById("tradeOfferPickerGrid");
+    if (offerGrid) {
+      const ownedTradeable = sm.unlockedItems.map(findItemCatalogEntry).filter((it) => it && !it.starter);
+      Array.from(tradeOfferSelected).forEach((id) => {
+        if (!ownedTradeable.some((it) => it.id === id)) tradeOfferSelected.delete(id);
+      });
+      if (!ownedTradeable.length) {
+        offerGrid.innerHTML = `<div style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted); padding:8px;">Du ejer ingen optjente eller købte ting at bytte endnu.</div>`;
+      } else {
+        offerGrid.innerHTML = ownedTradeable
+          .map((it) => {
+            const isSel = tradeOfferSelected.has(it.id);
+            return `
+              <button type="button" class="trade-pick-btn ${isSel ? "selected" : ""}" data-trade-offer-id="${it.id}">
+                <span style="font-size: 0.74rem; font-weight: 800; line-height: 1.25;">${escapeHtml(it.name)}</span>
+                <span style="font-size: 0.65rem; color: ${isSel ? "var(--ice-light)" : "var(--text-dim)"};">${isSel ? "Valgt" : "Vælg"}</span>
+              </button>
+            `;
+          })
+          .join("");
       }
     }
 
-    wantGrid.innerHTML = allWantable
-      .map((it) => {
-        const isSel = tradeWantSelected.has(it.id);
-        return `
-          <button type="button" class="trade-pick-btn ${isSel ? "selected-want" : ""}" data-trade-want-id="${it.id}">
-            <span style="font-size: 1.35rem;">${it.emoji}</span>
-            <span style="font-size: 0.7rem; font-weight: 800; line-height: 1.2;">${escapeHtml(it.name)}</span>
-            <span style="font-size: 0.64rem; color: ${isSel ? "var(--gold-light)" : "var(--text-dim)"};">${isSel ? "⭐ Ønsket" : "Tilføj"}</span>
-          </button>
-        `;
-      })
-      .join("");
+    // 2) Picker of PARTNER'S actual owned tradeable items!
+    const wantGrid = document.getElementById("tradeWantPickerGrid");
+    if (wantGrid) {
+      const partnerTradeable = partnerSm.unlockedItems.map(findItemCatalogEntry).filter((it) => it && !it.starter);
+      Array.from(tradeWantSelected).forEach((id) => {
+        if (!partnerTradeable.some((it) => it.id === id)) tradeWantSelected.delete(id);
+      });
+      if (!partnerTradeable.length) {
+        wantGrid.innerHTML = `<div style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted); padding:8px;">${escapeHtml(partnerDisp)} ejer ingen ekstra ting endnu — du kan stadig bytte for Sne nedenfor!</div>`;
+      } else {
+        wantGrid.innerHTML = partnerTradeable
+          .map((it) => {
+            const isSel = tradeWantSelected.has(it.id);
+            return `
+              <button type="button" class="trade-pick-btn ${isSel ? "selected-want" : ""}" data-trade-want-id="${it.id}">
+                <span style="font-size: 0.74rem; font-weight: 800; line-height: 1.25;">${escapeHtml(it.name)}</span>
+                <span style="font-size: 0.65rem; color: ${isSel ? "var(--gold-light)" : "var(--text-dim)"};">${isSel ? "Ønsket" : "Tilføj"}</span>
+              </button>
+            `;
+          })
+          .join("");
+      }
+    }
+    updateTradeSelectionSummary();
   }
 
-  updateTradeSelectionSummary();
   renderActiveTradesList();
 }
 
@@ -2317,8 +2799,8 @@ function renderActiveTradesList() {
 
   if (!visibleTrades.length) {
     container.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 22px 10px; color: var(--text-muted); font-size: 0.86rem;">
-        Ingen aktive bytte-tilbud lige nu — vær den første til at slå en handel op ovenfor! 🤝✨
+      <div style="grid-column: 1 / -1; text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 0.85rem;">
+        Ingen aktive bytte-tilbud lige nu — vælg en klassekammerat ovenfor for at starte en byttehandel.
       </div>
     `;
     return;
@@ -2329,42 +2811,40 @@ function renderActiveTradesList() {
       const isMine = t.seller === currentUser.name;
       const isTargetedToMe = t.targetBuyer && t.targetBuyer === currentUser.name;
       const sellerDisp = getDisplayName(t.seller);
-      const targetLabel = t.targetBuyer ? `🎯 Til ${getDisplayName(t.targetBuyer)}` : "🌍 Hele klassen";
+      const targetLabel = t.targetBuyer ? `Til ${getDisplayName(t.targetBuyer)}` : "Åben handel";
 
       const offerChips = (t.offerItemIds || [])
         .map(findItemCatalogEntry)
         .filter(Boolean)
-        .map((it) => `<span class="trade-item-chip">${it.emoji} ${escapeHtml(it.name)}</span>`)
+        .map((it) => `<span class="trade-item-chip">${escapeHtml(it.name)}</span>`)
         .join("");
 
       const wantChipsArr = [];
       if (Number(t.wantPoints) > 0) {
-        wantChipsArr.push(`<span class="trade-item-chip pts-chip">❄️ ${Number(t.wantPoints)} Sne-Point</span>`);
+        wantChipsArr.push(`<span class="trade-item-chip pts-chip">${Number(t.wantPoints)} Sne</span>`);
       }
       (t.wantItemIds || [])
         .map(findItemCatalogEntry)
         .filter(Boolean)
         .forEach((it) => {
-          wantChipsArr.push(`<span class="trade-item-chip">${it.emoji} ${escapeHtml(it.name)}</span>`);
+          wantChipsArr.push(`<span class="trade-item-chip">${escapeHtml(it.name)}</span>`);
         });
 
       return `
         <div class="trade-card ${isMine ? "is-mine" : ""} ${isTargetedToMe ? "is-for-me" : ""}">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-              <strong style="font-size: 0.92rem; color: #fff;">🤝 ${escapeHtml(sellerDisp)}</strong>
+              <strong style="font-size: 0.92rem; color: #fff;">${escapeHtml(sellerDisp)}</strong>
               <span style="font-size: 0.7rem; font-weight: 800; color: var(--gold-light); background: rgba(245,207,123,0.12); border: 1px solid rgba(245,207,123,0.28); padding: 2px 9px; border-radius: 999px;">
                 ${escapeHtml(targetLabel)}
               </span>
             </div>
-
             <div style="margin-bottom: 10px;">
-              <div class="trade-card-side-label">Tilbyder:</div>
+              <div class="trade-card-side-label">Tilbyder</div>
               <div class="trade-items-chips">${offerChips || "<em>Ingen</em>"}</div>
             </div>
-
             <div>
-              <div class="trade-card-side-label">Ønsker i bytte:</div>
+              <div class="trade-card-side-label">Ønsker i bytte</div>
               <div class="trade-items-chips">${wantChipsArr.join("") || "<em>Gratis</em>"}</div>
             </div>
           </div>
@@ -2373,10 +2853,10 @@ function renderActiveTradesList() {
             ${
               isMine
                 ? `<button type="button" class="btn btn-outline btn-sm" style="width: 100%; border-color: rgba(244,63,94,0.5); color: #fecdd3;" data-cancel-trade="${escapeHtml(t.id)}">
-                     ✕ Annullér mit tilbud
+                     Annullér tilbud
                    </button>`
                 : `<button type="button" class="btn btn-gold btn-sm" style="width: 100%;" data-accept-trade="${escapeHtml(t.id)}">
-                     🤝 Gennemfør Bytte
+                     Gennemfør Bytte
                    </button>`
             }
           </div>
@@ -2388,33 +2868,37 @@ function renderActiveTradesList() {
 
 async function handleCreateTradeOffer() {
   if (!currentUser) return;
+  if (!selectedTradePartner) {
+    playSound("quiz_wrong");
+    showTradeToast("Vælg først hvem i klassen du vil bytte med!", true);
+    return;
+  }
   const sm = getMySnowman();
   const offerItemIds = Array.from(tradeOfferSelected).filter((id) => {
     const meta = findItemCatalogEntry(id);
     return meta && !meta.starter && sm.unlockedItems.includes(id);
   });
-  const wantPoints = Math.max(0, Math.min(5000, Math.floor(Number(document.getElementById("tradeWantPointsInput")?.value) || 0)));
+  const wantPoints = Math.max(0, Math.min(10000, Math.floor(Number(document.getElementById("tradeWantPointsInput")?.value) || 0)));
   const wantItemIds = Array.from(tradeWantSelected).filter((id) => {
     const meta = findItemCatalogEntry(id);
     return meta && !meta.starter;
   });
-  const targetBuyer = document.getElementById("tradeTargetSelect")?.value || "";
 
   if (!offerItemIds.length) {
     playSound("quiz_wrong");
-    showShopToast("Vælg mindst 1 af dine egne ting, som du vil give i bytte!", true);
+    showTradeToast("Vælg mindst 1 af dine egne ting, som du vil give i bytte.", true);
     return;
   }
   if (wantPoints <= 0 && !wantItemIds.length) {
     playSound("quiz_wrong");
-    showShopToast("Vælg enten en pris i ❄️ Sne-Point eller mindst 1 ønsket ting (eller begge dele)!", true);
+    showTradeToast("Vælg enten en af modpartens ting eller et beløb i Sne.", true);
     return;
   }
 
   const tradeDoc = {
     id: "tr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
     seller: currentUser.name,
-    targetBuyer,
+    targetBuyer: selectedTradePartner,
     offerItemIds,
     wantPoints,
     wantItemIds,
@@ -2424,7 +2908,7 @@ async function handleCreateTradeOffer() {
     completedAt: null
   };
 
-  if (isFirebaseConnected) {
+  if (isFirebaseConnected && !isSantaTestMode) {
     const { doc, setDoc } = firestoreApi;
     await setDoc(doc(db, "nisse_trades", tradeDoc.id), tradeDoc);
   } else {
@@ -2439,24 +2923,23 @@ async function handleCreateTradeOffer() {
   const ptsInput = document.getElementById("tradeWantPointsInput");
   if (ptsInput) ptsInput.value = "0";
   playSound("unlock");
-  showShopToast("📢 Dit bytte-tilbud er nu slået op i Byttecentralen!");
+  showTradeToast(`Bytte-tilbud sendt til ${getDisplayName(selectedTradePartner)}!`);
   renderTradeCenter();
 }
 
 async function handleCancelTradeOffer(tradeId) {
   if (!currentUser) return;
   playSound("pop");
-  if (isFirebaseConnected) {
+  if (isFirebaseConnected && !isSantaTestMode) {
     const { doc, setDoc } = firestoreApi;
     await setDoc(doc(db, "nisse_trades", tradeId), { status: "cancelled" }, { merge: true });
   } else {
     const raw = localStorage.getItem(LOCAL_TRADES_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    const updated = list.map((t) => (t.id === tradeId ? { ...t, status: "cancelled" } : t));
-    saveLocalTradesAll(updated);
+    saveLocalTradesAll(list.map((t) => (t.id === tradeId ? { ...t, status: "cancelled" } : t)));
     renderActiveTradesList();
   }
-  showShopToast("✕ Dit bytte-tilbud er annulleret.");
+  showTradeToast("Dit bytte-tilbud blev annulleret.");
 }
 
 function removeTradedItemsFromSnowman(smObj, removedIds) {
@@ -2477,19 +2960,16 @@ async function handleAcceptTradeOffer(tradeId) {
   if (!currentUser) return;
   const trade = classTrades.find((t) => t.id === tradeId);
   if (!trade || trade.status !== "open") {
-    showShopToast("Dette bytte-tilbud er ikke længere aktivt.", true);
+    showTradeToast("Dette bytte-tilbud er ikke længere aktivt.", true);
     return;
   }
   if (trade.seller === currentUser.name) return;
   if (trade.targetBuyer && trade.targetBuyer !== currentUser.name) {
-    showShopToast("Dette tilbud er kun til en anden klassekammerat.", true);
+    showTradeToast("Dette tilbud er kun til en anden klassekammerat.", true);
     return;
   }
 
-  // Refresh latest roster profiles from Firebase before executing atomic swap!
-  if (isFirebaseConnected) {
-    await loadClassRosterAndProfiles();
-  }
+  if (isFirebaseConnected && !isSantaTestMode) await loadClassRosterAndProfiles();
 
   const sellerName = trade.seller;
   const buyerName = currentUser.name;
@@ -2500,41 +2980,29 @@ async function handleAcceptTradeOffer(tradeId) {
   const wantIds = trade.wantItemIds || [];
   const wantPts = Math.max(0, Number(trade.wantPoints) || 0);
 
-  // Verify seller still owns all offered items
-  const sellerOwnsAll = offerIds.every((id) => sellerSm.unlockedItems.includes(id));
-  if (!sellerOwnsAll) {
+  if (!offerIds.every((id) => sellerSm.unlockedItems.includes(id))) {
     playSound("quiz_wrong");
-    showShopToast("Sælgeren ejer ikke længere alle tingene i dette tilbud — tilbuddet lukkes.", true);
-    if (isFirebaseConnected) {
+    showTradeToast("Sælgeren ejer ikke længere alle tingene i tilbuddet.", true);
+    if (isFirebaseConnected && !isSantaTestMode) {
       const { doc, setDoc } = firestoreApi;
       await setDoc(doc(db, "nisse_trades", tradeId), { status: "cancelled" }, { merge: true });
     }
     return;
   }
-
-  // Verify buyer has enough points and owns all requested items
   if (buyerSm.points < wantPts) {
     playSound("quiz_wrong");
-    showShopToast(`Du mangler ${wantPts - buyerSm.points} ❄️ Sne-Point for at gennemføre denne handel!`, true);
+    showTradeToast(`Du mangler ${wantPts - buyerSm.points} Sne for at gennemføre handlen.`, true);
     return;
   }
   const missingWant = wantIds.filter((id) => !buyerSm.unlockedItems.includes(id));
   if (missingWant.length) {
     const names = missingWant.map((id) => findItemCatalogEntry(id)?.name || id).join(", ");
     playSound("quiz_wrong");
-    showShopToast(`Du mangler følgende ting for at bytte: ${names}`, true);
+    showTradeToast(`Du mangler følgende ting for at bytte: ${names}`, true);
     return;
   }
-  const alreadyOwnsAllOffered = offerIds.every((id) => buyerSm.unlockedItems.includes(id));
-  if (alreadyOwnsAllOffered) {
-    playSound("quiz_wrong");
-    showShopToast("Du ejer allerede alle tingene i dette tilbud!", true);
-    return;
-  }
+  if (!confirm(`Vil du gennemføre byttehandlen med ${getDisplayName(sellerName)}?`)) return;
 
-  if (!confirm(`Vil du gennemføre handlen med ${getDisplayName(sellerName)}?`)) return;
-
-  // Execute swap for Seller & Buyer
   let nextSellerSm = removeTradedItemsFromSnowman(sellerSm, offerIds);
   nextSellerSm.unlockedItems = Array.from(new Set([...nextSellerSm.unlockedItems, ...wantIds]));
   nextSellerSm.points = Math.max(0, (Number(nextSellerSm.points) || 0) + wantPts);
@@ -2546,52 +3014,310 @@ async function handleAcceptTradeOffer(tradeId) {
   nextBuyerSm = normalizeSnowmanProfile(nextBuyerSm);
 
   const nowIso = new Date().toISOString();
-  const nextSellerProfile = { ...(classProfiles[sellerName] || {}), snowman: nextSellerSm, updatedAt: nowIso };
-  const nextBuyerProfile = { ...(classProfiles[buyerName] || {}), snowman: nextBuyerSm, updatedAt: nowIso };
+  classProfiles[sellerName] = { ...(classProfiles[sellerName] || {}), snowman: nextSellerSm, updatedAt: nowIso };
+  classProfiles[buyerName] = { ...(classProfiles[buyerName] || {}), snowman: nextBuyerSm, updatedAt: nowIso };
 
-  classProfiles[sellerName] = nextSellerProfile;
-  classProfiles[buyerName] = nextBuyerProfile;
-
-  if (isFirebaseConnected) {
+  if (isFirebaseConnected && !isSantaTestMode) {
     const { doc, setDoc } = firestoreApi;
-    await setDoc(
-      doc(db, "nisse_meta", "roster"),
-      { profiles: { [sellerName]: nextSellerProfile, [buyerName]: nextBuyerProfile } },
-      { merge: true }
-    );
-    await setDoc(
-      doc(db, "nisse_trades", tradeId),
-      { status: "completed", buyer: buyerName, completedAt: nowIso },
-      { merge: true }
-    );
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [sellerName]: classProfiles[sellerName], [buyerName]: classProfiles[buyerName] } }, { merge: true });
+    await setDoc(doc(db, "nisse_trades", tradeId), { status: "completed", buyer: buyerName, completedAt: nowIso }, { merge: true });
   } else {
-    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+    if (!isSantaTestMode) localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
     const raw = localStorage.getItem(LOCAL_TRADES_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    const updated = list.map((t) =>
-      t.id === tradeId ? { ...t, status: "completed", buyer: buyerName, completedAt: nowIso } : t
-    );
-    saveLocalTradesAll(updated);
+    saveLocalTradesAll(list.map((t) => (t.id === tradeId ? { ...t, status: "completed", buyer: buyerName, completedAt: nowIso } : t)));
   }
 
   playSound("win");
   triggerConfettiBurst();
   renderHomeSnowmanWidget();
   renderSnowmanStudio();
-  renderShopCatalog();
   renderTradeCenter();
   renderBaubleArenas();
-  showShopToast(`🤝 Bytte gennemført med ${getDisplayName(sellerName)}! Dine nye ting ligger klar under 🎭 Tilpas Figur!`);
+  showTradeToast(`Byttehandel gennemført med ${getDisplayName(sellerName)}! Dine nye ting ligger i Garderoben.`);
+}
+
+// ---------- NISSE-VINTED (GENBRUG — SÆLG BRUGTE TING VIDERE!) ----------
+function subscribeToVintedListings() {
+  if (isFirebaseConnected) {
+    if (vintedUnsub) return;
+    try {
+      const { collection, onSnapshot } = firestoreApi;
+      vintedUnsub = onSnapshot(collection(db, "nisse_vinted"), (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        vintedListings = list
+          .filter((l) => l.status === "open")
+          .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+        updateOpenTradesCountBadge();
+        if (currentMainPage === "trade" && activeTradeSubTab === "vinted") renderVintedCenter();
+      });
+    } catch (e) {
+      console.warn("Kunne ikke abonnere på nisse_vinted:", e);
+    }
+  } else {
+    loadLocalVinted();
+  }
+}
+
+function loadLocalVinted() {
+  try {
+    const raw = localStorage.getItem(LOCAL_VINTED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    vintedListings = list
+      .filter((l) => l.status === "open")
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  } catch (_) {
+    vintedListings = [];
+  }
+  updateOpenTradesCountBadge();
+}
+
+function saveLocalVintedAll(list) {
+  localStorage.setItem(LOCAL_VINTED_KEY, JSON.stringify(list));
+  loadLocalVinted();
+}
+
+function renderVintedCenter() {
+  if (!currentUser) return;
+  const sm = getMySnowman();
+
+  // Populate sell dropdown with user's owned non-starter items
+  const sel = document.getElementById("vintedSellItemSelect");
+  if (sel) {
+    const prev = sel.value;
+    const ownedTradeable = sm.unlockedItems.map(findItemCatalogEntry).filter((it) => it && !it.starter);
+    sel.innerHTML =
+      `<option value="">-- Vælg en af dine ting (${ownedTradeable.length}) --</option>` +
+      ownedTradeable
+        .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)} (Nypris: ${it.cost} Sne)</option>`)
+        .join("");
+    if (ownedTradeable.some((it) => it.id === prev)) sel.value = prev;
+  }
+
+  const grid = document.getElementById("vintedListingsGrid");
+  if (!grid) return;
+
+  if (!vintedListings.length) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 22px 10px; color: var(--text-muted); font-size: 0.85rem;">
+        Ingen brugte ting til salg på Nisse-Vinted endnu — vær den første til at sælge en ting videre ovenfor!
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = vintedListings
+    .map((l) => {
+      const item = findItemCatalogEntry(l.itemId);
+      if (!item) return "";
+      const isMine = l.seller === currentUser.name;
+      const sellerDisp = getDisplayName(l.seller);
+      const alreadyOwn = sm.unlockedItems.includes(l.itemId);
+      const previewFig = item.figureType === "all" ? sm.avatarType : item.figureType;
+      const previewSvg = renderSnowmanSvg({ ...sm, avatarType: previewFig, [item.catId]: item.id }, 74);
+
+      return `
+        <div class="trade-card ${isMine ? "is-mine" : ""}">
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div class="webshop-thumb" style="width: 78px; height: 84px; flex-shrink: 0;">${previewSvg}</div>
+            <div style="min-width: 0; flex: 1;">
+              <span class="kicker-label" style="color: var(--emerald-light); margin-bottom: 2px;">Genbrug • Nisse-Vinted</span>
+              <div style="font-size: 0.94rem; font-weight: 800; color: #fff;">${escapeHtml(item.name)}</div>
+              <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Sælges af <strong>${escapeHtml(sellerDisp)}</strong></div>
+              <span class="webshop-price-pill">${Number(l.price)} Sne</span>
+            </div>
+          </div>
+
+          <div style="padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07);">
+            ${
+              isMine
+                ? `<button type="button" class="btn btn-outline btn-sm" style="width: 100%; border-color: rgba(244,63,94,0.5); color: #fecdd3;" data-vinted-cancel="${escapeHtml(l.id)}">
+                     Fjern fra Nisse-Vinted
+                   </button>`
+                : alreadyOwn
+                ? `<button type="button" class="btn btn-outline btn-sm" style="width: 100%;" disabled>Du ejer den allerede</button>`
+                : `<button type="button" class="btn btn-gold btn-sm" style="width: 100%;" data-vinted-buy="${escapeHtml(l.id)}">
+                     Køb brugt for ${Number(l.price)} Sne
+                   </button>`
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function handlePostVintedListing() {
+  if (!currentUser) return;
+  const sm = getMySnowman();
+  const itemId = document.getElementById("vintedSellItemSelect")?.value || "";
+  const price = Math.max(5, Math.min(10000, Math.floor(Number(document.getElementById("vintedSellPriceInput")?.value) || 0)));
+  const item = findItemCatalogEntry(itemId);
+
+  if (!item || item.starter || !sm.unlockedItems.includes(itemId)) {
+    playSound("quiz_wrong");
+    showTradeToast("Vælg en af dine egne ting du vil sælge på Nisse-Vinted.", true);
+    return;
+  }
+
+  const listing = {
+    id: "vnt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    seller: currentUser.name,
+    itemId,
+    price,
+    status: "open",
+    buyer: null,
+    createdAt: new Date().toISOString()
+  };
+
+  if (isFirebaseConnected && !isSantaTestMode) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_vinted", listing.id), listing);
+  } else {
+    const raw = localStorage.getItem(LOCAL_VINTED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift(listing);
+    saveLocalVintedAll(list);
+  }
+
+  playSound("unlock");
+  showTradeToast(`${item.name} er nu sat til salg på Nisse-Vinted for ${price} Sne!`);
+  renderVintedCenter();
+}
+
+async function handleCancelVintedListing(listingId) {
+  playSound("pop");
+  if (isFirebaseConnected && !isSantaTestMode) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_vinted", listingId), { status: "cancelled" }, { merge: true });
+  } else {
+    const raw = localStorage.getItem(LOCAL_VINTED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    saveLocalVintedAll(list.map((l) => (l.id === listingId ? { ...l, status: "cancelled" } : l)));
+    renderVintedCenter();
+  }
+  showTradeToast("Opslag fjernet fra Nisse-Vinted.");
+}
+
+async function handleBuyVintedListing(listingId) {
+  if (!currentUser) return;
+  const listing = vintedListings.find((l) => l.id === listingId);
+  if (!listing || listing.status !== "open" || listing.seller === currentUser.name) return;
+
+  const item = findItemCatalogEntry(listing.itemId);
+  if (!item) return;
+
+  if (isFirebaseConnected && !isSantaTestMode) await loadClassRosterAndProfiles();
+
+  const sellerName = listing.seller;
+  const buyerName = currentUser.name;
+  const sellerSm = getPersonProfile(sellerName).snowman;
+  const buyerSm = getPersonProfile(buyerName).snowman;
+  const price = Math.max(5, Number(listing.price) || 0);
+
+  if (!sellerSm.unlockedItems.includes(listing.itemId)) {
+    playSound("quiz_wrong");
+    showTradeToast("Sælgeren ejer ikke længere denne vare.", true);
+    if (isFirebaseConnected && !isSantaTestMode) {
+      const { doc, setDoc } = firestoreApi;
+      await setDoc(doc(db, "nisse_vinted", listingId), { status: "cancelled" }, { merge: true });
+    }
+    return;
+  }
+  if (buyerSm.unlockedItems.includes(listing.itemId)) {
+    showTradeToast("Du ejer allerede denne vare!", true);
+    return;
+  }
+  if (buyerSm.points < price) {
+    playSound("quiz_wrong");
+    showTradeToast(`Du mangler ${price - buyerSm.points} Sne for at købe ${item.name}.`, true);
+    return;
+  }
+
+  if (!confirm(`Vil du købe ${item.name} brugt af ${getDisplayName(sellerName)} for ${price} Sne?`)) return;
+
+  let nextSellerSm = removeTradedItemsFromSnowman(sellerSm, [listing.itemId]);
+  nextSellerSm.points = Math.max(0, (Number(nextSellerSm.points) || 0) + price);
+  nextSellerSm = normalizeSnowmanProfile(nextSellerSm);
+
+  let nextBuyerSm = { ...buyerSm };
+  nextBuyerSm.points = Math.max(0, (Number(nextBuyerSm.points) || 0) - price);
+  nextBuyerSm.unlockedItems = Array.from(new Set([...nextBuyerSm.unlockedItems, listing.itemId]));
+  nextBuyerSm = normalizeSnowmanProfile(nextBuyerSm);
+
+  const nowIso = new Date().toISOString();
+  classProfiles[sellerName] = { ...(classProfiles[sellerName] || {}), snowman: nextSellerSm, updatedAt: nowIso };
+  classProfiles[buyerName] = { ...(classProfiles[buyerName] || {}), snowman: nextBuyerSm, updatedAt: nowIso };
+
+  if (isFirebaseConnected && !isSantaTestMode) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [sellerName]: classProfiles[sellerName], [buyerName]: classProfiles[buyerName] } }, { merge: true });
+    await setDoc(doc(db, "nisse_vinted", listingId), { status: "sold", buyer: buyerName, soldAt: nowIso }, { merge: true });
+  } else {
+    if (!isSantaTestMode) localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+    const raw = localStorage.getItem(LOCAL_VINTED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    saveLocalVintedAll(list.map((l) => (l.id === listingId ? { ...l, status: "sold", buyer: buyerName, soldAt: nowIso } : l)));
+  }
+
+  playSound("win");
+  triggerConfettiBurst();
+  renderHomeSnowmanWidget();
+  renderSnowmanStudio();
+  renderVintedCenter();
+  renderBaubleArenas();
+  showTradeToast(`Købt brugt på Nisse-Vinted: ${item.name}! Den ligger nu i din Garderobe.`);
 }
 
 function setupShopAndTradeInteractions() {
-  document.querySelectorAll("[data-shop-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      playSound("slide");
-      switchShopTab(btn.getAttribute("data-shop-tab"));
-    });
+  // Carousel navigation & auto-advance
+  document.getElementById("shopCarouselPrev")?.addEventListener("click", () => {
+    playSound("slide");
+    goToShopCarouselSlide(shopCarouselIdx - 1);
+  });
+  document.getElementById("shopCarouselNext")?.addEventListener("click", () => {
+    playSound("slide");
+    goToShopCarouselSlide(shopCarouselIdx + 1);
+  });
+  document.getElementById("shopCarouselDots")?.addEventListener("click", (e) => {
+    const dot = e.target.closest("[data-carousel-dot]");
+    if (!dot) return;
+    playSound("pop");
+    goToShopCarouselSlide(Number(dot.getAttribute("data-carousel-dot")));
+  });
+  document.getElementById("shopCarouselTrack")?.addEventListener("click", (e) => {
+    const itemBtn = e.target.closest("[data-carousel-preview-item]");
+    if (itemBtn) {
+      playSound("pop");
+      openShopPreviewModal({
+        kind: "item",
+        itemId: itemBtn.getAttribute("data-carousel-preview-item"),
+        catId: itemBtn.getAttribute("data-carousel-preview-cat")
+      });
+      return;
+    }
+    const figBtn = e.target.closest("[data-carousel-preview-figure]");
+    if (figBtn) {
+      playSound("pop");
+      openShopPreviewModal({ kind: "figure", figureId: figBtn.getAttribute("data-carousel-preview-figure") });
+    }
+  });
+  if (!shopCarouselTimer) {
+    shopCarouselTimer = setInterval(() => {
+      if (currentMainPage === "shop") goToShopCarouselSlide(shopCarouselIdx + 1);
+    }, 6500);
+  }
+
+  // Exclusive Figures Showcase
+  document.getElementById("shopExclusiveFiguresGrid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-preview-figure]");
+    if (!btn) return;
+    playSound("pop");
+    openShopPreviewModal({ kind: "figure", figureId: btn.getAttribute("data-preview-figure") });
   });
 
+  // Webshop Filter & Product Preview
   document.getElementById("shopFigureFilterBar")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-shop-fig]");
     if (!btn) return;
@@ -2609,41 +3335,37 @@ function setupShopAndTradeInteractions() {
     renderShopCatalog();
   });
 
-  document.getElementById("shopItemsGrid")?.addEventListener("click", async (e) => {
-    const card = e.target.closest("[data-shop-buy-item]");
+  document.getElementById("shopItemsGrid")?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-shop-preview-item]");
     if (!card || !currentUser) return;
-    const itemId = card.getAttribute("data-shop-buy-item");
-    const catId = card.getAttribute("data-shop-buy-cat");
-    const itemObj = (SNOWMAN_CATALOG[catId] || []).find((i) => i.id === itemId);
-    if (!itemObj) return;
-
-    const sm = { ...getMySnowman() };
-    const ownedSet = new Set(sm.unlockedItems);
-
-    if (ownedSet.has(itemId)) {
-      playSound("equip");
-      sm[catId] = itemId;
-      await saveMySnowman(sm);
-      showShopToast(`✅ Du ejer allerede ${itemObj.emoji} ${itemObj.name} — den er nu sat klar i dit tøjskab!`);
-      return;
-    }
-
-    if (sm.points < itemObj.cost) {
-      playSound("quiz_wrong");
-      showShopToast(`🔒 ${itemObj.emoji} ${itemObj.name} koster ${itemObj.cost} ❄️ Sne-Point (du mangler ${itemObj.cost - sm.points} pt!).`, true);
-      return;
-    }
-
-    sm.points -= itemObj.cost;
-    sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, itemId]));
-    sm[catId] = itemId;
-    playSound("unlock");
-    triggerConfettiBurst();
-    await saveMySnowman(sm);
-    showShopToast(`🛍️ Købt & gemt i tøjskabet: ${itemObj.emoji} ${itemObj.name}!`);
+    playSound("pop");
+    openShopPreviewModal({
+      kind: "item",
+      itemId: card.getAttribute("data-shop-preview-item"),
+      catId: card.getAttribute("data-shop-preview-cat")
+    });
   });
 
-  // Byttecentral interactions
+  // Try-On & Confirm Purchase Modal
+  document.getElementById("closeShopPreviewModalBtn")?.addEventListener("click", closeShopPreviewModal);
+  document.getElementById("shopCancelBuyBtn")?.addEventListener("click", closeShopPreviewModal);
+  document.getElementById("shopConfirmBuyBtn")?.addEventListener("click", handleConfirmShopPreviewPurchase);
+
+  // Trade & Nisse-Vinted Sub-Tabs
+  document.querySelectorAll("[data-trade-sub]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("slide");
+      switchTradeSubTab(btn.getAttribute("data-trade-sub"));
+    });
+  });
+
+  document.getElementById("tradeTargetSelect")?.addEventListener("change", (e) => {
+    selectedTradePartner = e.target.value;
+    tradeWantSelected.clear();
+    playSound("pop");
+    renderTradeCenter();
+  });
+
   document.getElementById("tradeOfferPickerGrid")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-trade-offer-id]");
     if (!btn) return;
@@ -2665,10 +3387,6 @@ function setupShopAndTradeInteractions() {
   });
 
   document.getElementById("tradeWantPointsInput")?.addEventListener("input", updateTradeSelectionSummary);
-  document.getElementById("tradeWantSearchInput")?.addEventListener("input", (e) => {
-    tradeWantSearch = e.target.value;
-    renderTradeCenter();
-  });
   document.getElementById("createTradeOfferBtn")?.addEventListener("click", handleCreateTradeOffer);
   document.getElementById("refreshTradesBtn")?.addEventListener("click", async () => {
     playSound("pop");
@@ -2686,6 +3404,26 @@ function setupShopAndTradeInteractions() {
     const acceptBtn = e.target.closest("[data-accept-trade]");
     if (acceptBtn) {
       await handleAcceptTradeOffer(acceptBtn.getAttribute("data-accept-trade"));
+    }
+  });
+
+  // Nisse-Vinted Listeners
+  document.getElementById("vintedPostBtn")?.addEventListener("click", handlePostVintedListing);
+  document.getElementById("refreshVintedBtn")?.addEventListener("click", async () => {
+    playSound("pop");
+    if (isFirebaseConnected) await loadClassRosterAndProfiles();
+    else loadLocalVinted();
+    renderVintedCenter();
+  });
+  document.getElementById("vintedListingsGrid")?.addEventListener("click", async (e) => {
+    const cancelBtn = e.target.closest("[data-vinted-cancel]");
+    if (cancelBtn) {
+      await handleCancelVintedListing(cancelBtn.getAttribute("data-vinted-cancel"));
+      return;
+    }
+    const buyBtn = e.target.closest("[data-vinted-buy]");
+    if (buyBtn) {
+      await handleBuyVintedListing(buyBtn.getAttribute("data-vinted-buy"));
     }
   });
 }
@@ -2786,7 +3524,7 @@ function renderWizardAvatarTypeBar() {
   const bar = document.getElementById("wizAvatarTypeBar");
   if (!bar || !currentUser) return;
   const canBeGod = isWilliamPerson(currentUser.name);
-  const allowed = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
+  const allowed = AVATAR_TYPES.filter((t) => (!t.onlyForWilliam || canBeGod) && !t.purchaseCost);
   bar.innerHTML = allowed
     .map(
       (t) => `
@@ -3531,10 +4269,10 @@ async function handleAdminUnlock(e) {
   }
 }
 
-async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
+async function adminSetStudentPoints(originalName, nextPoints) {
   const existing = classProfiles[originalName] || {};
   const sm = normalizeSnowmanProfile(existing.snowman);
-  sm.points += bonusPts;
+  sm.points = Math.max(0, Math.min(999999, Math.floor(Number(nextPoints) || 0)));
   const merged = { ...existing, snowman: sm, updatedAt: new Date().toISOString() };
   classProfiles[originalName] = merged;
 
@@ -3544,6 +4282,11 @@ async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
   } else {
     localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
   }
+}
+
+async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
+  const sm = getPersonProfile(originalName).snowman;
+  await adminSetStudentPoints(originalName, (Number(sm.points) || 0) + bonusPts);
 }
 
 async function renderAdminRegistrationsDashboard() {
@@ -3562,48 +4305,72 @@ async function renderAdminRegistrationsDashboard() {
       const sm = prof.snowman;
       const figLabel =
         sm.avatarType === "god"
-          ? "⚡👑 GUD"
+          ? "GUD"
           : sm.avatarType === "angel"
-          ? "👼 Engel"
+          ? "Jule-Engel"
           : sm.avatarType === "bauble"
-          ? "🎄 Julekugle"
-          : `⛄ ${getActiveSnowballsCount(sm)} Kugler`;
+          ? "Julekugle"
+          : sm.avatarType === "nisse"
+          ? "Nissen"
+          : sm.avatarType === "nissepige"
+          ? "Nissepigen"
+          : `${getActiveSnowballsCount(sm)} Kugler`;
 
       const statusHtml = prof.onboardingCompleted
-        ? `<span style="color: var(--emerald-light); font-size: 0.78rem; font-weight: 800;">✅ Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
-        : `<span style="color: var(--text-dim); font-size: 0.78rem;">⏳ Ikke oprettet endnu</span>`;
+        ? `<span style="color: var(--emerald-light); font-size: 0.76rem; font-weight: 800;">Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
+        : `<span style="color: var(--text-dim); font-size: 0.76rem;">Ikke oprettet endnu</span>`;
 
       return `
-        <div class="hairline-row">
-          <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="hairline-row" style="gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 190px;">
             <div style="flex-shrink: 0;">${renderSnowmanSvg(sm, 44, { initials: getBaubleInitials(prof.displayName) })}</div>
             <div>
               <strong>${escapeHtml(prof.displayName)}</strong>
               ${prof.displayName !== originalName ? `<span style="font-size:0.76rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
               ${prof.nickname ? `<span style="font-size:0.76rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
-              <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ❄️ ${sm.points} pt</div>
+              <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ${sm.points} Sne</div>
               <div style="margin-top:2px;">${statusHtml}</div>
             </div>
           </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
             <button
               type="button"
               class="btn btn-outline btn-sm"
-              data-admin-gift-pts="${escapeHtml(originalName)}"
+              data-admin-delta-pts="${escapeHtml(originalName)}"
+              data-delta="-10"
+              title="Træk 10 Sne fra"
+            >-10</button>
+            <input
+              type="number"
+              min="0"
+              max="999999"
+              class="text-input"
+              data-admin-pts-input="${escapeHtml(originalName)}"
+              value="${sm.points}"
+              style="width: 86px; padding: 6px 8px; font-size: 0.82rem; text-align: center;"
+              aria-label="Sne for ${escapeHtml(originalName)}"
+            />
+            <button
+              type="button"
+              class="btn btn-gold btn-sm"
+              data-admin-save-pts="${escapeHtml(originalName)}"
+              title="Gem præcis mængde Sne"
+            >Gem Sne</button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-admin-delta-pts="${escapeHtml(originalName)}"
+              data-delta="50"
               style="border-color: rgba(56,189,248,0.45); color: #bae6fd;"
-              title="Giv +50 Sne-Point i bonus"
-            >
-              🎁 +50 pt
-            </button>
+              title="Giv +50 Sne i bonus"
+            >+50</button>
             <button
               type="button"
               class="btn btn-outline btn-sm"
               data-kick-reset="${escapeHtml(originalName)}"
               style="border-color: rgba(244,63,94,0.45); color: #fda4af;"
-              title="Smid brugeren af og nulstil deres oprettelses-status"
-            >
-              🔄 Smid af
-            </button>
+              title="Smid brugeren af og nulstil oprettelse"
+            >Smid af</button>
           </div>
         </div>
       `;
@@ -3849,8 +4616,7 @@ function setupChristmasMusicControls() {
 
   onMusicStateChange(({ playing, station, statusText }) => {
     if (headerBtn) headerBtn.classList.toggle("playing", playing);
-    if (headerIcon) headerIcon.textContent = playing ? "🎶" : "🎵";
-    if (headerText) headerText.textContent = playing ? "Spiller" : "Julemusik";
+    if (headerText) headerText.textContent = playing ? "Spiller" : "Musik";
     if (drawerPlayBtn) {
       drawerPlayBtn.textContent = playing ? "⏸ Pause" : "▶ Afspil";
     }
@@ -3883,7 +4649,7 @@ function attachEventListeners() {
     playSound("slide"); navigateToPage("customize");
   });
   document.getElementById("drawerGoTradeBtn")?.addEventListener("click", () => {
-    playSound("slide"); navigateToPage("shop"); switchShopTab("trade");
+    playSound("slide"); navigateToPage("trade");
   });
   document.getElementById("drawerGoQuizBtn")?.addEventListener("click", () => {
     playSound("slide"); navigateToPage("profile"); switchProfileTab("quiz");
@@ -3970,12 +4736,10 @@ function attachEventListeners() {
   document.getElementById("customizeGoShopBtn")?.addEventListener("click", () => {
     playSound("slide");
     navigateToPage("shop");
-    switchShopTab("store");
   });
   document.getElementById("customizeGoTradeBtn")?.addEventListener("click", () => {
     playSound("slide");
-    navigateToPage("shop");
-    switchShopTab("trade");
+    navigateToPage("trade");
   });
   document.getElementById("wizAvatarTypeBar")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-wiz-avatar-type]");
@@ -4022,8 +4786,36 @@ function attachEventListeners() {
     });
   });
 
-  // Admin Control Center Tabs & Actions
+  // Admin Control Center Tabs & Julemandens Test Mode Actions
   document.getElementById("adminAuthForm").addEventListener("submit", handleAdminUnlock);
+  document.getElementById("adminStartTestModeBtn")?.addEventListener("click", startSantaTestMode);
+  document.getElementById("santaTestAdd500Btn")?.addEventListener("click", async () => {
+    if (!isSantaTestMode || !currentUser) return;
+    playSound("coin");
+    const sm = { ...getMySnowman(), points: getMySnowman().points + 500 };
+    await saveMySnowman(sm);
+  });
+  document.getElementById("santaTestAdd5000Btn")?.addEventListener("click", async () => {
+    if (!isSantaTestMode || !currentUser) return;
+    playSound("unlock");
+    const sm = { ...getMySnowman(), points: getMySnowman().points + 5000 };
+    await saveMySnowman(sm);
+  });
+  document.getElementById("santaTestToggleDec2Btn")?.addEventListener("click", () => {
+    if (!isSantaTestMode) return;
+    playSound("pop");
+    const isNowDec2 = getSimulatedDateOverride() === "2026-12-02";
+    setSimulatedDateOverride(isNowDec2 ? null : "2026-12-02");
+    updateSantaTestDec2Button();
+    renderAdventCalendarGrid();
+    renderHomeCalendarIntro();
+    renderShopCarousel();
+    renderShopCatalog();
+  });
+  document.getElementById("santaTestReturnAdminBtn")?.addEventListener("click", () => {
+    playSound("slide");
+    enterAdminControlCenter(true);
+  });
   document.getElementById("adminExitCenterBtn")?.addEventListener("click", exitAdminControlCenter);
   document.getElementById("adminRefreshAllBtn")?.addEventListener("click", () => { playSound("pop"); refreshFullAdminControlCenter(); });
 
@@ -4056,13 +4848,28 @@ function attachEventListeners() {
   document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => { playSound("pop"); renderAdminRevealShowDashboard(); });
   document.getElementById("refreshAdminGamesBtn")?.addEventListener("click", () => { playSound("pop"); renderAdminGamesOverview(); });
 
-  // Kick/Reset single student OR gift +50 Snow Points!
+  // Julemanden: Edit exact Sne (points), +/- Sne, or Kick/Reset student!
   document.getElementById("adminRegistrationsContainer").addEventListener("click", async (e) => {
-    const giftBtn = e.target.closest("[data-admin-gift-pts]");
-    if (giftBtn) {
-      const person = giftBtn.getAttribute("data-admin-gift-pts");
-      playSound("unlock");
-      await adminAwardBonusPointsToStudent(person, 50);
+    const saveBtn = e.target.closest("[data-admin-save-pts]");
+    if (saveBtn) {
+      const person = saveBtn.getAttribute("data-admin-save-pts");
+      const row = saveBtn.closest(".hairline-row");
+      const inp = row?.querySelector("[data-admin-pts-input]");
+      if (inp) {
+        playSound("unlock");
+        await adminSetStudentPoints(person, Number(inp.value));
+        await renderAdminRegistrationsDashboard();
+        await renderAdminGamesOverview();
+      }
+      return;
+    }
+
+    const deltaBtn = e.target.closest("[data-admin-delta-pts]");
+    if (deltaBtn) {
+      const person = deltaBtn.getAttribute("data-admin-delta-pts");
+      const delta = Number(deltaBtn.getAttribute("data-delta")) || 0;
+      playSound(delta >= 0 ? "unlock" : "pop");
+      await adminAwardBonusPointsToStudent(person, delta);
       await renderAdminRegistrationsDashboard();
       await renderAdminGamesOverview();
       return;
@@ -4118,6 +4925,7 @@ initArcadeSystem({
   getFirestoreApi: () => firestoreApi,
   isFirebase: () => isFirebaseConnected,
   getCurrentUser: () => currentUser,
+  getMyAvatarProfile: () => getMySnowman(),
   getClassRoster: () => classRoster,
   getDisplayName: (name) => getDisplayName(name),
   getNickname: (name) => getNickname(name),
@@ -4125,21 +4933,21 @@ initArcadeSystem({
   navigateToPage: (p) => navigateToPage(p),
   onGameReward: async (gameId, score, isStrategoWin = false) => {
     const cleanScore = Math.max(0, Number(score) || 0);
-    // Performance-scaled, balanced Snow Point rewards (fewer points per game!)
+    // Strict performance-based, lower Snow rewards per game!
     const earned = isStrategoWin
-      ? 25
+      ? 15
       : cleanScore <= 0
       ? 0
       : gameId === "sleigh3d"
-      ? Math.min(35, Math.max(1, Math.round(cleanScore * 0.45)))
-      : Math.min(35, Math.max(1, Math.round(cleanScore * 0.25)));
+      ? Math.min(18, Math.max(1, Math.floor(cleanScore * 0.2)))
+      : Math.min(18, Math.max(1, Math.floor(cleanScore * 0.12)));
 
     const dropChance = isStrategoWin
-      ? 0.35
-      : cleanScore >= 45
-      ? 0.3
-      : cleanScore >= 20
-      ? 0.14
+      ? 0.25
+      : cleanScore >= 60
+      ? 0.22
+      : cleanScore >= 30
+      ? 0.1
       : 0;
 
     return await awardSnowPointsAndDrop({
