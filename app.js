@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=19";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=22";
 import {
   playSound,
   isSoundMuted,
@@ -543,6 +543,7 @@ function getPersonProfile(originalName) {
     wishNote: prof.wishNote || "",
     christmasWish: prof.christmasWish || "",
     onboardingCompleted: Boolean(prof.onboardingCompleted),
+    isObserver: Boolean(prof.isObserver),
     registeredAt: prof.registeredAt || null,
     lastLoginAt: prof.lastLoginAt || null,
     lastSeenAt: prof.lastSeenAt || prof.lastLoginAt || prof.registeredAt || null,
@@ -550,6 +551,16 @@ function getPersonProfile(originalName) {
     updatedAt: prof.updatedAt || null,
     snowman: normalizeSnowmanProfile(prof.snowman)
   };
+}
+
+function isPersonObserver(originalName) {
+  if (!originalName) return false;
+  return Boolean(classProfiles[originalName]?.isObserver);
+}
+
+function isCurrentUserObserver() {
+  if (!currentUser) return false;
+  return isPersonObserver(currentUser.name) || currentUser.targetName === "__OBSERVER__";
 }
 
 function getDisplayName(originalName) { return getPersonProfile(originalName).displayName; }
@@ -797,6 +808,7 @@ async function resetStudentRegistrationAndKick(originalName) {
     wishNote: "",
     christmasWish: "",
     onboardingCompleted: false,
+    isObserver: Boolean(classProfiles[originalName]?.isObserver),
     registeredAt: null,
     forceLogoutAt: Date.now(),
     updatedAt: new Date().toISOString()
@@ -1289,10 +1301,18 @@ function closeBurgerDrawer() { document.getElementById("burgerDrawerWrap").class
 function refreshHeaderAndHomeUI() {
   if (!currentUser) return;
   const myProf = getPersonProfile(currentUser.name);
+  const obs = isCurrentUserObserver();
   document.getElementById("headerUserName").textContent = myProf.displayName;
   document.getElementById("headerAvatarDot").textContent = getBaubleInitials(myProf.displayName);
   document.getElementById("drawerUserTitle").textContent = myProf.displayName;
-  document.getElementById("drawerUserSub").textContent = myProf.nickname ? `"${myProf.nickname}"` : "Aktiv Nisseprofil";
+  document.getElementById("drawerUserSub").textContent = obs
+    ? "👀 Observatør"
+    : myProf.nickname
+    ? `"${myProf.nickname}"`
+    : "Aktiv Nisseprofil";
+
+  document.getElementById("homeMissionNormalCard")?.classList.toggle("hidden", obs);
+  document.getElementById("homeMissionObserverCard")?.classList.toggle("hidden", !obs);
 
   const welcomeTitle = document.getElementById("homeWelcomeTitle");
   welcomeTitle.textContent = myProf.nickname
@@ -3985,7 +4005,7 @@ function toggleRevealTarget() {
 }
 
 function showTargetName() {
-  if (!currentUser) return;
+  if (!currentUser || isCurrentUserObserver()) return;
   isTargetRevealed = true;
   playSound("reveal");
 
@@ -4052,7 +4072,7 @@ function hideTargetName() {
 function populateFinalGuessDropdown() {
   const select = document.getElementById("finalGuessSelect");
   if (!select || !currentUser) return;
-  const others = classRoster.filter((n) => n !== currentUser.name);
+  const others = classRoster.filter((n) => n !== currentUser.name && !isPersonObserver(n));
   select.innerHTML =
     `<option value="">🤔 Stadig i tvivl...</option>` +
     others
@@ -4114,11 +4134,12 @@ function getNissehueSvg() {
 }
 
 function createBaubleHtml(originalName, index) {
-  const status = getClassmateStatus(originalName);
-  const note = getClassmateNote(originalName);
   const prof = getPersonProfile(originalName);
+  const isObs = Boolean(prof.isObserver);
+  const status = isObs ? "excluded" : getClassmateStatus(originalName);
+  const note = getClassmateNote(originalName);
   const isSelf = currentUser && originalName === currentUser.name;
-  const isTopGuess = currentUser && currentUser.topGuess === originalName;
+  const isTopGuess = !isObs && currentUser && currentUser.topGuess === originalName;
   const activeBalls = getActiveSnowballsCount(prof.snowman);
 
   const pos =
@@ -4136,6 +4157,7 @@ function createBaubleHtml(originalName, index) {
       data-dy="${pos.dy || 0}"
       style="transform: translate(${pos.dx || 0}px, ${pos.dy || 0}px); animation-delay: ${(index % 12) * 0.02}s;"
     >
+      ${isObs ? `<div style="font-size: 0.64rem; font-weight: 800; background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.55); color: #bae6fd; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">👀 OBSERVATØR</div>` : ""}
       ${isTopGuess ? `<div style="font-size: 0.65rem; font-weight: 800; background: var(--gold); color: #2b1802; padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;">🎯 HOVEDGÆT</div>` : ""}
       <div class="snowman-ball-pill">
         ${
@@ -4157,9 +4179,9 @@ function createBaubleHtml(originalName, index) {
       ${note ? `<div class="bauble-note-snippet" title="${escapeHtml(note)}">📝 ${escapeHtml(note)}</div>` : ""}
 
       <div class="bauble-action-row">
-        ${status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">⛄ Mulig</button>` : ""}
-        ${status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">⭐ Mistænk</button>` : ""}
-        ${status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">❄️ Udeluk</button>` : ""}
+        ${!isObs && status !== "possible" ? `<button type="button" class="bauble-pill-btn" data-quick-status="possible" data-person="${escapeHtml(originalName)}">⛄ Mulig</button>` : ""}
+        ${!isObs && status !== "suspect" ? `<button type="button" class="bauble-pill-btn" data-quick-status="suspect" data-person="${escapeHtml(originalName)}">⭐ Mistænk</button>` : ""}
+        ${!isObs && status !== "excluded" ? `<button type="button" class="bauble-pill-btn" data-quick-status="excluded" data-person="${escapeHtml(originalName)}">❄️ Udeluk</button>` : ""}
       </div>
     </div>
   `;
@@ -4172,6 +4194,10 @@ function renderBaubleArenas() {
   const excludedNames = [];
 
   classRoster.forEach((name, idx) => {
+    if (isPersonObserver(name)) {
+      excludedNames.push({ name, idx });
+      return;
+    }
     const st = getClassmateStatus(name);
     if (st === "excluded") excludedNames.push({ name, idx });
     else if (st === "suspect") { suspectNames.push({ name, idx }); possibleNames.push({ name, idx }); }
@@ -4600,6 +4626,94 @@ async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
   await adminSetStudentPoints(originalName, (Number(sm.points) || 0) + bonusPts);
 }
 
+function showAdminObserverToast(msg, isErr = false) {
+  const el = document.getElementById("adminObserverToast");
+  if (!el) return;
+  el.className = `alert ${isErr ? "alert-error" : "alert-success"}`;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 5000);
+}
+
+async function adminToggleStudentObserver(originalName) {
+  const existing = classProfiles[originalName] || {};
+  const nextObs = !Boolean(existing.isObserver);
+  const merged = {
+    ...existing,
+    isObserver: nextObs,
+    updatedAt: new Date().toISOString()
+  };
+  classProfiles[originalName] = merged;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: merged } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+  return nextObs;
+}
+
+async function adminCreateObserverAccount(rawName, rawPin) {
+  const name = String(rawName || "").trim();
+  const pin = String(rawPin || "").trim();
+  if (!name) {
+    showAdminObserverToast("Skriv et navn til observatøren.", true);
+    return false;
+  }
+  if (!/^\d{4}$/.test(pin)) {
+    showAdminObserverToast("PIN-koden skal være præcis 4 cifre (f.eks. 4821).", true);
+    return false;
+  }
+
+  const nextRoster = Array.from(new Set([...classRoster, name])).sort((a, b) => a.localeCompare(b, "da"));
+  classRoster = nextRoster;
+
+  const existing = classProfiles[name] || {};
+  const nowIso = new Date().toISOString();
+  const nextProfile = {
+    ...existing,
+    isObserver: true,
+    updatedAt: nowIso
+  };
+  classProfiles[name] = nextProfile;
+
+  const docId = await computeUserDocId(name, pin);
+  const encryptedTarget = await encryptTargetName("__OBSERVER__", name, pin);
+  const userPayload = {
+    name,
+    targetName: encryptedTarget,
+    topGuess: "",
+    statuses: { [name]: "excluded" },
+    notes: {},
+    positions: {},
+    updatedAt: nowIso
+  };
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(
+      doc(db, "nisse_meta", "roster"),
+      { names: nextRoster, profiles: { [name]: nextProfile }, updatedAt: nowIso },
+      { merge: true }
+    );
+    await setDoc(doc(db, "nisse_users", docId), userPayload, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_ROSTER_KEY, JSON.stringify(nextRoster));
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+    const rawUsers = localStorage.getItem(LOCAL_USERS_KEY);
+    const map = rawUsers ? JSON.parse(rawUsers) : {};
+    map[docId] = userPayload;
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(map));
+  }
+
+  renderStudentDropdown();
+  await renderAdminRegistrationsDashboard();
+  showAdminObserverToast(`👀 ${name} er nu oprettet som Observatør med PIN-kode ${pin}!`);
+  return true;
+}
+
 function formatLastSeenBadge(isoStr) {
   if (!isoStr) {
     return { isOnline: false, html: `<span style="color: var(--text-dim); font-size: 0.74rem;">Ikke logget ind endnu</span>` };
@@ -4641,10 +4755,12 @@ async function renderAdminRegistrationsDashboard() {
 
   let registeredCount = 0;
   let onlineNowCount = 0;
+  let observerCount = 0;
   container.innerHTML = classRoster
     .map((originalName) => {
       const prof = getPersonProfile(originalName);
       if (prof.onboardingCompleted) registeredCount++;
+      if (prof.isObserver) observerCount++;
       const seenInfo = formatLastSeenBadge(prof.lastSeenAt);
       if (seenInfo.isOnline) onlineNowCount++;
 
@@ -4666,12 +4782,16 @@ async function renderAdminRegistrationsDashboard() {
         ? `<span style="color: var(--emerald-light); font-size: 0.74rem; font-weight: 700;">Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
         : `<span style="color: var(--text-dim); font-size: 0.74rem;">Ikke oprettet endnu</span>`;
 
+      const obsTag = prof.isObserver
+        ? `<span style="display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:0.66rem; font-weight:800; background:rgba(56,189,248,0.2); border:1px solid rgba(56,189,248,0.5); color:#bae6fd; vertical-align:middle;">👀 OBSERVATØR</span>`
+        : "";
+
       return `
         <div class="hairline-row" style="gap: 12px;">
           <div style="display: flex; align-items: center; gap: 12px; min-width: 190px;">
             <div style="flex-shrink: 0;">${renderSnowmanSvg(sm, 44, { initials: getBaubleInitials(prof.displayName) })}</div>
             <div>
-              <strong>${escapeHtml(prof.displayName)}</strong>
+              <strong>${escapeHtml(prof.displayName)}</strong>${obsTag}
               ${prof.displayName !== originalName ? `<span style="font-size:0.76rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
               ${prof.nickname ? `<span style="font-size:0.76rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
               <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ${sm.points} Sne</div>
@@ -4680,6 +4800,13 @@ async function renderAdminRegistrationsDashboard() {
             </div>
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-admin-toggle-observer="${escapeHtml(originalName)}"
+              style="${prof.isObserver ? "background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#e0f2fe;" : ""}"
+              title="Skift mellem normal Nisseven-deltager og Observatør"
+            >${prof.isObserver ? "👀 Observatør ✓" : "👀 Observatør"}</button>
             <button
               type="button"
               class="btn btn-outline btn-sm"
@@ -4725,7 +4852,7 @@ async function renderAdminRegistrationsDashboard() {
     .join("");
 
   if (countBadge) {
-    countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet${onlineNowCount > 0 ? ` • ${onlineNowCount} online nu` : ""}`;
+    countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet${observerCount > 0 ? ` • ${observerCount} observatør${observerCount === 1 ? "" : "er"}` : ""}${onlineNowCount > 0 ? ` • ${onlineNowCount} online nu` : ""}`;
   }
   const kReg = document.getElementById("adminKpiRegistered");
   if (kReg) kReg.textContent = `${registeredCount} / ${classRoster.length}`;
@@ -5220,14 +5347,27 @@ function isMessageMine(msg, tabId) {
   return msg.sender === currentUser.name;
 }
 
+function applyChatObserverUI() {
+  const obs = isCurrentUserObserver();
+  document.getElementById("chatTabTargetBtn")?.classList.toggle("hidden", obs);
+  document.getElementById("chatTabSecretBtn")?.classList.toggle("hidden", obs);
+  if (obs && activeChatTab !== "class_chat") {
+    activeChatTab = "class_chat";
+  }
+  document.querySelectorAll("[data-chat-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-chat-tab") === activeChatTab);
+  });
+}
+
 function updateChatUnreadBadges() {
   if (!currentUser) return;
+  const obs = isCurrentUserObserver();
   const countUnreadIn = (tabId) => {
     const readAt = getChatReadAt(tabId);
     return getMessagesForTab(tabId).filter((m) => !isMessageMine(m, tabId) && (m.createdAtMs || 0) > readAt).length;
   };
-  const uTarget = countUnreadIn("to_target");
-  const uSecret = countUnreadIn("from_nisse");
+  const uTarget = obs ? 0 : countUnreadIn("to_target");
+  const uSecret = obs ? 0 : countUnreadIn("from_nisse");
   const uClass = countUnreadIn("class_chat");
   const total = uTarget + uSecret + uClass;
 
@@ -5248,7 +5388,7 @@ function updateChatUnreadBadges() {
 }
 
 function processIncomingPrivateMessages(nextList) {
-  if (chatInitialPrivateLoaded && currentUser) {
+  if (chatInitialPrivateLoaded && currentUser && !isCurrentUserObserver()) {
     for (const m of nextList) {
       if (notifiedMsgIds.has(m.id)) continue;
       notifiedMsgIds.add(m.id);
@@ -5330,15 +5470,14 @@ function subscribeToChats() {
 }
 
 function switchChatTab(tabId) {
-  activeChatTab = tabId;
-  document.querySelectorAll("[data-chat-tab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-chat-tab") === tabId);
-  });
-  markChatTabRead(tabId);
+  activeChatTab = isCurrentUserObserver() ? "class_chat" : tabId;
+  applyChatObserverUI();
+  markChatTabRead(activeChatTab);
   renderChatMessages();
 }
 
 function renderChatMessages() {
+  applyChatObserverUI();
   const feed = document.getElementById("chatMessagesFeed");
   const banner = document.getElementById("chatChannelBanner");
   const input = document.getElementById("chatMessageInput");
@@ -5953,8 +6092,40 @@ function attachEventListeners() {
   document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => { playSound("pop"); renderAdminRevealShowDashboard(); });
   document.getElementById("refreshAdminGamesBtn")?.addEventListener("click", () => { playSound("pop"); renderAdminGamesOverview(); });
 
-  // Julemanden: Edit exact Sne (points), +/- Sne, or Kick/Reset student!
+  // Julemanden: Edit exact Sne (points), +/- Sne, Observer toggle, or Kick/Reset student!
+  document.getElementById("adminGenObserverPinBtn")?.addEventListener("click", () => {
+    playSound("pop");
+    const pinInput = document.getElementById("adminNewObserverPin");
+    if (pinInput) pinInput.value = generateRandom4DigitPin(new Set());
+  });
+  document.getElementById("adminAddObserverForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nameEl = document.getElementById("adminNewObserverName");
+    const pinEl = document.getElementById("adminNewObserverPin");
+    const ok = await adminCreateObserverAccount(nameEl?.value, pinEl?.value);
+    if (ok) {
+      playSound("unlock");
+      if (nameEl) nameEl.value = "";
+      if (pinEl) pinEl.value = "";
+    }
+  });
+
   document.getElementById("adminRegistrationsContainer").addEventListener("click", async (e) => {
+    const obsBtn = e.target.closest("[data-admin-toggle-observer]");
+    if (obsBtn) {
+      const person = obsBtn.getAttribute("data-admin-toggle-observer");
+      const nowObs = await adminToggleStudentObserver(person);
+      playSound(nowObs ? "pop" : "unlock");
+      await renderAdminRegistrationsDashboard();
+      renderBaubleArenas();
+      showAdminObserverToast(
+        nowObs
+          ? `👀 ${person} er nu Observatør (udelukket fra Nissevenner, men kan alt det andet).`
+          : `🎅 ${person} er igen almindelig Nisseven-deltager!`
+      );
+      return;
+    }
+
     const saveBtn = e.target.closest("[data-admin-save-pts]");
     if (saveBtn) {
       const person = saveBtn.getAttribute("data-admin-save-pts");
@@ -6068,22 +6239,22 @@ initArcadeSystem({
   navigateToPage: (p) => navigateToPage(p),
   onGameReward: async (gameId, score, isStrategoWin = false) => {
     const cleanScore = Math.max(0, Number(score) || 0);
-    // Strict performance-based Sne & live-matched XP rewards per game!
+    // Performance-based Sne & live-matched XP rewards per game — NO upper cap!
     const earned = isStrategoWin
-      ? 15
+      ? 45
       : cleanScore <= 0
       ? 0
       : gameId === "sleigh3d"
-      ? Math.min(18, Math.max(1, Math.floor(cleanScore * 0.2)))
-      : Math.min(18, Math.max(1, Math.floor(cleanScore * 0.12)));
+      ? Math.max(5, Math.floor(cleanScore * 0.55))
+      : Math.max(5, Math.floor(cleanScore * 0.35));
 
     const xpEarned = isStrategoWin
-      ? 35
+      ? 75
       : cleanScore <= 0
       ? 0
       : gameId === "sleigh3d"
-      ? Math.min(45, Math.max(2, Math.floor(cleanScore * 0.5)))
-      : Math.min(45, Math.max(2, Math.floor(cleanScore * 0.35)));
+      ? Math.max(10, Math.floor(cleanScore * 0.9))
+      : Math.max(10, Math.floor(cleanScore * 0.6));
 
     const dropChance = isStrategoWin
       ? 0.25

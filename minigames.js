@@ -2,7 +2,7 @@
 // 🎮 NISSE-ARKADEN: FULLSCREEN 3D-SPIL & 2-SKÆRMS MULTIPLAYER NISSE-STRATEGO
 // ============================================================================
 import { playSound } from "./sound.js?v=19";
-import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=19";
+import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=22";
 import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=19";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v4";
@@ -353,8 +353,11 @@ function openFullscreenShell(titleText, showPauseBtn = true) {
   hudCenter.textContent = "";
   hudRight.textContent = "";
   if (hudReward) {
-    hudReward.textContent = `Sne: ${baseSne} • XP: ${baseXp}`;
+    hudReward.textContent = `❄️ Tjent: +0 Sne • +0 XP`;
+    hudReward.title = `Du starter med ${baseSne} Sne og ${baseXp} XP`;
   }
+
+  let lastShownSne = 0;
 
   return {
     stageEl: document.getElementById("fullscreenGameStage"),
@@ -364,9 +367,22 @@ function openFullscreenShell(titleText, showPauseBtn = true) {
       setRight: (t) => (hudRight.textContent = t),
       setReward: (addSne, addXp) => {
         if (!hudReward) return;
-        hudReward.textContent = addSne > 0 || addXp > 0
-          ? `Sne: ${baseSne} (+${addSne}) • XP: ${baseXp} (+${addXp})`
-          : `Sne: ${baseSne} • XP: ${baseXp}`;
+        const cleanSne = Math.max(0, Math.floor(Number(addSne) || 0));
+        const cleanXp = Math.max(0, Math.floor(Number(addXp) || 0));
+        hudReward.textContent = `❄️ Tjent: +${cleanSne} Sne • +${cleanXp} XP`;
+        hudReward.title = `Ny total efter runden: ${baseSne + cleanSne} Sne • ${baseXp + cleanXp} XP`;
+        if (cleanSne > lastShownSne) {
+          lastShownSne = cleanSne;
+          hudReward.style.transform = "scale(1.08)";
+          hudReward.style.borderColor = "rgba(250, 228, 168, 0.85)";
+          hudReward.style.color = "#fef08a";
+          clearTimeout(hudReward._popTimer);
+          hudReward._popTimer = setTimeout(() => {
+            hudReward.style.transform = "";
+            hudReward.style.borderColor = "";
+            hudReward.style.color = "";
+          }, 220);
+        }
       }
     }
   };

@@ -787,8 +787,8 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
   }
 
   function updateHud(dayLabel = "🌙 Nat") {
-    const estSne = score <= 0 ? 0 : Math.min(18, Math.max(1, Math.floor(score * 0.2)));
-    const estXp = score <= 0 ? 0 : Math.min(45, Math.max(2, Math.floor(score * 0.5)));
+    const estSne = score <= 0 ? 0 : Math.max(5, Math.floor(score * 0.55));
+    const estXp = score <= 0 ? 0 : Math.max(10, Math.floor(score * 0.9));
     hud.setLeft(`🎁 ${score} pt`);
     hud.setCenter(`${"❤️".repeat(Math.max(0, lives))} • ${dayLabel}${spirits.length ? ` • 👻 ${spirits.length}` : ""}`);
     hud.setRight(`⏱️ ${timeLeft}s`);
@@ -1370,8 +1370,8 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
 
   const updateHud = () => {
     const curScore = totalScore();
-    const estSne = curScore <= 0 ? 0 : Math.min(18, Math.max(1, Math.floor(curScore * 0.12)));
-    const estXp = curScore <= 0 ? 0 : Math.min(45, Math.max(2, Math.floor(curScore * 0.35)));
+    const estSne = curScore <= 0 ? 0 : Math.max(5, Math.floor(curScore * 0.35));
+    const estXp = curScore <= 0 ? 0 : Math.max(10, Math.floor(curScore * 0.6));
     hud.setLeft(`Score: ${curScore}`);
     hud.setCenter("❤️".repeat(Math.max(0, lives)));
     hud.setRight(`${Math.round(runSpeed * 110)} km/t`);

@@ -278,7 +278,7 @@
         </div>
 
         <!-- #1 HOVEDFOKUS: STOR, REN NISSEVEN-MISSION -->
-        <div class="cabin-hero-card nisse-main-stage" style="margin-bottom: 28px;">
+        <div id="homeMissionNormalCard" class="cabin-hero-card nisse-main-stage" style="margin-bottom: 28px;">
           <div class="hero-mission-grid">
             <div style="display: flex; flex-direction: column; justify-content: center;">
               <div class="mission-pill-badge">✨ Din Hemmelige Mission</div>
@@ -318,6 +318,46 @@
                 <div id="targetNameVisible" class="serif-title" style="font-size: 2rem; font-weight: 700; color: #9f1225;">-</div>
                 <div id="targetNicknameVisible" style="font-size: 0.86rem; font-weight: 800; color: #9c7422; margin-top: 2px;"></div>
                 <div id="targetWishVisible" class="target-wish-box hidden"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OBSERVATØR-FORSIDEKORT (Vises i stedet for Nisseven-mission for observatører!) -->
+        <div id="homeMissionObserverCard" class="cabin-hero-card nisse-main-stage hidden" style="margin-bottom: 28px;">
+          <div class="hero-mission-grid">
+            <div style="display: flex; flex-direction: column; justify-content: center;">
+              <div class="mission-pill-badge" style="border-color: rgba(56, 189, 248, 0.45); color: #bae6fd;">👀 Observatør-Tilstand</div>
+              <h2 style="font-size: clamp(1.45rem, 2.6vw, 1.95rem); color: #fff; margin-bottom: 10px; line-height: 1.2;">
+                Velkommen med som Observatør!
+              </h2>
+              <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 22px; max-width: 490px; line-height: 1.65;">
+                Du deltager ikke selv i nisseven-udvekslingen, så du har ingen hemmelig nisseven — men du kan følge med i klassen og være med til <strong>alt det andet</strong>: Julekalender, 3D Minigames, Stratego, Garderobe, Julebutik, Byttehandel, Quiz og Klasse-Chat!
+              </p>
+
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-gold" style="padding: 12px 20px; font-size: 0.92rem;" data-nav-to="calendar">
+                  Åbn Julekalender
+                </button>
+                <button type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem;" data-nav-to="arcade">
+                  Spil 3D Minigames
+                </button>
+                <button type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem;" data-nav-to="chat">
+                  Gå til Klasse-Chat
+                </button>
+              </div>
+            </div>
+
+            <div class="secret-gift-stage" style="border-color: rgba(56, 189, 248, 0.35);">
+              <div class="secret-wax-seal" style="background: linear-gradient(135deg, #38bdf8, #0284c7);">👀</div>
+              <div style="font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ice-light); font-weight: 800; margin-bottom: 6px;">
+                Tilskuer & Medspiller
+              </div>
+              <div style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 4px;">
+                Ingen nisse-pligter
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); max-width: 240px;">
+                Saml Sne, byg din figur, dyst i 3D-spillene og chat med hele klassen!
               </div>
             </div>
           </div>
@@ -1332,6 +1372,21 @@
                 </button>
               </div>
             </div>
+            <div id="adminObserverToast" class="alert alert-success hidden"></div>
+
+            <!-- Hurtig oprettelse af en ny Observatør (uden at skulle ind i Google Sheets!) -->
+            <form id="adminAddObserverForm" style="background: rgba(56,189,248,0.07); border: 1px solid rgba(56,189,248,0.28); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;">
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--ice-light); margin-bottom: 8px;">
+                👀 Tilføj ny Observatør (kan se med og spille alt, men er ikke med i Nissevenner)
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <input id="adminNewObserverName" type="text" maxlength="40" class="text-input" placeholder="Navn på observatør..." style="flex: 1.4; min-width: 160px; padding: 8px 12px; font-size: 0.85rem;" required />
+                <input id="adminNewObserverPin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="text-input" placeholder="4-cifret PIN" style="width: 125px; padding: 8px 10px; font-size: 0.85rem; text-align: center;" required />
+                <button id="adminGenObserverPinBtn" type="button" class="btn btn-outline btn-sm">🎲 PIN</button>
+                <button type="submit" class="btn btn-gold btn-sm">+ Opret Observatør</button>
+              </div>
+            </form>
+
             <div id="adminRegistrationsContainer"></div>
           </div>
 
@@ -1875,6 +1930,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=20"></script>
+  <script type="module" src="./app.js?v=23"></script>
 </body>
 </html>
