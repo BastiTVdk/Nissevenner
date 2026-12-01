@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=19" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -59,9 +59,23 @@
           <svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 0-2-2c0 1.5 2 2 2 3.5"/><path d="M12 7.5 3.5 14a1.5 1.5 0 0 0 .9 2.7h15.2a1.5 1.5 0 0 0 .9-2.7L12 7.5Z"/><path d="M5 19.5h14"/></svg>
           <span>Garderobe</span>
         </button>
+        <button type="button" class="header-nav-btn" data-page="chat">
+          <svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Beskeder</span>
+          <span id="headerChatBadge" class="nav-alert-dot hidden">0</span>
+        </button>
       </nav>
 
       <div class="header-right-tools">
+        <button id="headerSneXpPill" type="button" class="sne-xp-header-pill" data-nav-to="customize" title="Din Sne og XP">
+          <span id="headerSneText">0 Sne</span>
+          <span class="sne-xp-sep">•</span>
+          <span id="headerXpText">Lvl 1</span>
+        </button>
+        <button id="headerChatQuickBtn" type="button" class="burger-btn chat-quick-btn" data-nav-to="chat" title="Beskeder & Klasse-Chat" aria-label="Beskeder">
+          <svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="headerChatMobileDot" class="chat-quick-dot hidden"></span>
+        </button>
         <button id="headerMusicBtn" type="button" class="music-header-pill" title="Tænd eller sluk Julemusik">
           <span id="headerMusicIcon" class="ico-inline">
             <svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -121,6 +135,7 @@
           <button type="button" class="drawer-item-btn" data-drawer-nav="customize"><span class="drawer-ico-lbl"><svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 7.5 3.5 14a1.5 1.5 0 0 0 .9 2.7h15.2a1.5 1.5 0 0 0 .9-2.7L12 7.5Z"/></svg> Min Garderobe</span><span class="drawer-arrow">›</span></button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="shop"><span class="drawer-ico-lbl"><svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg> Julebutik (Webshop)</span><span class="drawer-arrow">›</span></button>
           <button type="button" class="drawer-item-btn" data-drawer-nav="trade"><span class="drawer-ico-lbl"><svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg> Byt & Nisse-Vinted</span><span class="drawer-arrow">›</span></button>
+          <button type="button" class="drawer-item-btn" data-drawer-nav="chat"><span class="drawer-ico-lbl"><svg class="nav-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Beskeder & Klasse-Chat</span><span class="drawer-arrow">›</span></button>
         </div>
 
         <!-- Undergruppe 1: Profil & Quiz -->
@@ -274,12 +289,15 @@
                 Klik på knappen når ingen kigger på din skærm for at se dit hemmelige navn og deres ønskeliste — eller hop ind i detektiv-tavlen og sortér dine mistænkte.
               </p>
 
-              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <button id="toggleRevealBtn" type="button" class="btn btn-gold" style="padding: 13px 24px; font-size: 0.95rem;">
-                  👁️ Vis min nisseven
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button id="toggleRevealBtn" type="button" class="btn btn-gold" style="padding: 12px 22px; font-size: 0.94rem;">
+                  Vis min nisseven
                 </button>
-                <button type="button" class="btn btn-outline" style="padding: 13px 20px; font-size: 0.92rem;" data-nav-to="detective">
-                  🕵️ Mistænkte (<span id="homeStatPossible">0</span> mulige)
+                <button type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem;" data-nav-to="chat">
+                  Skriv til din Nisse
+                </button>
+                <button type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem;" data-nav-to="detective">
+                  Mistænkte (<span id="homeStatPossible">0</span> mulige)
                 </button>
               </div>
               <div id="targetCountdownText" style="font-size: 0.78rem; color: var(--text-dim); margin-top: 12px;">
@@ -1043,6 +1061,57 @@
       </section>
 
       <!-- ====================================================================
+           PAGE: BESKEDER (HEMMELIG NISSE-CHAT + KLASSE-CHAT + NOTIFIKATIONER!)
+           ==================================================================== -->
+      <section id="pageChat" class="app-page hidden">
+        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+          <div>
+            <span class="kicker-label" style="color: var(--gold-light);">Live Beskeder</span>
+            <h1 class="page-h1">Nisse-Beskeder & Klasse-Chat</h1>
+            <p class="page-lead">Skriv helt anonymt til din nisseven, svar din egen hemmelige nisse, eller chat med hele klassen.</p>
+          </div>
+          <button id="enableNotificationsBtn" type="button" class="btn btn-outline btn-sm">
+            Slå notifikationer til
+          </button>
+        </div>
+
+        <div class="profile-subtabs-bar" style="margin-bottom: 16px;">
+          <button type="button" class="profile-subtab-btn active" id="chatTabTargetBtn" data-chat-tab="to_target">
+            Til min Nisseven
+          </button>
+          <button type="button" class="profile-subtab-btn" id="chatTabSecretBtn" data-chat-tab="from_nisse">
+            Min hemmelige Nisse
+          </button>
+          <button type="button" class="profile-subtab-btn" id="chatTabClassBtn" data-chat-tab="class_chat">
+            Klasse-Chat
+          </button>
+        </div>
+
+        <div class="frosted-panel chat-shell-panel">
+          <div id="chatChannelBanner" class="chat-channel-banner">
+            Skriv anonymt til din nisseven — de ser dig kun som "Din hemmelige Nisse".
+          </div>
+
+          <div id="chatMessagesFeed" class="chat-messages-feed"></div>
+
+          <form id="chatSendForm" class="chat-compose-bar">
+            <input
+              id="chatMessageInput"
+              type="text"
+              maxlength="280"
+              class="text-input"
+              placeholder="Skriv en besked..."
+              autocomplete="off"
+              required
+            />
+            <button id="chatSendBtn" type="submit" class="btn btn-gold" style="white-space: nowrap;">
+              Send
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ====================================================================
            PAGE: 👤 MIN PROFIL (REN & OVERSKUELIG: PROFIL, DAGENS QUIZ, NOTER)
            ==================================================================== -->
       <section id="pageProfile" class="app-page hidden">
@@ -1393,8 +1462,10 @@
                     <option value="bauble_pattern">Julekugle • Mønster</option>
                     <option value="bauble_top">Julekugle • Top & Ophæng</option>
                     <option value="bauble_glow">Julekugle • Effekt & Glød</option>
+                    <option value="bauble_ribbon">Julekugle • Bånd & Pynt</option>
                     <option value="angel_wings">Engel • Vinger</option>
                     <option value="angel_halo">Engel • Glorie</option>
+                    <option value="angel_robe">Engel • Kjole & Kappe</option>
                     <option value="angel_prop">Engel • I Hånden</option>
                     <option value="limited_aura">Alle Figurer • Limited Aura</option>
                   </select>
@@ -1674,14 +1745,79 @@
     </div>
 
     <!-- ======================================================================
-         FULLSCREEN GAME OVERLAY (100vw x 100dvh + PAUSE & LEAVE!)
+         ENGANGS "NYE FUNKTIONER" POPUP (VISES KUN 1 GANG!)
+         ====================================================================== -->
+    <div id="whatsNewModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">Ny Opdatering i Nissehuset</span>
+        <h2 style="font-size: 1.45rem; margin-bottom: 8px; color: #fff;">Se alle de nye funktioner!</h2>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
+          Nissehuset har fået en kæmpe opgradering — her er hvad der er nyt:
+        </p>
+
+        <div class="whats-new-list">
+          <div class="whats-new-item">
+            <strong>Garderobe & Julebutik (Webshop)</strong>
+            <span>Se dine egne ting i din garderobe, prøv tøj direkte på din figur før du køber, og hold øje med dagens Limited Edition (bl.a. Tinka-Nissehue & Nissen/Nissepigen)!</span>
+          </div>
+          <div class="whats-new-item">
+            <strong>Byttehandel & Nisse-Vinted</strong>
+            <span>Vælg hvem du vil bytte med i klassen — eller sælg dine brugte ting videre for Sne på Nisse-Vinted.</span>
+          </div>
+          <div class="whats-new-item">
+            <strong>Hemmelig Nisse-Chat & Klasse-Chat</strong>
+            <span>Skriv helt anonymt til din nisseven, svar din egen nisse, og chat med hele klassen med notifikationer!</span>
+          </div>
+          <div class="whats-new-item">
+            <strong>Din egen figur i 3D-Spillene + Live Sne & XP</strong>
+            <span>Spil som din egen figur i 3D Slæde-Jagt og Jule-Surfers, følg din Sne & XP live mens du spiller, og sæt spillet på pause når som helst.</span>
+          </div>
+        </div>
+
+        <button id="closeWhatsNewBtn" type="button" class="btn btn-gold" style="width: 100%; margin-top: 16px;">
+          Fedt — lad os komme i gang!
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         DAGLIG LIMITED EDITION POPUP (VISES 1 GANG OM DAGEN!)
+         ====================================================================== -->
+    <div id="dailyLimitedModal" class="modal-backdrop hidden">
+      <div class="modal-card shop-preview-modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+          <div>
+            <span id="dailyLimitedKicker" class="kicker-label" style="color: var(--ice-light); margin-bottom: 2px;">Limited Edition i dag</span>
+            <h3 id="dailyLimitedTitle" style="font-size: 1.35rem; color: #fff;">Dagens Limited i Julebutikken</h3>
+          </div>
+          <button id="closeDailyLimitedBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <div id="dailyLimitedBody"></div>
+
+        <div style="display: flex; gap: 10px; margin-top: 14px;">
+          <button id="dailyLimitedLaterBtn" type="button" class="btn btn-outline" style="flex: 1;">Senere</button>
+          <button id="dailyLimitedGoShopBtn" type="button" class="btn btn-gold" style="flex: 1.3;">Se i Julebutikken →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE IN-APP NOTIFICATION TOAST (FOR MESSAGES & CHAT!) -->
+    <button id="liveNotifyToast" type="button" class="live-notify-toast hidden">
+      <div id="liveNotifyTitle" style="font-size: 0.78rem; font-weight: 800; color: var(--gold-light);">Ny besked</div>
+      <div id="liveNotifyBody" style="font-size: 0.82rem; color: #fff;">Klik for at åbne</div>
+    </button>
+
+    <!-- ======================================================================
+         FULLSCREEN GAME OVERLAY (100vw x 100dvh + PAUSE & LIVE SNE/XP!)
          ====================================================================== -->
     <div id="fullscreenGameOverlay" class="fullscreen-game-overlay hidden">
       <div class="fs-hud-bar">
         <div class="fs-hud-stats">
-          <span id="fsHudLeft">🛷 3D Spil</span>
+          <span id="fsHudLeft">3D Spil</span>
           <span id="fsHudCenter" style="color: var(--gold-light);"></span>
           <span id="fsHudRight" style="color: var(--emerald-light);"></span>
+          <span id="fsHudLiveReward" class="fs-hud-reward-pill">Sne: 0 • XP: 0</span>
         </div>
         <div class="fs-hud-actions">
           <button id="fsPauseBtn" type="button" class="btn btn-outline btn-sm">
@@ -1739,6 +1875,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=19"></script>
 </body>
 </html>

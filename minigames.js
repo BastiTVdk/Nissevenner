@@ -1,9 +1,9 @@
 // ============================================================================
 // 🎮 NISSE-ARKADEN: FULLSCREEN 3D-SPIL & 2-SKÆRMS MULTIPLAYER NISSE-STRATEGO
 // ============================================================================
-import { playSound } from "./sound.js?v=18";
-import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=18";
-import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=18";
+import { playSound } from "./sound.js?v=19";
+import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=19";
+import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=19";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v4";
 const LOCAL_LEADERBOARD_KEY = "nisse_local_leaderboard_v4";
@@ -344,17 +344,30 @@ function openFullscreenShell(titleText, showPauseBtn = true) {
   const hudLeft = document.getElementById("fsHudLeft");
   const hudCenter = document.getElementById("fsHudCenter");
   const hudRight = document.getElementById("fsHudRight");
+  const hudReward = document.getElementById("fsHudLiveReward");
+  const myAv = typeof arcadeCtx.getMyAvatarProfile === "function" ? arcadeCtx.getMyAvatarProfile() : null;
+  const baseSne = myAv ? Number(myAv.points) || 0 : 0;
+  const baseXp = myAv ? Number(myAv.xp) || 0 : 0;
 
   hudLeft.textContent = titleText;
   hudCenter.textContent = "";
   hudRight.textContent = "";
+  if (hudReward) {
+    hudReward.textContent = `Sne: ${baseSne} • XP: ${baseXp}`;
+  }
 
   return {
     stageEl: document.getElementById("fullscreenGameStage"),
     hud: {
       setLeft: (t) => (hudLeft.textContent = t),
       setCenter: (t) => (hudCenter.textContent = t),
-      setRight: (t) => (hudRight.textContent = t)
+      setRight: (t) => (hudRight.textContent = t),
+      setReward: (addSne, addXp) => {
+        if (!hudReward) return;
+        hudReward.textContent = addSne > 0 || addXp > 0
+          ? `Sne: ${baseSne} (+${addSne}) • XP: ${baseXp} (+${addXp})`
+          : `Sne: ${baseSne} • XP: ${baseXp}`;
+      }
     }
   };
 }
@@ -452,9 +465,9 @@ async function launchFullscreen3DGame(config) {
         <div style="margin: 14px auto 20px; padding: 14px 16px; border-radius: 16px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.34); color: #e0f2fe; font-size: 0.9rem;">
           <div style="font-weight: 800; margin-bottom: 3px;">
             ${
-              rewardSummary.pointsEarned > 0
-                ? `❄️ Belønning for din score: +${rewardSummary.pointsEarned} Sne-Point!`
-                : `❄️ 0 Sne-Point — få en højere score for at tjene point!`
+              rewardSummary.pointsEarned > 0 || rewardSummary.xpEarned > 0
+                ? `Belønning: +${rewardSummary.pointsEarned} Sne • +${rewardSummary.xpEarned || 0} XP`
+                : `0 Sne — få en højere score for at optjene Sne og XP!`
             }
           </div>
           ${rewardSummary.unlockedItem ? `<div style="color: #fde68a; font-weight: 800;">🎁 BONUS TØJ-DROP: Du vandt ${rewardSummary.unlockedItem.emoji} ${escapeHtml(rewardSummary.unlockedItem.name)}!</div>` : ""}

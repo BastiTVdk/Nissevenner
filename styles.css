@@ -1078,10 +1078,48 @@ h1, h2 {
 .btn-outline:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-light); }
 .btn-sm { padding: 7px 13px; font-size: 0.8rem; border-radius: 8px; }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(3, 10, 7, 0.82); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
-.modal-card { background: linear-gradient(160deg, #113022 0%, #071610 100%); border: 1px solid var(--hairline-gold); border-radius: var(--radius-2xl); max-width: 480px; width: 100%; padding: 26px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75); animation: popInBauble 0.28s var(--bounce); }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 10, 7, 0.82);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 200;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-card {
+  background: linear-gradient(160deg, #113022 0%, #071610 100%);
+  border: 1px solid var(--hairline-gold);
+  border-radius: var(--radius-2xl);
+  max-width: 480px;
+  width: 100%;
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  margin: auto;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+  animation: popInBauble 0.28s var(--bounce);
+}
 
-.onboarding-modal-card { background: linear-gradient(165deg, #123324 0%, #07160f 100%); border: 1.5px solid var(--gold); border-radius: var(--radius-2xl); max-width: 540px; width: 100%; padding: 28px 26px; box-shadow: 0 28px 75px rgba(0, 0, 0, 0.85); animation: popInBauble 0.35s var(--bounce); }
+.onboarding-modal-card {
+  background: linear-gradient(165deg, #123324 0%, #07160f 100%);
+  border: 1.5px solid var(--gold);
+  border-radius: var(--radius-2xl);
+  max-width: 540px;
+  width: 100%;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 22px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+  margin: auto;
+  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.85);
+  animation: popInBauble 0.35s var(--bounce);
+}
 .wizard-progress-bar { display: flex; gap: 8px; margin-bottom: 22px; }
 .wizard-step-dot { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.14); transition: all 0.3s; }
 .wizard-step-dot.active { background: var(--gold); }
@@ -3509,5 +3547,296 @@ h1, h2 {
 @media (max-width: 760px) {
   .admin-shop-add-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+   v19: MISTÆNKTE SCROLL FIX, ONBOARDING MOBILE FIX, LIVE SNE/XP, CHAT & POPUPS
+   ============================================================================ */
+
+/* Fix mobile touch scrolling in Mistænkte Grid mode (no accidental card grabs!) */
+.bauble-arena.layout-grid .snowman-detective-card,
+.bauble-arena.layout-grid .julekugle-item {
+  touch-action: pan-y !important;
+  cursor: pointer;
+}
+
+/* Top Header Live Sne & XP Pill */
+.sne-xp-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.18s var(--spring), border-color 0.18s, background 0.18s;
+}
+.sne-xp-header-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  background: rgba(56, 189, 248, 0.22);
+}
+.sne-xp-sep {
+  color: rgba(255, 255, 255, 0.4);
+}
+#headerXpText {
+  color: var(--gold-light);
+}
+
+/* Mobile Quick Chat Icon Button in Header */
+.chat-quick-btn {
+  position: relative;
+  display: none;
+}
+.chat-quick-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f43f5e;
+  border: 1.5px solid #09131d;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
+}
+
+/* Live In-Game Sne & XP HUD Pill */
+.fs-hud-reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #e0f2fe;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Secret Nisse Messaging & Class Chat Page (#pageChat) */
+.chat-shell-panel {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-channel-banner {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: #e0f2fe;
+  line-height: 1.45;
+}
+
+.chat-messages-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 300px;
+  max-height: 52dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(4, 10, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-empty-state {
+  margin: auto;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  padding: 28px 14px;
+  max-width: 340px;
+  line-height: 1.5;
+}
+
+.chat-msg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 84%;
+}
+.chat-msg-row.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-msg-meta {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  margin: 0 6px 3px;
+}
+
+.chat-msg-bubble {
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.chat-msg-row.mine .chat-msg-bubble {
+  border-radius: 16px 16px 5px 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(56, 189, 248, 0.24));
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.chat-compose-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.chat-compose-bar .text-input {
+  flex: 1;
+  padding: 11px 14px;
+}
+
+/* What's New & Daily Limited Popups */
+.whats-new-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.whats-new-item {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.whats-new-item strong {
+  font-size: 0.88rem;
+  color: var(--gold-light);
+}
+.whats-new-item span {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.daily-limited-card-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  margin-bottom: 10px;
+}
+
+/* Live In-App Notification Toast */
+.live-notify-toast {
+  position: fixed;
+  top: calc(68px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 420;
+  max-width: 310px;
+  width: calc(100vw - 32px);
+  text-align: left;
+  background: rgba(11, 25, 38, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(250, 228, 168, 0.45);
+  border-radius: 16px;
+  padding: 11px 14px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  font-family: inherit;
+  animation: popInBauble 0.25s var(--bounce);
+}
+
+/* Responsive Header & Mobile Onboarding Polish */
+@media (max-width: 1020px) {
+  .chat-quick-btn {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 680px) {
+  .sne-xp-header-pill {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+  .music-header-pill {
+    padding: 6px 8px;
+  }
+  .music-header-label {
+    display: none;
+  }
+  .user-header-chip {
+    padding: 3px 6px 3px 4px;
+    max-width: 96px;
+  }
+  #headerUserName {
+    max-width: 50px;
+    font-size: 0.72rem !important;
+  }
+
+  /* Onboarding Modal Mobile Polish: Compact & Easy to Reach "Næste"-knap! */
+  .modal-backdrop {
+    align-items: flex-start;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+  .onboarding-modal-card {
+    padding: 16px 15px calc(28px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px;
+  }
+  .onboarding-modal-card .wizard-progress-bar {
+    margin-bottom: 12px;
+  }
+  .onboarding-modal-card h3 {
+    font-size: 1.25rem !important;
+  }
+  .onboarding-modal-card .form-group {
+    margin-bottom: 11px !important;
+  }
+  .onboarding-modal-card .name-split-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .onboarding-modal-card .text-input,
+  .onboarding-modal-card .locked-firstname-box {
+    padding: 9px 11px;
+    font-size: 0.86rem;
+  }
+  .onboarding-modal-card .color-swatch-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .fs-hud-reward-pill {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+  }
+}
+
+@media (max-width: 410px) {
+  .brand-title {
+    font-size: 0.88rem;
+  }
+  #headerUserName {
+    display: none;
+  }
+  .user-header-chip {
+    padding: 3px;
   }
 }

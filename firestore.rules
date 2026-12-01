@@ -59,5 +59,15 @@ service cloud.firestore {
     match /nisse_shop_stock/{itemId} {
       allow read, write: if true;
     }
+
+    // Anonyme beskeder mellem Nisseven og Modtager (nøgle = modtagernavn, aldrig afsender!)
+    match /nisse_messages/{msgId} {
+      allow read, write: if true;
+    }
+
+    // Klassens fælles live julechat
+    match /nisse_class_chat/{msgId} {
+      allow read, write: if true;
+    }
   }
 }

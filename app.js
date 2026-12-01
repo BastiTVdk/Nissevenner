@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=18";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=19";
 import {
   playSound,
   isSoundMuted,
@@ -12,7 +12,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=18";
+} from "./sound.js?v=19";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -24,6 +24,7 @@ import {
   SNOWMAN_CATALOG,
   applyShopConfigOverrides,
   normalizeSnowmanProfile,
+  getXpLevelInfo,
   getMaxUnlockedSnowballs,
   getSnowballTierInfo,
   getActiveSnowballsCount,
@@ -36,7 +37,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=18";
+} from "./snowman.js?v=19";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -60,6 +61,11 @@ const LOCAL_TRADES_KEY = "nisse_local_trades_v1";
 const LOCAL_VINTED_KEY = "nisse_local_vinted_v1";
 const LOCAL_SHOP_STOCK_KEY = "nisse_local_shop_stock_v1";
 const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
+const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
+const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v19";
+const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
+const CHAT_READ_PREFIX = "nisse_chat_read_";
 let shopConfigData = { itemOverrides: {}, figureOverrides: {}, customItems: [] };
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
@@ -967,6 +973,7 @@ async function restoreSessionIfAvailable() {
 function handleLogout() {
   playSound("pop");
   closeBurgerDrawer();
+  unsubscribeChats();
   currentUser = null;
   isAdminControlMode = false;
   sessionStorage.removeItem(SESSION_USER_KEY);
@@ -976,6 +983,9 @@ function handleLogout() {
   document.getElementById("mobileBottomNav")?.classList.add("hidden");
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("onboardingModal").classList.add("hidden");
+  document.getElementById("whatsNewModal")?.classList.add("hidden");
+  document.getElementById("dailyLimitedModal")?.classList.add("hidden");
+  document.getElementById("liveNotifyToast")?.classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
 }
 
@@ -990,7 +1000,7 @@ async function enterAdminControlCenter(unlocked = false) {
   document.getElementById("mobileBottomNav")?.classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
 
-  ["pageHome", "pageCalendar", "pageDetective", "pageArcade", "pageCustomize", "pageShop", "pageTrade", "pageProfile"].forEach((id) => {
+  ["pageHome", "pageCalendar", "pageDetective", "pageArcade", "pageCustomize", "pageShop", "pageTrade", "pageChat", "pageProfile"].forEach((id) => {
     document.getElementById(id)?.classList.add("hidden");
   });
   document.getElementById("pageAdminCenter")?.classList.remove("hidden");
@@ -1043,10 +1053,15 @@ function enterAuthenticatedApp() {
   populateProfileForm();
   navigateToPage("home");
   refreshArcadeData();
+  subscribeToShopStock();
+  subscribeToChats();
+  updateNotificationButtonUI();
 
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
     openOnboardingWizard();
+  } else {
+    setTimeout(() => triggerWelcomePopupsSequence(), 420);
   }
 }
 
@@ -1147,6 +1162,7 @@ export function navigateToPage(pageId) {
     customize: document.getElementById("pageCustomize"),
     shop: document.getElementById("pageShop"),
     trade: document.getElementById("pageTrade"),
+    chat: document.getElementById("pageChat"),
     profile: document.getElementById("pageProfile"),
     admin: document.getElementById("pageAdminCenter")
   };
@@ -1201,6 +1217,11 @@ export function navigateToPage(pageId) {
     renderSnowmanStudio();
     renderTradeCenter();
     renderVintedCenter();
+  } else if (targetPage === "chat") {
+    subscribeToChats();
+    markCurrentChatChannelRead();
+    updateNotificationButtonUI();
+    renderChatMessages();
   } else if (targetPage === "profile") {
     renderSnowmanStudio();
     switchProfileTab("info");
@@ -1619,7 +1640,7 @@ function handleAdventCalendarClick(e) {
   markDoorAsOpened(day);
 
   if (!alreadyOpen && currentUser) {
-    awardSnowPointsAndDrop({ pointsEarned: 25, guaranteeDrop: false, dropChance: 0.25 });
+    awardSnowPointsAndDrop({ pointsEarned: 25, xpEarned: 20, guaranteeDrop: false, dropChance: 0.25 });
   }
 
   setTimeout(() => {
@@ -1678,12 +1699,20 @@ async function saveMySnowman(nextSnowman) {
   renderBaubleArenas();
 }
 
-async function awardSnowPointsAndDrop({ pointsEarned = 0, guaranteeDrop = false, dropChance = 0.3 }) {
+async function awardSnowPointsAndDrop({ pointsEarned = 0, xpEarned = null, guaranteeDrop = false, dropChance = 0.3 }) {
   if (!currentUser) return null;
   const sm = { ...getMySnowman() };
-  const prevMaxBalls = getMaxUnlockedSnowballs(sm.points);
-  sm.points = Math.max(0, (Number(sm.points) || 0) + Math.max(0, Math.round(pointsEarned)));
-  const nextMaxBalls = getMaxUnlockedSnowballs(sm.points);
+  const prevProgress = Math.max(Number(sm.xp) || 0, Number(sm.points) || 0);
+  const prevMaxBalls = getMaxUnlockedSnowballs(prevProgress);
+
+  const ptsAdd = Math.max(0, Math.round(pointsEarned));
+  const xpAdd = xpEarned !== null ? Math.max(0, Math.round(xpEarned)) : Math.max(0, Math.round(ptsAdd * 2));
+
+  sm.points = Math.max(0, (Number(sm.points) || 0) + ptsAdd);
+  sm.xp = Math.max(0, (Number(sm.xp) || 0) + xpAdd);
+
+  const nextProgress = Math.max(sm.xp, sm.points);
+  const nextMaxBalls = getMaxUnlockedSnowballs(nextProgress);
 
   let leveledUpBalls = null;
   if (nextMaxBalls > prevMaxBalls) {
@@ -1704,7 +1733,7 @@ async function awardSnowPointsAndDrop({ pointsEarned = 0, guaranteeDrop = false,
   }
 
   await saveMySnowman(sm);
-  return { pointsEarned: Math.round(pointsEarned), unlockedItem, leveledUpBalls, totalPoints: sm.points };
+  return { pointsEarned: ptsAdd, xpEarned: xpAdd, unlockedItem, leveledUpBalls, totalPoints: sm.points, totalXp: sm.xp };
 }
 
 function showStudioRewardBanner(message) {
@@ -1721,15 +1750,25 @@ function renderHomeSnowmanWidget() {
   const sm = getMySnowman();
   const prof = getPersonProfile(currentUser.name);
   const myInitials = getBaubleInitials(prof.displayName);
-  const tier = getSnowballTierInfo(sm.points);
+  const lvl = getXpLevelInfo(sm.xp);
+  const progressVal = Math.max(sm.xp, sm.points);
+  const tier = getSnowballTierInfo(progressVal);
   const activeBalls = getActiveSnowballsCount(sm);
   const quizDoneToday = sm.lastQuizDate === getTodayDateKey();
+
+  // Always-visible Top Header Sne & XP Pill!
+  const hdrSne = document.getElementById("headerSneText");
+  const hdrXp = document.getElementById("headerXpText");
+  const hdrPill = document.getElementById("headerSneXpPill");
+  if (hdrSne) hdrSne.textContent = `${sm.points} Sne`;
+  if (hdrXp) hdrXp.textContent = `${lvl.xp} XP`;
+  if (hdrPill) hdrPill.title = `${sm.points} Sne • Level ${lvl.level} (${lvl.xp} XP • ${lvl.neededForNext} XP til Level ${lvl.level + 1})`;
 
   const homePrev = document.getElementById("homeSnowmanPreview");
   if (homePrev) homePrev.innerHTML = renderSnowmanSvg(sm, 86, { initials: myInitials });
 
   const ptsPill = document.getElementById("homeSnowmanPointsPill");
-  if (ptsPill) ptsPill.textContent = `${sm.points} Sne`;
+  if (ptsPill) ptsPill.textContent = `${sm.points} Sne • Lvl ${lvl.level} (${lvl.xp} XP)`;
 
   const tierLbl = document.getElementById("homeSnowmanTierLabel");
   if (tierLbl) {
@@ -1748,13 +1787,11 @@ function renderHomeSnowmanWidget() {
   }
 
   const bar = document.getElementById("homeSnowmanProgressBar");
-  if (bar) bar.style.width = `${tier.progressPct}%`;
+  if (bar) bar.style.width = `${lvl.progressPct}%`;
 
   const hint = document.getElementById("homeSnowmanNextHint");
   if (hint) {
-    hint.textContent = tier.next
-      ? `${tier.next.minPoints - sm.points} pt til ${tier.next.balls} kugler! ${quizDoneToday ? "" : "• 🧠 Dagens Quiz klar!"}`
-      : `👑 Maks-level opnået! ${quizDoneToday ? "" : "• 🧠 Tag Dagens Quiz for tøj!"}`;
+    hint.textContent = `Lvl ${lvl.level} • ${lvl.neededForNext} XP til Lvl ${lvl.level + 1}${quizDoneToday ? "" : " • Dagens Quiz klar!"}`;
   }
 
   const quizDot = document.getElementById("headerQuizDot");
@@ -1765,8 +1802,10 @@ function renderSnowmanStudio() {
   if (!currentUser) return;
   const sm = getMySnowman();
   const prof = getPersonProfile(currentUser.name);
-  const tier = getSnowballTierInfo(sm.points);
-  const maxUnlocked = getMaxUnlockedSnowballs(sm.points);
+  const lvl = getXpLevelInfo(sm.xp);
+  const progressVal = Math.max(sm.xp, sm.points);
+  const tier = getSnowballTierInfo(progressVal);
+  const maxUnlocked = getMaxUnlockedSnowballs(progressVal);
   const activeBalls = getActiveSnowballsCount(sm);
   const myInitials = getBaubleInitials(prof.displayName);
   const avatarMeta = AVATAR_TYPES.find((a) => a.id === sm.avatarType) || AVATAR_TYPES[0];
@@ -1778,38 +1817,38 @@ function renderSnowmanStudio() {
   if (ownerEl) ownerEl.textContent = prof.displayName;
 
   const ptsBadge = document.getElementById("studioPointsBadge");
-  if (ptsBadge) ptsBadge.textContent = `${sm.points} Sne`;
+  if (ptsBadge) ptsBadge.textContent = `${sm.points} Sne • Lvl ${lvl.level} (${lvl.xp} XP)`;
   const shopPtsBadge = document.getElementById("shopPointsBadge");
-  if (shopPtsBadge) shopPtsBadge.textContent = `${sm.points} Sne`;
+  if (shopPtsBadge) shopPtsBadge.textContent = `${sm.points} Sne • ${lvl.xp} XP`;
   const tradePtsBadge = document.getElementById("tradePointsBadge");
-  if (tradePtsBadge) tradePtsBadge.textContent = `${sm.points} Sne`;
+  if (tradePtsBadge) tradePtsBadge.textContent = `${sm.points} Sne • ${lvl.xp} XP`;
   const profPtsBadge = document.getElementById("profilePointsBadge");
-  if (profPtsBadge) profPtsBadge.textContent = `${sm.points} Sne`;
+  if (profPtsBadge) profPtsBadge.textContent = `${sm.points} Sne • Lvl ${lvl.level} (${lvl.xp} XP)`;
 
   const tierTitle = document.getElementById("studioTierTitle");
   if (tierTitle) {
     tierTitle.textContent =
       sm.avatarType === "god"
-        ? "GUD • Eksklusiv Himmel-Status"
+        ? `GUD • Level ${lvl.level} (${lvl.xp} XP)`
         : sm.avatarType === "angel"
-        ? `Jule-Engel • ${sm.points} Sne`
+        ? `Jule-Engel • Level ${lvl.level} (${lvl.xp} XP)`
         : sm.avatarType === "bauble"
-        ? `Julekugle • ${sm.points} Sne`
+        ? `Julekugle • Level ${lvl.level} (${lvl.xp} XP)`
         : sm.avatarType === "nisse"
-        ? `Nissen (Eksklusiv) • ${sm.points} Sne`
+        ? `Nissen • Level ${lvl.level} (${lvl.xp} XP)`
         : sm.avatarType === "nissepige"
-        ? `Nissepigen (Eksklusiv) • ${sm.points} Sne`
-        : `${activeBalls} Kugler • ${tier.current.title}`;
+        ? `Nissepigen • Level ${lvl.level} (${lvl.xp} XP)`
+        : `${activeBalls} Kugler • Level ${lvl.level} (${lvl.xp} XP)`;
   }
 
   const tierBar = document.getElementById("studioTierBar");
-  if (tierBar) tierBar.style.width = `${tier.progressPct}%`;
+  if (tierBar) tierBar.style.width = `${lvl.progressPct}%`;
 
   const tierHint = document.getElementById("studioTierHint");
   if (tierHint) {
     tierHint.textContent = tier.next
-      ? `Mangler ${tier.next.minPoints - sm.points} Sne for at låse op for ${tier.next.balls} snemandskugler`
-      : "Alle 5 snemandskugler er låst op!";
+      ? `Level ${lvl.level} (${lvl.neededForNext} XP til Lvl ${lvl.level + 1}) • ${Math.max(0, tier.next.minPoints - progressVal)} XP til ${tier.next.balls} kugler`
+      : `Level ${lvl.level} (${lvl.neededForNext} XP til Lvl ${lvl.level + 1}) • Alle 5 snemandskugler låst op!`;
   }
 
   // Show Snowball selector only when Snowman figure is active
@@ -2051,7 +2090,7 @@ async function handleDailyQuizAnswerClick(optIdx) {
       sm.quizStreak = (sm.quizStreak || 0) + 1;
       await saveMySnowman(sm);
 
-      const res = await awardSnowPointsAndDrop({ pointsEarned: earned, guaranteeDrop: true });
+      const res = await awardSnowPointsAndDrop({ pointsEarned: earned, xpEarned: 40, guaranteeDrop: true });
       playSound("win");
       triggerConfettiBurst();
 
@@ -2059,7 +2098,7 @@ async function handleDailyQuizAnswerClick(optIdx) {
         ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.name}!`
         : " + 25 ekstra Sne (du ejer allerede alt standardtøj!)";
       const levelText = res?.leveledUpBalls ? ` • NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
-      const quizMsg = `Dagens Quiz klaret (${correct}/${questions.length} rigtige): +${earned} Sne${dropText}${levelText}`;
+      const quizMsg = `Dagens Quiz klaret (${correct}/${questions.length} rigtige): +${earned} Sne • +40 XP${dropText}${levelText}`;
       const qToast = document.getElementById("quizRewardToast");
       if (qToast) {
         qToast.textContent = quizMsg;
@@ -2140,11 +2179,12 @@ function setupSnowmanStudioInteractions() {
     if (!btn || !currentUser) return;
     const targetBalls = Number(btn.getAttribute("data-select-balls"));
     const sm = { ...getMySnowman() };
-    const maxUnlocked = getMaxUnlockedSnowballs(sm.points);
+    const progressVal = Math.max(sm.xp, sm.points);
+    const maxUnlocked = getMaxUnlockedSnowballs(progressVal);
     if (targetBalls > maxUnlocked) {
       playSound("miss");
       const tier = SNOWBALL_TIERS.find((t) => t.balls === targetBalls);
-      showStudioRewardBanner(`🔒 Du mangler ${tier.minPoints - sm.points} ❄️ Sne-Point for at låse op for ${targetBalls} kugler! Spil 3D-spil eller tag Dagens Quiz!`);
+      showStudioRewardBanner(`Du mangler ${tier.minPoints - progressVal} XP for at låse op for ${targetBalls} kugler! Spil 3D-spil eller tag Dagens Quiz!`);
       return;
     }
     playSound("pop");
@@ -3775,6 +3815,8 @@ function setWizardStep(stepIdx) {
     }
   }
   if (stepIdx === 3) renderWizardStep4Summary();
+  const wizCard = document.querySelector("#onboardingModal .onboarding-modal-card");
+  if (wizCard) wizCard.scrollTop = 0;
 }
 
 function updateWizardColorSwatchesUI() {
@@ -3872,6 +3914,7 @@ async function handleFinishOnboardingWizard() {
     renderBaubleArenas();
     populateProfileForm();
     renderStudentDropdown();
+    setTimeout(() => triggerWelcomePopupsSequence(), 500);
   } catch (e) {
     console.error("Fejl ved gemning af onboarding:", e);
   } finally {
@@ -4114,9 +4157,14 @@ function renderSingleArena(elementId, items, emptyMessage) {
   el.innerHTML = items.map((item) => createBaubleHtml(item.name, item.idx)).join("");
 }
 
+let lastMouseBaubleHandledAt = 0;
+
 function setupBaubleInteractions() {
   ["arenaPossible", "arenaSuspect", "arenaExcluded"].forEach((id) => {
-    document.getElementById(id).addEventListener("pointerdown", handleBaublePointerDown);
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("pointerdown", handleBaublePointerDown);
+    el.addEventListener("click", handleBaubleArenaClick);
   });
 
   document.getElementById("viewModeGridBtn").addEventListener("click", () => setDetectiveLayoutMode("grid"));
@@ -4139,7 +4187,7 @@ function setupBaubleInteractions() {
   });
 }
 
-function handleBaublePointerDown(e) {
+function handleBaubleArenaClick(e) {
   const quickBtn = e.target.closest("[data-quick-status]");
   if (quickBtn) {
     e.stopPropagation();
@@ -4148,6 +4196,26 @@ function handleBaublePointerDown(e) {
       quickBtn.getAttribute("data-quick-status"),
       quickBtn.closest(".snowman-detective-card, .julekugle-item")
     );
+    return;
+  }
+
+  // On touch / grid mode, normal click opens the modal without interfering with vertical scroll!
+  if (Date.now() - lastMouseBaubleHandledAt < 350) return;
+  const bauble = e.target.closest(".snowman-detective-card, .julekugle-item");
+  if (!bauble || !currentUser) return;
+  const person = bauble.getAttribute("data-person");
+  if (person) {
+    playSound("pop");
+    openBaubleModal(person);
+  }
+}
+
+function handleBaublePointerDown(e) {
+  if (e.target.closest("[data-quick-status]")) return;
+
+  // CRITICAL MOBILE SCROLL FIX: In Grid mode on touch devices, DO NOT capture pointer or drag cards!
+  // Let the browser handle native smooth vertical scrolling, and let normal click open the modal.
+  if (detectiveLayoutMode === "grid" && e.pointerType !== "mouse") {
     return;
   }
 
@@ -4191,6 +4259,7 @@ function handleBaublePointerDown(e) {
     bauble.removeEventListener("pointerup", onPointerUp);
     bauble.removeEventListener("pointercancel", onPointerUp);
     dropTargets.forEach((t) => t.classList.remove("drag-active-target"));
+    lastMouseBaubleHandledAt = Date.now();
 
     if (!hasMoved) {
       playSound("pop");
@@ -4348,10 +4417,11 @@ function renderProfileBaublePreview() {
   const nick = document.getElementById("profileNicknameInput").value.trim();
 
   const sm = getMySnowman();
+  const lvl = getXpLevelInfo(sm.xp);
   document.getElementById("profileBaublePreview").innerHTML = `
-    <div class="snowman-detective-card" style="cursor: default; width: 175px;">
-      <div class="snowman-ball-pill">⛄ ${getActiveSnowballsCount(sm)} Kugler • ❄️ ${sm.points} pt</div>
-      ${renderSnowmanSvg(sm, 118)}
+    <div class="snowman-detective-card" style="cursor: default; width: 184px;">
+      <div class="snowman-ball-pill">Lvl ${lvl.level} • ${sm.points} Sne • ${lvl.xp} XP</div>
+      ${renderSnowmanSvg(sm, 118, { initials: getBaubleInitials(disp) })}
       <div class="bauble-person-name">${escapeHtml(disp)}</div>
       ${nick ? `<div class="bauble-nickname-tag">"${escapeHtml(nick)}"</div>` : ""}
     </div>
@@ -4905,6 +4975,509 @@ function escapeHtml(str) {
 }
 
 // ============================================================================
+// HEMMELIG NISSE-BESKED, KLASSE-CHAT & LIVE NOTIFIKATIONER (ZERO-LEAK!)
+// ============================================================================
+let activeChatTab = "to_target"; // "to_target" | "from_nisse" | "class_chat"
+let privateMessages = [];
+let classChatMessages = [];
+let privateMsgsUnsub = null;
+let classChatUnsub = null;
+let chatInitialPrivateLoaded = false;
+let chatInitialClassLoaded = false;
+const notifiedMsgIds = new Set();
+let lastNotifyTargetTab = "class_chat";
+
+function getChatReadKey(tabId) {
+  return `${CHAT_READ_PREFIX}${currentUser?.name || "anon"}_${tabId}`;
+}
+
+function getChatReadAt(tabId) {
+  try {
+    return Number(localStorage.getItem(getChatReadKey(tabId)) || 0);
+  } catch (_) {
+    return 0;
+  }
+}
+
+function markChatTabRead(tabId) {
+  if (!currentUser) return;
+  try {
+    localStorage.setItem(getChatReadKey(tabId), String(Date.now()));
+  } catch (_) {}
+  updateChatUnreadBadges();
+}
+
+function markCurrentChatChannelRead() {
+  markChatTabRead(activeChatTab);
+}
+
+function unsubscribeChats() {
+  if (privateMsgsUnsub) {
+    try { privateMsgsUnsub(); } catch (_) {}
+    privateMsgsUnsub = null;
+  }
+  if (classChatUnsub) {
+    try { classChatUnsub(); } catch (_) {}
+    classChatUnsub = null;
+  }
+  chatInitialPrivateLoaded = false;
+  chatInitialClassLoaded = false;
+  privateMessages = [];
+  classChatMessages = [];
+}
+
+function formatChatTime(ms) {
+  if (!ms) return "";
+  try {
+    return new Date(ms).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+  } catch (_) {
+    return "";
+  }
+}
+
+function updateNotificationButtonUI() {
+  const btn = document.getElementById("enableNotificationsBtn");
+  if (!btn) return;
+  if (!("Notification" in window)) {
+    btn.textContent = "Notifikationer: Kun i appen";
+    btn.disabled = true;
+    return;
+  }
+  if (Notification.permission === "granted") {
+    btn.textContent = "Notifikationer: Til ✓";
+    btn.style.borderColor = "var(--emerald-light)";
+    btn.style.color = "#a7f3d0";
+  } else if (Notification.permission === "denied") {
+    btn.textContent = "Notifikationer blokeret i browser";
+    btn.style.borderColor = "rgba(244,63,94,0.45)";
+    btn.style.color = "#fecdd3";
+  } else {
+    btn.textContent = "Slå notifikationer til";
+    btn.style.borderColor = "";
+    btn.style.color = "";
+  }
+}
+
+async function handleEnableNotificationsClick() {
+  playSound("pop");
+  if (!("Notification" in window)) {
+    showLiveNotifyToast("Notifikationer", "Din browser viser beskeder direkte her i appen!", activeChatTab);
+    return;
+  }
+  if (Notification.permission === "granted") {
+    showLiveNotifyToast("Notifikationer er aktive", "Du får besked så snart din nisse eller klassen skriver!", activeChatTab);
+    return;
+  }
+  try {
+    const res = await Notification.requestPermission();
+    updateNotificationButtonUI();
+    if (res === "granted") {
+      playSound("unlock");
+      showLiveNotifyToast("Notifikationer slået til!", "Du får nu besked ved nye nisse- og klassebeskeder.", activeChatTab);
+      try {
+        new Notification("Nissehuset", { body: "Notifikationer er nu slået til!" });
+      } catch (_) {}
+    }
+  } catch (_) {
+    updateNotificationButtonUI();
+  }
+}
+
+function showLiveNotifyToast(title, body, targetTab = "class_chat") {
+  const el = document.getElementById("liveNotifyToast");
+  const tEl = document.getElementById("liveNotifyTitle");
+  const bEl = document.getElementById("liveNotifyBody");
+  if (!el) return;
+  lastNotifyTargetTab = targetTab;
+  if (tEl) tEl.textContent = title;
+  if (bEl) bEl.textContent = body;
+  el.classList.remove("hidden");
+  clearTimeout(el._hideTimer);
+  el._hideTimer = setTimeout(() => el.classList.add("hidden"), 5500);
+}
+
+function fireIncomingMessageNotification(title, body, targetTab) {
+  if (currentMainPage === "chat" && activeChatTab === targetTab && !document.hidden) return;
+  playSound("pop");
+  showLiveNotifyToast(title, body, targetTab);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(title, { body, tag: `nisse_${targetTab}` });
+    } catch (_) {}
+  }
+}
+
+function getMessagesForTab(tabId) {
+  if (!currentUser) return [];
+  if (tabId === "to_target") {
+    return privateMessages
+      .filter((m) => m.roomOwner === currentUser.targetName)
+      .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+  }
+  if (tabId === "from_nisse") {
+    return privateMessages
+      .filter((m) => m.roomOwner === currentUser.name)
+      .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+  }
+  return [...classChatMessages].sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+}
+
+function isMessageMine(msg, tabId) {
+  if (!currentUser || !msg) return false;
+  if (tabId === "to_target") return msg.senderRole === "nisse";
+  if (tabId === "from_nisse") return msg.senderRole === "modtager";
+  return msg.sender === currentUser.name;
+}
+
+function updateChatUnreadBadges() {
+  if (!currentUser) return;
+  const countUnreadIn = (tabId) => {
+    const readAt = getChatReadAt(tabId);
+    return getMessagesForTab(tabId).filter((m) => !isMessageMine(m, tabId) && (m.createdAtMs || 0) > readAt).length;
+  };
+  const uTarget = countUnreadIn("to_target");
+  const uSecret = countUnreadIn("from_nisse");
+  const uClass = countUnreadIn("class_chat");
+  const total = uTarget + uSecret + uClass;
+
+  const badge = document.getElementById("headerChatBadge");
+  if (badge) {
+    badge.textContent = total > 9 ? "9+" : String(total);
+    badge.classList.toggle("hidden", total <= 0);
+  }
+  const mobDot = document.getElementById("headerChatMobileDot");
+  if (mobDot) mobDot.classList.toggle("hidden", total <= 0);
+
+  const tBtn = document.getElementById("chatTabTargetBtn");
+  const sBtn = document.getElementById("chatTabSecretBtn");
+  const cBtn = document.getElementById("chatTabClassBtn");
+  if (tBtn) tBtn.textContent = uTarget > 0 ? `Til min Nisseven (${uTarget})` : "Til min Nisseven";
+  if (sBtn) sBtn.textContent = uSecret > 0 ? `Min hemmelige Nisse (${uSecret})` : "Min hemmelige Nisse";
+  if (cBtn) cBtn.textContent = uClass > 0 ? `Klasse-Chat (${uClass})` : "Klasse-Chat";
+}
+
+function processIncomingPrivateMessages(nextList) {
+  if (chatInitialPrivateLoaded && currentUser) {
+    for (const m of nextList) {
+      if (notifiedMsgIds.has(m.id)) continue;
+      notifiedMsgIds.add(m.id);
+      if (m.roomOwner === currentUser.name && m.senderRole === "nisse") {
+        fireIncomingMessageNotification("Besked fra din hemmelige Nisse!", m.text.slice(0, 80), "from_nisse");
+      } else if (m.roomOwner === currentUser.targetName && m.senderRole === "modtager") {
+        fireIncomingMessageNotification(`Svar fra ${getDisplayName(currentUser.targetName)}`, m.text.slice(0, 80), "to_target");
+      }
+    }
+  } else {
+    nextList.forEach((m) => notifiedMsgIds.add(m.id));
+    chatInitialPrivateLoaded = true;
+  }
+  privateMessages = nextList;
+  if (currentMainPage === "chat" && (activeChatTab === "to_target" || activeChatTab === "from_nisse")) {
+    markChatTabRead(activeChatTab);
+    renderChatMessages();
+  } else {
+    updateChatUnreadBadges();
+  }
+}
+
+function processIncomingClassMessages(nextList) {
+  if (chatInitialClassLoaded && currentUser) {
+    for (const m of nextList) {
+      if (notifiedMsgIds.has(m.id)) continue;
+      notifiedMsgIds.add(m.id);
+      if (m.sender !== currentUser.name) {
+        fireIncomingMessageNotification(`Klasse-Chat • ${getDisplayName(m.sender)}`, m.text.slice(0, 80), "class_chat");
+      }
+    }
+  } else {
+    nextList.forEach((m) => notifiedMsgIds.add(m.id));
+    chatInitialClassLoaded = true;
+  }
+  classChatMessages = nextList;
+  if (currentMainPage === "chat" && activeChatTab === "class_chat") {
+    markChatTabRead("class_chat");
+    renderChatMessages();
+  } else {
+    updateChatUnreadBadges();
+  }
+}
+
+function subscribeToChats() {
+  if (!currentUser) return;
+  if (isFirebaseConnected) {
+    const { collection, onSnapshot } = firestoreApi;
+    if (!privateMsgsUnsub) {
+      try {
+        privateMsgsUnsub = onSnapshot(collection(db, "nisse_messages"), (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          processIncomingPrivateMessages(list);
+        });
+      } catch (e) {
+        console.warn("Kunne ikke abonnere på nisse_messages:", e);
+      }
+    }
+    if (!classChatUnsub) {
+      try {
+        classChatUnsub = onSnapshot(collection(db, "nisse_class_chat"), (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          processIncomingClassMessages(list);
+        });
+      } catch (e) {
+        console.warn("Kunne ikke abonnere på nisse_class_chat:", e);
+      }
+    }
+  } else {
+    try {
+      const pRaw = localStorage.getItem(LOCAL_MESSAGES_KEY);
+      processIncomingPrivateMessages(pRaw ? JSON.parse(pRaw) : []);
+      const cRaw = localStorage.getItem(LOCAL_CLASS_CHAT_KEY);
+      processIncomingClassMessages(cRaw ? JSON.parse(cRaw) : []);
+    } catch (_) {}
+  }
+}
+
+function switchChatTab(tabId) {
+  activeChatTab = tabId;
+  document.querySelectorAll("[data-chat-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-chat-tab") === tabId);
+  });
+  markChatTabRead(tabId);
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  const feed = document.getElementById("chatMessagesFeed");
+  const banner = document.getElementById("chatChannelBanner");
+  const input = document.getElementById("chatMessageInput");
+  if (!feed || !currentUser) return;
+
+  if (activeChatTab === "to_target") {
+    const targetDisp = getDisplayName(currentUser.targetName);
+    if (banner) {
+      banner.innerHTML = `<strong>Til din Nisseven (${escapeHtml(targetDisp)})</strong> — Dit navn er 100% skjult. De ser dig kun som <em>"Din hemmelige Nisse"</em>.`;
+    }
+    if (input) input.placeholder = `Skriv en anonym nisse-besked til ${targetDisp}...`;
+  } else if (activeChatTab === "from_nisse") {
+    if (banner) {
+      banner.innerHTML = `<strong>Din hemmelige Nisse</strong> — Her modtager du anonyme beskeder fra den person der er nisse for dig, og du kan svare tilbage!`;
+    }
+    if (input) input.placeholder = "Skriv et svar eller hint til din hemmelige Nisse...";
+  } else {
+    if (banner) {
+      banner.innerHTML = `<strong>Klassens Fælles Chat</strong> — Alle i klassen kan læse og skrive her. Hold en god jule-tone!`;
+    }
+    if (input) input.placeholder = "Skriv en besked til hele klassen...";
+  }
+
+  const msgs = getMessagesForTab(activeChatTab).slice(-120);
+  if (!msgs.length) {
+    feed.innerHTML = `
+      <div class="chat-empty-state">
+        ${
+          activeChatTab === "to_target"
+            ? "Ingen beskeder endnu. Send et sjovt hint eller en sød julehilsen til din nisseven!"
+            : activeChatTab === "from_nisse"
+            ? "Din hemmelige nisse har ikke skrevet endnu — du kan også selv starte chatten ved at sende et lille hint!"
+            : "Ingen beskeder i klasse-chatten endnu. Sig glædelig jul til klassen!"
+        }
+      </div>
+    `;
+    updateChatUnreadBadges();
+    return;
+  }
+
+  feed.innerHTML = msgs
+    .map((m) => {
+      const mine = isMessageMine(m, activeChatTab);
+      const senderLabel =
+        activeChatTab === "to_target"
+          ? mine
+            ? "Dig (som Hemmelig Nisse)"
+            : getDisplayName(currentUser.targetName)
+          : activeChatTab === "from_nisse"
+          ? mine
+            ? "Dig"
+            : "Din hemmelige Nisse"
+          : mine
+          ? "Dig"
+          : getDisplayName(m.sender);
+
+      return `
+        <div class="chat-msg-row ${mine ? "mine" : ""}">
+          <div class="chat-msg-meta">${escapeHtml(senderLabel)} • ${formatChatTime(m.createdAtMs)}</div>
+          <div class="chat-msg-bubble">${escapeHtml(m.text)}</div>
+        </div>
+      `;
+    })
+    .join("");
+
+  feed.scrollTop = feed.scrollHeight;
+  updateChatUnreadBadges();
+}
+
+async function handleChatSendSubmit(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+  const input = document.getElementById("chatMessageInput");
+  const text = (input?.value || "").trim();
+  if (!text) return;
+
+  input.value = "";
+  const nowMs = Date.now();
+  const id = `msg_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
+
+  if (activeChatTab === "class_chat") {
+    const entry = {
+      id,
+      sender: currentUser.name,
+      text: text.slice(0, 280),
+      createdAt: new Date(nowMs).toISOString(),
+      createdAtMs: nowMs
+    };
+    notifiedMsgIds.add(id);
+    if (isFirebaseConnected && !isSantaTestMode) {
+      try {
+        const { doc, setDoc } = firestoreApi;
+        await setDoc(doc(db, "nisse_class_chat", id), entry);
+      } catch (err) {
+        console.warn("Kunne ikke sende klasse-chat besked:", err);
+      }
+    } else {
+      classChatMessages = [...classChatMessages, entry];
+      localStorage.setItem(LOCAL_CLASS_CHAT_KEY, JSON.stringify(classChatMessages.slice(-150)));
+      renderChatMessages();
+    }
+  } else {
+    // ZERO-LEAK: Only recipient's name ("roomOwner") + anonymous senderRole is stored!
+    const entry = {
+      id,
+      roomOwner: activeChatTab === "to_target" ? currentUser.targetName : currentUser.name,
+      senderRole: activeChatTab === "to_target" ? "nisse" : "modtager",
+      text: text.slice(0, 280),
+      createdAt: new Date(nowMs).toISOString(),
+      createdAtMs: nowMs
+    };
+    notifiedMsgIds.add(id);
+    if (isFirebaseConnected && !isSantaTestMode) {
+      try {
+        const { doc, setDoc } = firestoreApi;
+        await setDoc(doc(db, "nisse_messages", id), entry);
+      } catch (err) {
+        console.warn("Kunne ikke sende nisse-besked:", err);
+      }
+    } else {
+      privateMessages = [...privateMessages, entry];
+      localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(privateMessages.slice(-200)));
+      renderChatMessages();
+    }
+  }
+
+  playSound("pop");
+  markChatTabRead(activeChatTab);
+}
+
+// ============================================================================
+// ENGANGS "NYE FUNKTIONER" POPUP + DAGLIG LIMITED EDITION POPUP
+// ============================================================================
+function triggerWelcomePopupsSequence() {
+  if (!currentUser) return;
+  try {
+    if (localStorage.getItem(WHATS_NEW_SEEN_KEY) !== "true") {
+      document.getElementById("whatsNewModal")?.classList.remove("hidden");
+      return;
+    }
+  } catch (_) {}
+  maybeShowDailyLimitedPopup();
+}
+
+function closeWhatsNewAndContinue() {
+  playSound("pop");
+  try {
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, "true");
+  } catch (_) {}
+  document.getElementById("whatsNewModal")?.classList.add("hidden");
+  setTimeout(() => maybeShowDailyLimitedPopup(), 260);
+}
+
+function maybeShowDailyLimitedPopup() {
+  if (!currentUser) return;
+  const todayKey = getTodayDateKey();
+  const seenKey = `${DAILY_LIMITED_SEEN_PREFIX}${currentUser.name}_${todayKey}`;
+  try {
+    if (localStorage.getItem(seenKey) === "true") return;
+  } catch (_) {}
+
+  const mySm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+  const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
+  const todayMD = getEffectiveMonthDay();
+
+  const limitedNow = [];
+  for (const [catId, list] of Object.entries(SNOWMAN_CATALOG)) {
+    if (catId.startsWith("god_") && !canBeGod) continue;
+    for (const item of list) {
+      if (isItemLimited(item) && isItemVisibleInShopToday(item)) {
+        const st = getStockInfo(item);
+        if (!st.isSoldOut) limitedNow.push({ ...item, catId });
+      }
+    }
+  }
+  if (!limitedNow.length) return;
+
+  limitedNow.sort((a, b) => {
+    const score = (x) => (x.limitedDate === todayMD ? 0 : x.id === "tinka_hat" ? 1 : 2);
+    return score(a) - score(b);
+  });
+
+  const featured = limitedNow.slice(0, 2);
+  const bodyEl = document.getElementById("dailyLimitedBody");
+  const kickerEl = document.getElementById("dailyLimitedKicker");
+  const titleEl = document.getElementById("dailyLimitedTitle");
+  if (!bodyEl) return;
+
+  const dateLabel = getEffectiveDate().toLocaleDateString("da-DK", { day: "numeric", month: "long" });
+  if (kickerEl) kickerEl.textContent = `Dagens Limited Edition • ${dateLabel}`;
+  if (titleEl) titleEl.textContent = featured[0].limitedDate === todayMD ? `Kun i dag: ${featured[0].name}!` : "Sjældne Limited-ting i Julebutikken!";
+
+  bodyEl.innerHTML = featured
+    .map((it) => {
+      const st = getStockInfo(it);
+      const prevFig = getPreviewAvatarForCategory(it.catId, mySm.avatarType);
+      return `
+        <div class="daily-limited-card-row">
+          <div style="flex-shrink: 0;">
+            ${renderSnowmanSvg({ ...mySm, avatarType: prevFig, [it.catId]: it.id }, 74, { initials })}
+          </div>
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 0.68rem; font-weight: 800; color: var(--ice-light); text-transform: uppercase;">
+              ${escapeHtml(it.limitedTag || "LIMITED")} • ${escapeHtml(getCategoryFigureLabel(it.catId))}
+            </div>
+            <div style="font-size: 0.96rem; font-weight: 800; color: #fff;">${escapeHtml(it.name)}</div>
+            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(it.desc || "Sjælden vare i begrænset antal!")}</div>
+            <div style="margin-top: 6px; font-size: 0.78rem; font-weight: 800; color: var(--gold-light);">
+              ${it.cost.toLocaleString("da-DK")} Sne${st.hasLimit ? ` • Kun ${st.remaining} af ${it.maxStock} tilbage!` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  try {
+    localStorage.setItem(seenKey, "true");
+  } catch (_) {}
+  document.getElementById("dailyLimitedModal")?.classList.remove("hidden");
+}
+
+function closeDailyLimitedModal() {
+  playSound("pop");
+  document.getElementById("dailyLimitedModal")?.classList.add("hidden");
+}
+
+// ============================================================================
 // BOOT & EVENT LISTENERS
 // ============================================================================
 function updateSoundButtonLabel() {
@@ -5353,6 +5926,30 @@ function attachEventListeners() {
   document.getElementById("copyTsvBackBtn").addEventListener("click", handleCopyTsvBack);
   document.getElementById("loadDemoSheetBtn").addEventListener("click", loadDemoRowsIntoAdmin);
   document.getElementById("publishRosterBtn").addEventListener("click", handlePublishRoster);
+
+  // Chat, Notifications, What's New & Daily Limited Popups
+  document.querySelectorAll("[data-chat-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playSound("slide");
+      switchChatTab(btn.getAttribute("data-chat-tab"));
+    });
+  });
+  document.getElementById("chatSendForm")?.addEventListener("submit", handleChatSendSubmit);
+  document.getElementById("enableNotificationsBtn")?.addEventListener("click", handleEnableNotificationsClick);
+  document.getElementById("liveNotifyToast")?.addEventListener("click", () => {
+    document.getElementById("liveNotifyToast")?.classList.add("hidden");
+    playSound("slide");
+    navigateToPage("chat");
+    switchChatTab(lastNotifyTargetTab);
+  });
+
+  document.getElementById("closeWhatsNewBtn")?.addEventListener("click", closeWhatsNewAndContinue);
+  document.getElementById("closeDailyLimitedBtn")?.addEventListener("click", closeDailyLimitedModal);
+  document.getElementById("dailyLimitedLaterBtn")?.addEventListener("click", closeDailyLimitedModal);
+  document.getElementById("dailyLimitedGoShopBtn")?.addEventListener("click", () => {
+    closeDailyLimitedModal();
+    navigateToPage("shop");
+  });
 }
 
 initSnowAndParticles();
@@ -5374,7 +5971,7 @@ initArcadeSystem({
   navigateToPage: (p) => navigateToPage(p),
   onGameReward: async (gameId, score, isStrategoWin = false) => {
     const cleanScore = Math.max(0, Number(score) || 0);
-    // Strict performance-based, lower Snow rewards per game!
+    // Strict performance-based Sne & live-matched XP rewards per game!
     const earned = isStrategoWin
       ? 15
       : cleanScore <= 0
@@ -5382,6 +5979,14 @@ initArcadeSystem({
       : gameId === "sleigh3d"
       ? Math.min(18, Math.max(1, Math.floor(cleanScore * 0.2)))
       : Math.min(18, Math.max(1, Math.floor(cleanScore * 0.12)));
+
+    const xpEarned = isStrategoWin
+      ? 35
+      : cleanScore <= 0
+      ? 0
+      : gameId === "sleigh3d"
+      ? Math.min(45, Math.max(2, Math.floor(cleanScore * 0.5)))
+      : Math.min(45, Math.max(2, Math.floor(cleanScore * 0.35)));
 
     const dropChance = isStrategoWin
       ? 0.25
@@ -5393,6 +5998,7 @@ initArcadeSystem({
 
     return await awardSnowPointsAndDrop({
       pointsEarned: earned,
+      xpEarned,
       guaranteeDrop: false,
       dropChance
     });

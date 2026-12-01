@@ -3,8 +3,8 @@
 // Spil 1: 3D Slæde-Jagt DX (Kæmpe verden, Dag/Nat-cyklus, Hop, Powerups & Onde Ånder!)
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
-import { playSound } from "./sound.js?v=18";
-import { AVATAR_COLORS } from "./snowman.js?v=18";
+import { playSound } from "./sound.js?v=19";
+import { AVATAR_COLORS } from "./snowman.js?v=19";
 
 let cachedThree = null;
 
@@ -787,9 +787,12 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
   }
 
   function updateHud(dayLabel = "🌙 Nat") {
-    hud.setLeft(`🎁 ${score} point`);
-    hud.setCenter(`${"❤️".repeat(Math.max(0, lives))} &nbsp;•&nbsp; ${dayLabel} ${spirits.length ? `• 👻 ${spirits.length}` : ""}`);
+    const estSne = score <= 0 ? 0 : Math.min(18, Math.max(1, Math.floor(score * 0.2)));
+    const estXp = score <= 0 ? 0 : Math.min(45, Math.max(2, Math.floor(score * 0.5)));
+    hud.setLeft(`🎁 ${score} pt`);
+    hud.setCenter(`${"❤️".repeat(Math.max(0, lives))} • ${dayLabel}${spirits.length ? ` • 👻 ${spirits.length}` : ""}`);
     hud.setRight(`⏱️ ${timeLeft}s`);
+    if (typeof hud.setReward === "function") hud.setReward(estSne, estXp);
 
     const activePills = [];
     if (turboTimer > 0) activePills.push(`<span style="background:rgba(250,204,21,0.28); border:1px solid #facc15; color:#fef08a; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">⚡ TURBO ${Math.ceil(turboTimer / 60)}s</span>`);
@@ -1366,9 +1369,13 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
   const totalScore = () => Math.floor(distance / 4) + bonusPoints;
 
   const updateHud = () => {
-    hud.setLeft(`🎅 Score: ${totalScore()}`);
+    const curScore = totalScore();
+    const estSne = curScore <= 0 ? 0 : Math.min(18, Math.max(1, Math.floor(curScore * 0.12)));
+    const estXp = curScore <= 0 ? 0 : Math.min(45, Math.max(2, Math.floor(curScore * 0.35)));
+    hud.setLeft(`Score: ${curScore}`);
     hud.setCenter("❤️".repeat(Math.max(0, lives)));
-    hud.setRight(`⚡ Fart: ${Math.round(runSpeed * 110)} km/t`);
+    hud.setRight(`${Math.round(runSpeed * 110)} km/t`);
+    if (typeof hud.setReward === "function") hud.setReward(estSne, estXp);
 
     const pills = [];
     if (magnetTimer > 0) pills.push(`<span style="background:rgba(56,189,248,0.28); border:1px solid #38bdf8; color:#bae6fd; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🧲 MØNT-MAGNET ${Math.ceil(magnetTimer / 60)}s</span>`);
