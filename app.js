@@ -544,6 +544,8 @@ function getPersonProfile(originalName) {
     christmasWish: prof.christmasWish || "",
     onboardingCompleted: Boolean(prof.onboardingCompleted),
     registeredAt: prof.registeredAt || null,
+    lastLoginAt: prof.lastLoginAt || null,
+    lastSeenAt: prof.lastSeenAt || prof.lastLoginAt || prof.registeredAt || null,
     forceLogoutAt: prof.forceLogoutAt || 0,
     updatedAt: prof.updatedAt || null,
     snowman: normalizeSnowmanProfile(prof.snowman)
@@ -712,6 +714,54 @@ async function fetchAllRevealNotesForAdmin() {
   }
 }
 
+let presenceHeartbeatTimer = null;
+let lastPresenceWriteMs = 0;
+
+async function recordUserPresence(isLogin = false) {
+  if (!currentUser || isSantaTestMode || isAdminControlMode) return;
+  const nowMs = Date.now();
+  if (!isLogin && nowMs - lastPresenceWriteMs < 45000) return;
+  lastPresenceWriteMs = nowMs;
+
+  const nowIso = new Date(nowMs).toISOString();
+  const originalName = currentUser.name;
+  const existing = classProfiles[originalName] || {};
+  const merged = {
+    ...existing,
+    lastSeenAt: nowIso,
+    ...(isLogin ? { lastLoginAt: nowIso } : {})
+  };
+  classProfiles[originalName] = merged;
+
+  try {
+    if (isFirebaseConnected) {
+      const { doc, setDoc } = firestoreApi;
+      const patch = isLogin ? { lastSeenAt: nowIso, lastLoginAt: nowIso } : { lastSeenAt: nowIso };
+      await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: patch } }, { merge: true });
+    } else {
+      localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+    }
+  } catch (_) {}
+}
+
+function startPresenceHeartbeat() {
+  stopPresenceHeartbeat();
+  if (!currentUser || isSantaTestMode) return;
+  recordUserPresence(true);
+  presenceHeartbeatTimer = setInterval(() => {
+    if (currentUser && !isSantaTestMode && !document.hidden) {
+      recordUserPresence(false);
+    }
+  }, 120000);
+}
+
+function stopPresenceHeartbeat() {
+  if (presenceHeartbeatTimer) {
+    clearInterval(presenceHeartbeatTimer);
+    presenceHeartbeatTimer = null;
+  }
+}
+
 async function savePublicPersonProfile(originalName, profileData) {
   const existing = classProfiles[originalName] || {};
   const nowIso = new Date().toISOString();
@@ -722,6 +772,7 @@ async function savePublicPersonProfile(originalName, profileData) {
     displayName: buildLockedDisplayName(originalName, profileData.lastName),
     onboardingCompleted: true,
     registeredAt: existing.registeredAt || profileData.registeredAt || nowIso,
+    lastSeenAt: nowIso,
     updatedAt: nowIso
   };
 
@@ -973,6 +1024,7 @@ async function restoreSessionIfAvailable() {
 function handleLogout() {
   playSound("pop");
   closeBurgerDrawer();
+  stopPresenceHeartbeat();
   unsubscribeChats();
   currentUser = null;
   isAdminControlMode = false;
@@ -1056,6 +1108,7 @@ function enterAuthenticatedApp() {
   subscribeToShopStock();
   subscribeToChats();
   updateNotificationButtonUI();
+  startPresenceHeartbeat();
 
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
@@ -4547,6 +4600,38 @@ async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
   await adminSetStudentPoints(originalName, (Number(sm.points) || 0) + bonusPts);
 }
 
+function formatLastSeenBadge(isoStr) {
+  if (!isoStr) {
+    return { isOnline: false, html: `<span style="color: var(--text-dim); font-size: 0.74rem;">Ikke logget ind endnu</span>` };
+  }
+  const ts = new Date(isoStr).getTime();
+  if (!Number.isFinite(ts)) {
+    return { isOnline: false, html: `<span style="color: var(--text-dim); font-size: 0.74rem;">Ikke logget ind endnu</span>` };
+  }
+  const diffMs = Math.max(0, Date.now() - ts);
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHrs = Math.floor(diffMin / 60);
+  const diffDays = Math.floor(diffHrs / 24);
+
+  if (diffMin < 3) {
+    return {
+      isOnline: true,
+      html: `<span style="color: var(--emerald-light); font-size: 0.75rem; font-weight: 800;">● Online nu</span>`
+    };
+  }
+
+  let rel = "";
+  if (diffMin < 60) rel = `for ${diffMin} min siden`;
+  else if (diffHrs < 24) rel = `for ${diffHrs} ${diffHrs === 1 ? "time" : "timer"} siden`;
+  else rel = `for ${diffDays} ${diffDays === 1 ? "dag" : "dage"} siden`;
+
+  const exact = formatDanishTimestamp(isoStr);
+  return {
+    isOnline: false,
+    html: `<span style="color: var(--gold-light); font-size: 0.74rem; font-weight: 700;">Sidst logget ind: ${escapeHtml(exact)} (${escapeHtml(rel)})</span>`
+  };
+}
+
 async function renderAdminRegistrationsDashboard() {
   const container = document.getElementById("adminRegistrationsContainer");
   const countBadge = document.getElementById("adminRegCountBadge");
@@ -4555,10 +4640,13 @@ async function renderAdminRegistrationsDashboard() {
   await loadClassRosterAndProfiles();
 
   let registeredCount = 0;
+  let onlineNowCount = 0;
   container.innerHTML = classRoster
     .map((originalName) => {
       const prof = getPersonProfile(originalName);
       if (prof.onboardingCompleted) registeredCount++;
+      const seenInfo = formatLastSeenBadge(prof.lastSeenAt);
+      if (seenInfo.isOnline) onlineNowCount++;
 
       const sm = prof.snowman;
       const figLabel =
@@ -4575,8 +4663,8 @@ async function renderAdminRegistrationsDashboard() {
           : `${getActiveSnowballsCount(sm)} Kugler`;
 
       const statusHtml = prof.onboardingCompleted
-        ? `<span style="color: var(--emerald-light); font-size: 0.76rem; font-weight: 800;">Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
-        : `<span style="color: var(--text-dim); font-size: 0.76rem;">Ikke oprettet endnu</span>`;
+        ? `<span style="color: var(--emerald-light); font-size: 0.74rem; font-weight: 700;">Oprettet ${escapeHtml(formatDanishTimestamp(prof.registeredAt))}</span>`
+        : `<span style="color: var(--text-dim); font-size: 0.74rem;">Ikke oprettet endnu</span>`;
 
       return `
         <div class="hairline-row" style="gap: 12px;">
@@ -4587,7 +4675,8 @@ async function renderAdminRegistrationsDashboard() {
               ${prof.displayName !== originalName ? `<span style="font-size:0.76rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
               ${prof.nickname ? `<span style="font-size:0.76rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
               <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ${sm.points} Sne</div>
-              <div style="margin-top:2px;">${statusHtml}</div>
+              <div style="margin-top:2px;">${seenInfo.html}</div>
+              <div style="margin-top:1px;">${statusHtml}</div>
             </div>
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
@@ -4635,7 +4724,9 @@ async function renderAdminRegistrationsDashboard() {
     })
     .join("");
 
-  if (countBadge) countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
+  if (countBadge) {
+    countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet${onlineNowCount > 0 ? ` • ${onlineNowCount} online nu` : ""}`;
+  }
   const kReg = document.getElementById("adminKpiRegistered");
   if (kReg) kReg.textContent = `${registeredCount} / ${classRoster.length}`;
 }
@@ -5949,6 +6040,12 @@ function attachEventListeners() {
   document.getElementById("dailyLimitedGoShopBtn")?.addEventListener("click", () => {
     closeDailyLimitedModal();
     navigateToPage("shop");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && currentUser && !isSantaTestMode) {
+      recordUserPresence(false);
+    }
   });
 }
 
