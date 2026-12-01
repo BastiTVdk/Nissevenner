@@ -44,5 +44,10 @@ service cloud.firestore {
     match /nisse_leaderboard/{entryId} {
       allow read, write: if true;
     }
+
+    // Klassens Byttecentral (bytte tilbehør & Sne-Point mellem elever)
+    match /nisse_trades/{tradeId} {
+      allow read, write: if true;
+    }
   }
 }

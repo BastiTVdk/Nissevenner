@@ -1,7 +1,7 @@
 // ============================================================================
 // ♟️ NISSE-STRATEGO (2-Spiller Multiplayer Strategispil på 2 Skærme via Firebase!)
 // ============================================================================
-import { playSound } from "./sound.js?v=15";
+import { playSound } from "./sound.js?v=16";
 
 const LAKES = new Set(["2,1", "3,4"]); // 180-degree symmetric frozen lakes on 6x6 board
 
@@ -130,13 +130,15 @@ export async function launchStrategoMatch({
   gameId,
   vsAI = false,
   ctx,
-  onWinRecorded
+  onWinRecorded,
+  onRequestExit
 }) {
   const user = ctx.getCurrentUser();
-  if (!user) return () => {};
+  if (!user) return { cleanup: () => {}, setPaused: () => {}, isPaused: () => false, togglePause: () => {} };
 
   let unsubscribe = null;
   let localState = null;
+  let latestState = null;
   let selectedKey = null;
   let finished = false;
   let mySide = 1; // 1 = Red (bottom rows 4-5), 2 = Blue (top rows 0-1, rotated 180 on P2 screen!)
@@ -150,7 +152,8 @@ export async function launchStrategoMatch({
       p2: "🤖 Nisse-AI",
       p1Ready: false,
       p2Ready: true,
-      status: "setup", // "setup" | "playing" | "finished"
+      status: "setup", // "setup" | "playing" | "finished" | "closed"
+      pausedBy: null,
       turn: 1,
       winner: null,
       lastLog: "Placér dine brikker (klik 2 brikker for at bytte) og tryk 'Klar til Kamp!'",
@@ -160,10 +163,11 @@ export async function launchStrategoMatch({
   }
 
   async function pushStateUpdate(nextState) {
+    latestState = nextState;
     if (vsAI) {
       localState = nextState;
       renderBoard(localState);
-      if (localState.status === "playing" && localState.turn === 2 && !finished) {
+      if (localState.status === "playing" && !localState.pausedBy && localState.turn === 2 && !finished) {
         setTimeout(() => runAiTurn(), 700);
       }
       return;
@@ -176,8 +180,37 @@ export async function launchStrategoMatch({
     }
   }
 
+  async function togglePauseState(forcePause = null) {
+    const st = vsAI ? localState : latestState;
+    if (!st || st.status === "finished" || st.status === "closed" || st.status === "waiting") return;
+    const currentlyPaused = Boolean(st.pausedBy);
+    const nextPaused = forcePause === null ? !currentlyPaused : Boolean(forcePause);
+    if (nextPaused === currentlyPaused) return;
+    playSound("pop");
+    const nextState = {
+      ...st,
+      pausedBy: nextPaused ? user.name : null,
+      lastLog: nextPaused
+        ? `⏸️ ${ctx.getDisplayName(user.name)} satte spillet på pause.`
+        : `▶️ ${ctx.getDisplayName(user.name)} genoptog kampen!`,
+      updatedAtMs: Date.now()
+    };
+    await pushStateUpdate(nextState);
+  }
+
+  async function handleCloseRoomNow() {
+    if (vsAI) {
+      if (onRequestExit) onRequestExit();
+      return;
+    }
+    if (!confirm("Vil du lukke dette Stratego-rum permanent?")) return;
+    playSound("pop");
+    await closeStrategoRoom(ctx, gameId);
+    if (onRequestExit) onRequestExit();
+  }
+
   function runAiTurn() {
-    if (!localState || localState.status !== "playing" || localState.turn !== 2 || finished) return;
+    if (!localState || localState.status !== "playing" || localState.pausedBy || localState.turn !== 2 || finished) return;
     const aiKeys = Object.keys(localState.board).filter((k) => localState.board[k].side === 2);
     const allChoices = [];
     for (const k of aiKeys) {
@@ -285,14 +318,22 @@ export async function launchStrategoMatch({
 
   function renderBoard(state) {
     if (!state) return;
+    latestState = state;
     mySide = state.p2 === user.name ? 2 : 1;
     const opponentName = mySide === 1 ? state.p2 : state.p1;
     const opponentDisp = opponentName ? ctx.getDisplayName(opponentName) : "Venter på modstander...";
+    const isPaused = Boolean(state.pausedBy);
 
     hud.setLeft(`♟️ Nisse-Stratego`);
-    if (state.status === "waiting") {
-      hud.setCenter("⏳ Venter på at en klassekammerat deltager...");
+    if (state.status === "closed") {
+      hud.setCenter("🔒 Rummet er lukket");
+      hud.setRight("Afsluttet");
+    } else if (state.status === "waiting") {
+      hud.setCenter("⏳ Venter på modstander...");
       hud.setRight("Live 2-Skærms Kamp");
+    } else if (isPaused) {
+      hud.setCenter(`⏸️ PAUSE (${ctx.getDisplayName(state.pausedBy)})`);
+      hud.setRight(`Mod: ${opponentDisp}`);
     } else if (state.status === "setup") {
       hud.setCenter("🛠️ OPSTILLINGSFASE");
       hud.setRight(`Mod: ${opponentDisp}`);
@@ -306,27 +347,56 @@ export async function launchStrategoMatch({
       hud.setRight("Kamp slut");
     }
 
+    // Closed room screen
+    if (state.status === "closed") {
+      const closedByDisp = state.closedBy ? ctx.getDisplayName(state.closedBy) : "værten";
+      stageEl.innerHTML = `
+        <div style="height:100%; display:flex; align-items:center; justify-content:center; padding:24px;">
+          <div style="max-width:440px; text-align:center;">
+            <div style="font-size:3rem; margin-bottom:10px;">🔒♟️</div>
+            <h2 style="font-size:1.45rem; font-weight:900; margin-bottom:8px;">Stratego-rummet blev lukket</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">
+              Rummet blev lukket af <strong>${escapeHtml(closedByDisp)}</strong>.
+            </p>
+            <button type="button" id="stratBackAfterCloseBtn" class="btn btn-gold">← Tilbage til Minigames</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("stratBackAfterCloseBtn")?.addEventListener("click", () => {
+        if (onRequestExit) onRequestExit();
+      });
+      return;
+    }
+
     // Waiting for Player 2 screen
     if (state.status === "waiting") {
       stageEl.innerHTML = `
         <div style="height:100%; display:flex; align-items:center; justify-content:center; padding:24px;">
           <div style="max-width:480px; text-align:center;">
-            <div style="font-size:3.5rem; margin-bottom:10px;">♟️🔴</div>
-            <h2 style="font-size:1.6rem; font-weight:900; margin-bottom:8px;">Nisse-Stratego Bord er Åbent!</h2>
-            <p style="color:var(--text-muted); margin-bottom:20px;">
-              Bed en klassekammerat på en anden skærm åbne <strong>🎮 Minigames</strong> og klikke på <strong>"⚔️ Deltag i Nisse-Stratego!"</strong>
+            <div style="font-size:3.2rem; margin-bottom:10px;">♟️🔴</div>
+            <h2 style="font-size:1.5rem; font-weight:900; margin-bottom:8px;">Nisse-Stratego Rum er Åbent!</h2>
+            <p style="color:var(--text-muted); margin-bottom:16px; font-size:0.9rem;">
+              Bed en klassekammerat på en anden skærm åbne <strong>🎮 Minigames</strong> og klikke på <strong>"⚔️ Deltag på din skærm!"</strong>
             </p>
-            <div style="color:var(--gold-light); font-weight:800; font-size:0.95rem;">
+            <div style="color:var(--gold-light); font-weight:800; font-size:0.92rem; margin-bottom:22px;">
               ⏳ Venter i realtid på modstander...
+            </div>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" id="stratWaitLeaveBtn" class="btn btn-outline btn-sm">🚪 Forlad (behold rum åbent)</button>
+              <button type="button" id="stratWaitCloseBtn" class="btn btn-outline btn-sm" style="border-color:rgba(244,63,94,0.55); color:#fecdd3;">🗑️ Luk rum</button>
             </div>
           </div>
         </div>
       `;
+      document.getElementById("stratWaitLeaveBtn")?.addEventListener("click", () => {
+        if (onRequestExit) onRequestExit();
+      });
+      document.getElementById("stratWaitCloseBtn")?.addEventListener("click", handleCloseRoomNow);
       return;
     }
 
     const validTargetsMap = new Map();
-    if (state.status === "playing" && state.turn === mySide && selectedKey) {
+    if (state.status === "playing" && !isPaused && state.turn === mySide && selectedKey) {
       getValidMoves(state.board, selectedKey, mySide).forEach((m) => validTargetsMap.set(m.key, m.type));
     }
 
@@ -390,17 +460,26 @@ export async function launchStrategoMatch({
             ${escapeHtml(state.lastLog || "Kæmp om modstanderens 🚩 Juletræ!")}
           </div>
 
-          <div id="strategoGrid" class="stratego-grid">
+          ${
+            isPaused && state.status !== "finished"
+              ? `<div class="stratego-pause-banner">
+                   <span>⏸️ Kampen er på pause (${escapeHtml(ctx.getDisplayName(state.pausedBy))})</span>
+                   <button type="button" id="stratResumeInlineBtn" class="btn btn-gold btn-sm">▶ Genoptag</button>
+                 </div>`
+              : ""
+          }
+
+          <div id="strategoGrid" class="stratego-grid ${isPaused ? "is-paused" : ""}">
             ${cellsHtml.join("")}
           </div>
 
           ${
             state.status === "setup"
-              ? `<div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
-                   <button type="button" id="stratShuffleBtn" class="btn btn-outline btn-sm" ${myReady ? "disabled" : ""}>
-                     🎲 Bland mine brikker
+              ? `<div style="display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap;">
+                   <button type="button" id="stratShuffleBtn" class="btn btn-outline btn-sm" ${myReady || isPaused ? "disabled" : ""}>
+                     🎲 Bland brikker
                    </button>
-                   <button type="button" id="stratReadyBtn" class="btn btn-gold btn-sm" ${myReady ? "disabled" : ""}>
+                   <button type="button" id="stratReadyBtn" class="btn btn-gold btn-sm" ${myReady || isPaused ? "disabled" : ""}>
                      ${myReady ? "⏳ Venter på modstander..." : "✅ Klar til Kamp!"}
                    </button>
                  </div>`
@@ -410,11 +489,26 @@ export async function launchStrategoMatch({
           ${
             state.status === "finished"
               ? `<div style="text-align:center; margin-top:14px;">
-                   <div style="font-size:1.3rem; font-weight:900; color:var(--gold-light); margin-bottom:8px;">
+                   <div style="font-size:1.25rem; font-weight:900; color:var(--gold-light); margin-bottom:10px;">
                      🏆 ${escapeHtml(ctx.getDisplayName(state.winner))} VANDT KAMPEN!
                    </div>
+                   <button type="button" id="stratDoneExitBtn" class="btn btn-gold btn-sm">← Tilbage til Minigames</button>
                  </div>`
-              : ""
+              : `<div class="stratego-match-controls">
+                   <button type="button" id="stratPauseToggleBtn" class="btn btn-outline btn-sm">
+                     ${isPaused ? "▶ Genoptag" : "⏸ Pause"}
+                   </button>
+                   <button type="button" id="stratLeaveMatchBtn" class="btn btn-outline btn-sm">
+                     🚪 ${vsAI ? "Forlad" : "Forlad (behold rum)"}
+                   </button>
+                   ${
+                     !vsAI
+                       ? `<button type="button" id="stratCloseRoomBtn" class="btn btn-outline btn-sm" style="border-color:rgba(244,63,94,0.55); color:#fecdd3;">
+                            🗑️ Luk rum
+                          </button>`
+                       : ""
+                   }
+                 </div>`
           }
         </div>
 
@@ -472,10 +566,21 @@ export async function launchStrategoMatch({
       });
     }
 
+    // Bind Pause / Leave / Close Room Controls
+    document.getElementById("stratResumeInlineBtn")?.addEventListener("click", () => togglePauseState(false));
+    document.getElementById("stratPauseToggleBtn")?.addEventListener("click", () => togglePauseState(null));
+    document.getElementById("stratLeaveMatchBtn")?.addEventListener("click", () => {
+      if (onRequestExit) onRequestExit();
+    });
+    document.getElementById("stratCloseRoomBtn")?.addEventListener("click", handleCloseRoomNow);
+    document.getElementById("stratDoneExitBtn")?.addEventListener("click", () => {
+      if (onRequestExit) onRequestExit();
+    });
+
     // Bind Cell Clicks
     document.getElementById("strategoGrid").addEventListener("click", async (e) => {
       const cell = e.target.closest(".strat-cell");
-      if (!cell || state.status === "finished") return;
+      if (!cell || state.status === "finished" || state.status === "closed" || isPaused) return;
       const key = cell.getAttribute("data-cell");
       if (LAKES.has(key)) return;
 
@@ -541,16 +646,63 @@ export async function launchStrategoMatch({
     });
   }
 
-  return () => {
-    finished = true;
-    if (unsubscribe) unsubscribe();
+  return {
+    cleanup: () => {
+      finished = true;
+      if (unsubscribe) unsubscribe();
+    },
+    setPaused: (p) => togglePauseState(Boolean(p)),
+    isPaused: () => Boolean((vsAI ? localState : latestState)?.pausedBy),
+    togglePause: () => togglePauseState(null),
+    closeRoom: () => handleCloseRoomNow()
   };
 }
 
-// Helper to create a new Firebase Stratego room
+// Helper to close/delete a Stratego room cleanly
+export async function closeStrategoRoom(ctx, gameId) {
+  const user = ctx.getCurrentUser();
+  if (!user || !gameId || !ctx.isFirebase()) return;
+  const db = ctx.getDb();
+  const { doc, setDoc } = ctx.getFirestoreApi();
+  await setDoc(
+    doc(db, "nisse_stratego_games", gameId),
+    {
+      status: "closed",
+      closedBy: user.name,
+      pausedBy: null,
+      updatedAtMs: Date.now()
+    },
+    { merge: true }
+  );
+}
+
+// Helper to create a new Firebase Stratego room (ENFORCES MAX 1 ACTIVE ROOM PER PLAYER!)
 export async function createStrategoRoom(ctx) {
   const user = ctx.getCurrentUser();
   if (!user) return null;
+
+  if (ctx.isFirebase()) {
+    const db = ctx.getDb();
+    const { collection, getDocs } = ctx.getFirestoreApi();
+    try {
+      const snap = await getDocs(collection(db, "nisse_stratego_games"));
+      const now = Date.now();
+      let existingId = null;
+      snap.forEach((d) => {
+        const data = d.data();
+        const age = now - (data.createdAtMs || 0);
+        const isActive = data.status === "waiting" || data.status === "setup" || data.status === "playing";
+        if (isActive && age < 25 * 60 * 1000 && data.p1 === user.name) {
+          existingId = d.id;
+        }
+      });
+      if (existingId) {
+        return { gameId: existingId, alreadyExists: true };
+      }
+    } catch (e) {
+      console.warn("Kunne ikke tjekke eksisterende Stratego-rum:", e);
+    }
+  }
 
   const gameId = "strat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   const p1Pieces = createShuffledArmyForSide(1);
@@ -563,6 +715,7 @@ export async function createStrategoRoom(ctx) {
     p1Ready: false,
     p2Ready: false,
     status: "waiting",
+    pausedBy: null,
     turn: 1,
     winner: null,
     createdAtMs: Date.now(),
@@ -576,7 +729,7 @@ export async function createStrategoRoom(ctx) {
     const { doc, setDoc } = ctx.getFirestoreApi();
     await setDoc(doc(db, "nisse_stratego_games", gameId), newGame);
   }
-  return gameId;
+  return { gameId, alreadyExists: false };
 }
 
 export async function joinStrategoRoom(ctx, gameId) {

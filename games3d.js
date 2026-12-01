@@ -3,7 +3,7 @@
 // Spil 1: 3D Slæde-Jagt DX (Kæmpe verden, Dag/Nat-cyklus, Hop, Powerups & Onde Ånder!)
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
-import { playSound } from "./sound.js?v=15";
+import { playSound } from "./sound.js?v=16";
 
 let cachedThree = null;
 
@@ -293,12 +293,10 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
       <div id="sleighPowerupBanner" style="position:absolute; top:16px; left:50%; transform:translateX(-50%); z-index:22; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; pointer-events:none;"></div>
 
       <!-- Radar Minimap -->
-      <canvas id="sleighRadarCanvas" width="144" height="144"
-        style="position:absolute; bottom:20px; left:20px; z-index:20; border-radius:50%; border:1.5px solid rgba(232,194,107,0.65); background:rgba(5,16,11,0.78); box-shadow:0 10px 28px rgba(0,0,0,0.55);">
-      </canvas>
+      <canvas id="sleighRadarCanvas" class="sleigh-radar-canvas" width="144" height="144"></canvas>
 
-      <div style="position:absolute; bottom:22px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(5,16,11,0.72); border:1px solid rgba(255,255,255,0.14); padding:7px 16px; border-radius:999px; font-size:0.78rem; color:#e2e8f0; pointer-events:none; white-space:nowrap;">
-        <strong>WASD / Pile</strong> Styr &nbsp;•&nbsp; <strong>Mellemrum</strong> Hop! &nbsp;•&nbsp; Saml 🎁 & Powerups (⚡🧲🛡️) – pas på 👻 Onde Ånder!
+      <div class="game-desktop-hint">
+        <strong>WASD / Pile</strong> Styr &nbsp;•&nbsp; <strong>Mellemrum</strong> Hop! &nbsp;•&nbsp; <strong>P / Esc</strong> Pause &nbsp;•&nbsp; Saml 🎁 & Powerups (⚡🧲🛡️)
       </div>
 
       <!-- Touch Controls -->
@@ -524,12 +522,14 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
   let magnetTimer = 0;
   let shieldTimer = 0;
   let finished = false;
+  let paused = false;
   let animId = null;
   let timerId = null;
 
   const keys = { left: false, right: false, up: false, down: false };
 
   function triggerSleighJump(power = 0.42) {
+    if (paused || finished) return;
     if (sleighY <= 0.08) {
       sleighVy = power;
       playSound("jump");
@@ -537,6 +537,7 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
   }
 
   const onKeyDown = (e) => {
+    if (paused) return;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
@@ -702,6 +703,10 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
   function animate() {
     if (finished) return;
     animId = requestAnimationFrame(animate);
+    if (paused) {
+      renderer.render(scene, camera);
+      return;
+    }
     clockTime += 0.016;
 
     // Update Night -> Day -> Night Cycle
@@ -907,6 +912,7 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
 
   animId = requestAnimationFrame(animate);
   timerId = setInterval(() => {
+    if (paused || finished) return;
     timeLeft -= 1;
     elapsedSeconds += 1;
 
@@ -924,6 +930,13 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
     }
   }, 1000);
 
+  function setPaused(nextPaused) {
+    paused = Boolean(nextPaused);
+    if (paused) {
+      keys.left = keys.right = keys.up = keys.down = false;
+    }
+  }
+
   function cleanup() {
     finished = true;
     window.removeEventListener("keydown", onKeyDown);
@@ -933,7 +946,7 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish) {
     if (timerId) clearInterval(timerId);
     renderer.dispose();
   }
-  return cleanup;
+  return { cleanup, setPaused, isPaused: () => paused };
 }
 
 // ============================================================================
@@ -951,8 +964,8 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
   stageEl.innerHTML = `
     <div id="surfersMount" style="position:relative; width:100%; height:100%; overflow:hidden; touch-action:none;">
       <div id="surfersPowerupBar" style="position:absolute; top:16px; left:50%; transform:translateX(-50%); z-index:22; display:flex; gap:8px; pointer-events:none;"></div>
-      <div style="position:absolute; bottom:22px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(5,16,11,0.74); border:1px solid rgba(255,255,255,0.14); padding:7px 16px; border-radius:999px; font-size:0.78rem; color:#e2e8f0; pointer-events:none; white-space:nowrap;">
-        <strong>← →</strong> Skift spor &nbsp;•&nbsp; <strong>↑ / Mellemrum</strong> Hop (også op på togtage!) &nbsp;•&nbsp; <strong>↓</strong> Duk under istap-portaler
+      <div class="game-desktop-hint">
+        <strong>← →</strong> Skift spor &nbsp;•&nbsp; <strong>↑ / Mellemrum</strong> Hop &nbsp;•&nbsp; <strong>↓</strong> Duk &nbsp;•&nbsp; <strong>P / Esc</strong> Pause
       </div>
       <div class="touch-controls-bar" id="surfersTouchBar">
         <button type="button" class="touch-pad-btn" data-act="left">◀</button>
@@ -1202,6 +1215,7 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
   let magnetTimer = 0;
   let superJumpTimer = 0;
   let finished = false;
+  let paused = false;
   let animId = null;
 
   const totalScore = () => Math.floor(distance / 4) + bonusPoints;
@@ -1219,13 +1233,13 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
   updateHud();
 
   function moveLeft() {
-    if (!finished && currentLane > 0) { currentLane -= 1; playSound("slide"); }
+    if (!paused && !finished && currentLane > 0) { currentLane -= 1; playSound("slide"); }
   }
   function moveRight() {
-    if (!finished && currentLane < 2) { currentLane += 1; playSound("slide"); }
+    if (!paused && !finished && currentLane < 2) { currentLane += 1; playSound("slide"); }
   }
   function doJump() {
-    if (finished) return;
+    if (paused || finished) return;
     if (playerVy === 0) {
       playerVy = superJumpTimer > 0 ? 0.56 : 0.43;
       rollTimer = 0;
@@ -1233,13 +1247,14 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
     }
   }
   function doRoll() {
-    if (finished) return;
+    if (paused || finished) return;
     rollTimer = 38;
     if (playerY > 0.1) playerVy = -0.35;
     playSound("pop");
   }
 
   const onKeyDown = (e) => {
+    if (paused) return;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) e.preventDefault();
     if (e.code === "ArrowLeft" || e.code === "KeyA") moveLeft();
     if (e.code === "ArrowRight" || e.code === "KeyD") moveRight();
@@ -1292,6 +1307,10 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
   function animate() {
     if (finished) return;
     animId = requestAnimationFrame(animate);
+    if (paused) {
+      renderer.render(scene, camera);
+      return;
+    }
 
     // Very smooth, gradual speed ramp from 0.27 -> 0.72!
     runSpeed = Math.min(0.72, runSpeed + 0.000085);
@@ -1459,6 +1478,10 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
 
   animId = requestAnimationFrame(animate);
 
+  function setPaused(nextPaused) {
+    paused = Boolean(nextPaused);
+  }
+
   function cleanup() {
     finished = true;
     window.removeEventListener("keydown", onKeyDown);
@@ -1466,5 +1489,5 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish) {
     if (animId) cancelAnimationFrame(animId);
     renderer.dispose();
   }
-  return cleanup;
+  return { cleanup, setPaused, isPaused: () => paused };
 }

@@ -1,9 +1,9 @@
 // ============================================================================
 // 🎮 NISSE-ARKADEN: FULLSCREEN 3D-SPIL & 2-SKÆRMS MULTIPLAYER NISSE-STRATEGO
 // ============================================================================
-import { playSound } from "./sound.js?v=15";
-import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=15";
-import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom } from "./stratego.js?v=15";
+import { playSound } from "./sound.js?v=16";
+import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=16";
+import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=16";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v4";
 const LOCAL_LEADERBOARD_KEY = "nisse_local_leaderboard_v4";
@@ -41,13 +41,28 @@ let arcadeCtx = {
   navigateToPage: () => {}
 };
 
-let activeCleanup = null;
+let activeGameCtrl = null;
 let strategoLobbyUnsub = null;
 
 export function initArcadeSystem(contextCallbacks) {
   arcadeCtx = { ...arcadeCtx, ...contextCallbacks };
 
   document.getElementById("closeFullscreenGameBtn").addEventListener("click", closeFullscreenGame);
+  document.getElementById("fsPauseBtn")?.addEventListener("click", handlePauseButtonClick);
+  document.getElementById("fsResumeBtn")?.addEventListener("click", () => setFullscreenPaused(false));
+  document.getElementById("fsQuitFromPauseBtn")?.addEventListener("click", closeFullscreenGame);
+
+  // Keyboard shortcut: P or Escape pauses/resumes active 3D game!
+  window.addEventListener("keydown", (e) => {
+    const overlay = document.getElementById("fullscreenGameOverlay");
+    if (!overlay || overlay.classList.contains("hidden") || !activeGameCtrl) return;
+    if (e.code === "Escape" || e.code === "KeyP") {
+      if (activeGameCtrl.isStratego) return; // Stratego uses inline / HUD button
+      e.preventDefault();
+      setFullscreenPaused(!activeGameCtrl.isPaused());
+    }
+  });
+
   document.getElementById("startChallengeBtn").addEventListener("click", handleCreateChallengeClick);
   document.getElementById("refreshChallengesBtn").addEventListener("click", () => {
     playSound("pop");
@@ -209,26 +224,32 @@ function renderLiveStrategoRooms(rooms) {
       const p1Disp = arcadeCtx.getDisplayName(r.p1);
       const isMine = user && (r.p1 === user.name || r.p2 === user.name);
       const isWaiting = r.status === "waiting";
+      const isPaused = Boolean(r.pausedBy);
 
       return `
         <div class="live-room-strip">
-          <div>
+          <div style="min-width: 0; flex: 1;">
             <span style="font-size:0.72rem; font-weight:900; color:var(--gold-light); text-transform:uppercase;">
-              ${isWaiting ? "🟢 ÅBENT BORD (VENTER PÅ MODSTANDER)" : "⚔️ IGANGVÆRENDE KAMP"}
+              ${isPaused ? "⏸️ SAT PÅ PAUSE" : isWaiting ? "🟢 ÅBENT BORD (VENTER PÅ MODSTANDER)" : "⚔️ IGANGVÆRENDE KAMP"}
             </span>
-            <div style="font-size:0.95rem; font-weight:800;">
+            <div style="font-size:0.94rem; font-weight:800; word-break:break-word;">
               ♟️ <strong>${escapeHtml(p1Disp)}</strong> ${r.p2 ? `vs. <strong>${escapeHtml(arcadeCtx.getDisplayName(r.p2))}</strong>` : "venter på en modstander!"}
             </div>
           </div>
-          ${
-            isMine
-              ? `<button type="button" class="btn btn-gold btn-sm" data-rejoin-stratego="${escapeHtml(r.id)}">
-                   ▶ Åbn Kampen
-                 </button>`
-              : `<button type="button" class="btn btn-gold btn-sm" data-join-stratego="${escapeHtml(r.id)}">
-                   ⚔️ Deltag på din skærm!
-                 </button>`
-          }
+          <div class="live-room-actions">
+            ${
+              isMine
+                ? `<button type="button" class="btn btn-gold btn-sm" data-rejoin-stratego="${escapeHtml(r.id)}">
+                     ▶ Åbn
+                   </button>
+                   <button type="button" class="btn btn-outline btn-sm" style="border-color:rgba(244,63,94,0.55); color:#fecdd3;" data-close-stratego="${escapeHtml(r.id)}">
+                     🗑️ Luk rum
+                   </button>`
+                : `<button type="button" class="btn btn-gold btn-sm" data-join-stratego="${escapeHtml(r.id)}">
+                     ⚔️ Deltag på din skærm!
+                   </button>`
+            }
+          </div>
         </div>
       `;
     })
@@ -236,6 +257,14 @@ function renderLiveStrategoRooms(rooms) {
 }
 
 async function handleStrategoLobbyClick(e) {
+  const closeBtn = e.target.closest("[data-close-stratego]");
+  if (closeBtn) {
+    const gameId = closeBtn.getAttribute("data-close-stratego");
+    if (!confirm("Vil du lukke dette Stratego-rum permanent?")) return;
+    playSound("pop");
+    await closeStrategoRoom(arcadeCtx, gameId);
+    return;
+  }
   const joinBtn = e.target.closest("[data-join-stratego]");
   if (joinBtn) {
     playSound("reveal");
@@ -259,23 +288,58 @@ async function handleHostLiveStratego() {
     return;
   }
   playSound("reveal");
-  const gameId = await createStrategoRoom(arcadeCtx);
-  if (gameId) {
-    launchFullscreenStratego(gameId, false);
+  const res = await createStrategoRoom(arcadeCtx);
+  if (!res || !res.gameId) return;
+  if (res.alreadyExists) {
+    alert("Du har allerede et aktivt Nisse-Stratego rum (man kan maks. have 1 rum ad gangen)! Åbner dit eksisterende rum — du kan lukke det derinde med '🗑️ Luk rum'.");
   }
+  launchFullscreenStratego(res.gameId, false);
 }
 
 // ============================================================================
-// FULLSCREEN GAME SHELL (100vw x 100vh UNTIL PLAYER EXITS!)
+// FULLSCREEN GAME SHELL (100vw x 100dvh + PAUSE & LEAVE!)
 // ============================================================================
-function openFullscreenShell(titleText) {
-  if (activeCleanup) {
-    activeCleanup();
-    activeCleanup = null;
+function setFullscreenPaused(nextPaused) {
+  if (!activeGameCtrl) return;
+  if (activeGameCtrl.isStratego) {
+    if (typeof activeGameCtrl.setPaused === "function") activeGameCtrl.setPaused(nextPaused);
+    return;
+  }
+  if (typeof activeGameCtrl.setPaused === "function") {
+    activeGameCtrl.setPaused(nextPaused);
+  }
+  const pauseOverlay = document.getElementById("fsPauseOverlay");
+  const pauseBtn = document.getElementById("fsPauseBtn");
+  if (pauseOverlay) pauseOverlay.classList.toggle("hidden", !nextPaused);
+  if (pauseBtn) pauseBtn.textContent = nextPaused ? "▶ Fortsæt" : "⏸ Pause";
+  playSound("pop");
+}
+
+function handlePauseButtonClick() {
+  if (!activeGameCtrl) return;
+  if (activeGameCtrl.isStratego && typeof activeGameCtrl.togglePause === "function") {
+    activeGameCtrl.togglePause();
+    return;
+  }
+  const currentlyPaused = typeof activeGameCtrl.isPaused === "function" ? activeGameCtrl.isPaused() : false;
+  setFullscreenPaused(!currentlyPaused);
+}
+
+function openFullscreenShell(titleText, showPauseBtn = true) {
+  if (activeGameCtrl && typeof activeGameCtrl.cleanup === "function") {
+    activeGameCtrl.cleanup();
+    activeGameCtrl = null;
   }
   const overlay = document.getElementById("fullscreenGameOverlay");
   overlay.classList.remove("hidden");
+  document.getElementById("fsPauseOverlay")?.classList.add("hidden");
   document.body.style.overflow = "hidden";
+
+  const pauseBtn = document.getElementById("fsPauseBtn");
+  if (pauseBtn) {
+    pauseBtn.classList.toggle("hidden", !showPauseBtn);
+    pauseBtn.textContent = "⏸ Pause";
+  }
 
   const hudLeft = document.getElementById("fsHudLeft");
   const hudCenter = document.getElementById("fsHudCenter");
@@ -297,10 +361,11 @@ function openFullscreenShell(titleText) {
 
 function closeFullscreenGame() {
   playSound("pop");
-  if (activeCleanup) {
-    activeCleanup();
-    activeCleanup = null;
+  if (activeGameCtrl && typeof activeGameCtrl.cleanup === "function") {
+    activeGameCtrl.cleanup();
+    activeGameCtrl = null;
   }
+  document.getElementById("fsPauseOverlay")?.classList.add("hidden");
   document.getElementById("fullscreenGameOverlay").classList.add("hidden");
   document.getElementById("fullscreenGameStage").innerHTML = "";
   document.body.style.overflow = "";
@@ -308,28 +373,33 @@ function closeFullscreenGame() {
 }
 
 async function launchFullscreenStratego(gameId, vsAI) {
-  const { stageEl, hud } = openFullscreenShell("♟️ Nisse-Stratego");
-  activeCleanup = await launchStrategoMatch({
+  const { stageEl, hud } = openFullscreenShell("♟️ Nisse-Stratego", true);
+  const ctrl = await launchStrategoMatch({
     stageEl,
     hud,
     gameId,
     vsAI,
     ctx: arcadeCtx,
+    onRequestExit: () => closeFullscreenGame(),
     onWinRecorded: async (winnerName) => {
       await recordLeaderboardScore(winnerName, "stratego", null, true);
       const user = arcadeCtx.getCurrentUser();
       if (user && winnerName === user.name && typeof arcadeCtx.onGameReward === "function") {
-        await arcadeCtx.onGameReward("stratego", 120, true);
+        await arcadeCtx.onGameReward("stratego", 0, true);
       }
     }
   });
+  activeGameCtrl = { ...ctrl, isStratego: true };
 }
 
 async function launchFullscreen3DGame(config) {
   const meta = GAME_META[config.gameId] || GAME_META.sleigh3d;
-  const { stageEl, hud } = openFullscreenShell(meta.title);
+  const { stageEl, hud } = openFullscreenShell(meta.title, true);
 
   const onGameFinished = async (finalScore) => {
+    document.getElementById("fsPauseOverlay")?.classList.add("hidden");
+    document.getElementById("fsPauseBtn")?.classList.add("hidden");
+    activeGameCtrl = null;
     const user = arcadeCtx.getCurrentUser();
     if (!user) return;
 
@@ -380,7 +450,13 @@ async function launchFullscreen3DGame(config) {
     const rewardBannerHtml = rewardSummary
       ? `
         <div style="margin: 14px auto 20px; padding: 14px 16px; border-radius: 16px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.34); color: #e0f2fe; font-size: 0.9rem;">
-          <div style="font-weight: 800; margin-bottom: 3px;">⛄ Snemands-Belønning: +${rewardSummary.pointsEarned} ❄️ Sne-Point!</div>
+          <div style="font-weight: 800; margin-bottom: 3px;">
+            ${
+              rewardSummary.pointsEarned > 0
+                ? `❄️ Belønning for din score: +${rewardSummary.pointsEarned} Sne-Point!`
+                : `❄️ 0 Sne-Point — få en højere score for at tjene point!`
+            }
+          </div>
           ${rewardSummary.unlockedItem ? `<div style="color: #fde68a; font-weight: 800;">🎁 BONUS TØJ-DROP: Du vandt ${rewardSummary.unlockedItem.emoji} ${escapeHtml(rewardSummary.unlockedItem.name)}!</div>` : ""}
           ${rewardSummary.leveledUpBalls ? `<div style="color: #6ee7b7; font-weight: 800;">✨ NYT LEVEL: Din snemand voksede til ${rewardSummary.leveledUpBalls} kugler!</div>` : ""}
         </div>
@@ -390,9 +466,9 @@ async function launchFullscreen3DGame(config) {
     stageEl.innerHTML = `
       <div style="height:100%; display:flex; align-items:center; justify-content:center; padding:24px;">
         <div style="max-width:480px; text-align:center;">
-          <div style="font-size:3.6rem; margin-bottom:10px;">⛄🏆</div>
-          <h2 style="font-size:1.7rem; font-weight:900; margin-bottom:8px; color:#fff;">${escapeHtml(headline)}</h2>
-          <p style="color:var(--text-muted); margin-bottom:14px; font-size:0.95rem;">${escapeHtml(subtitle)}</p>
+          <div style="font-size:3.2rem; margin-bottom:10px;">⛄🏆</div>
+          <h2 style="font-size:1.55rem; font-weight:900; margin-bottom:8px; color:#fff;">${escapeHtml(headline)}</h2>
+          <p style="color:var(--text-muted); margin-bottom:14px; font-size:0.92rem;">${escapeHtml(subtitle)}</p>
           ${rewardBannerHtml}
           <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
             <button type="button" id="fsPlayAgainBtn" class="btn btn-gold">🔄 Spil igen</button>
@@ -408,9 +484,11 @@ async function launchFullscreen3DGame(config) {
   };
 
   if (config.gameId === "sleigh3d") {
-    activeCleanup = await start3DSleighWorldGame(stageEl, hud, onGameFinished);
+    const ctrl = await start3DSleighWorldGame(stageEl, hud, onGameFinished);
+    activeGameCtrl = { ...ctrl, isStratego: false };
   } else {
-    activeCleanup = await startChristmasSurfersGame(stageEl, hud, onGameFinished);
+    const ctrl = await startChristmasSurfersGame(stageEl, hud, onGameFinished);
+    activeGameCtrl = { ...ctrl, isStratego: false };
   }
 }
 
