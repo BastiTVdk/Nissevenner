@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -844,14 +844,21 @@
       </section>
 
       <!-- ====================================================================
-           PAGE: JULEBUTIK (RIGTIG WEBSHOP + REKLAME-KARRUSEL + LIMITED + TRY-ON!)
+           PAGE: JULEBUTIK (KARRUSEL HELT ØVERST -> SAMLET LIMITED -> FIGURER -> KATALOG!)
            ==================================================================== -->
       <section id="pageShop" class="app-page hidden">
-        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <!-- TOP HERO REKLAME-KARRUSEL (ALTID ALLERØVERST I SHOPPEN!) -->
+        <div class="shop-carousel-wrap" aria-label="Udvalgte tilbud og Limited Editions">
+          <div id="shopCarouselTrack" class="shop-carousel-track"></div>
+          <button type="button" id="shopCarouselPrev" class="carousel-nav-btn prev" aria-label="Forrige">‹</button>
+          <button type="button" id="shopCarouselNext" class="carousel-nav-btn next" aria-label="Næste">›</button>
+          <div id="shopCarouselDots" class="carousel-dots-row"></div>
+        </div>
+
+        <div class="page-header-block" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
           <div>
             <span class="kicker-label" style="color: var(--gold-light);">Klassens Webshop</span>
             <h1 class="page-h1">Julebutikken</h1>
-            <p class="page-lead">Prøv tøj og Limited Editions direkte på din figur inden du køber.</p>
           </div>
           <div id="shopPointsBadge" class="points-pill-badge" style="font-size: 0.9rem; padding: 7px 14px;">
             0 Sne
@@ -866,12 +873,16 @@
 
         <div id="shopToastAlert" class="alert alert-success hidden"></div>
 
-        <!-- TOP HERO REKLAME-KARRUSEL (Limited Editions & Udvalgte Varer!) -->
-        <div class="shop-carousel-wrap" aria-label="Udvalgte tilbud og Limited Editions">
-          <div id="shopCarouselTrack" class="shop-carousel-track"></div>
-          <button type="button" id="shopCarouselPrev" class="carousel-nav-btn prev" aria-label="Forrige">‹</button>
-          <button type="button" id="shopCarouselNext" class="carousel-nav-btn next" aria-label="Næste">›</button>
-          <div id="shopCarouselDots" class="carousel-dots-row"></div>
+        <!-- SAMLET LIMITED EDITION SEKTION (ALLE LIMITED VARER SAMLET ÉT STED!) -->
+        <div id="shopLimitedSection" class="frosted-panel shop-limited-panel" style="padding: 20px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+            <div>
+              <span class="kicker-label" style="color: var(--ice-light); margin-bottom: 2px;">Begrænset Antal • Først til Mølle</span>
+              <h2 style="font-size: 1.3rem;">Limited Edition</h2>
+            </div>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Når lageret rammer 0, bliver varen udsolgt</span>
+          </div>
+          <div id="shopLimitedGrid" class="webshop-products-grid"></div>
         </div>
 
         <!-- EKSKLUSIVE FIGURER (NISSEN & NISSEPIGEN — 5.000 SNE!) -->
@@ -879,18 +890,18 @@
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
             <div>
               <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">Sjældne Figurer</span>
-              <h2 style="font-size: 1.25rem;">Eksklusive Figurer (5.000 Sne)</h2>
+              <h2 style="font-size: 1.25rem;">Eksklusive Figurer</h2>
             </div>
             <span style="font-size: 0.78rem; color: var(--text-muted);">Klik på en figur for at prøve den og købe</span>
           </div>
           <div id="shopExclusiveFiguresGrid" class="shop-figures-grid"></div>
         </div>
 
-        <!-- WEBSHOP KATALOG (Filtreret efter figur & kategori) -->
+        <!-- ALMINDELIGT WEBSHOP KATALOG (Uden spredte Limited-varer!) -->
         <div class="frosted-panel" style="padding: 20px;">
           <div style="margin-bottom: 16px;">
             <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold-light); margin-bottom: 8px;">
-              Kollektion & Filter
+              Fast Sortiment • Vælg Figur & Kategori
             </div>
             <div id="shopFigureFilterBar" class="wardrobe-cat-tabs" style="margin-bottom: 10px;"></div>
             <div id="shopCategoryFilterBar" class="wardrobe-cat-tabs" style="margin-bottom: 0;"></div>
@@ -1225,13 +1236,14 @@
             </div>
           </div>
 
-          <!-- 5 Clean Control Center Navigation Tabs -->
+          <!-- 6 Clean Control Center Navigation Tabs -->
           <div class="profile-subtabs-bar" style="margin-bottom: 20px;">
-            <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">👥 Elever & Kontrol</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">📅 Julekalender</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">🎉 Afslørings-Show</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabSheetsBtn">📋 Google Sheets</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabGamesBtn">🎮 Spil & Rekorder</button>
+            <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">Elever & Sne</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabShopBtn">Julebutik (Priser & Varer)</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">Julekalender</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">Afslørings-Show</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabSheetsBtn">Google Sheets</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabGamesBtn">Spil & Rekorder</button>
           </div>
 
           <!-- Admin Panel 1: Elever, Live Figurer, Giv Point & Smid Af -->
@@ -1335,16 +1347,102 @@
             </div>
           </div>
 
-          <!-- Admin Panel 5: 🎮 Minigames & Sne-Point Overblik -->
+          <!-- Admin Panel 5: Minigames & Sne-Point Overblik -->
           <div id="adminGamesPanel" class="frosted-panel hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
               <div>
-                <h2 style="font-size: 1.35rem;">🎮 Klassens Sne-Point & Snemands-Top</h2>
-                <p style="font-size: 0.84rem; color: var(--text-muted);">Se hvem i klassen der har flest Sne-Point, flest kugler og hvilken figur de bruger!</p>
+                <h2 style="font-size: 1.35rem;">Klassens Sne & Top-Liste</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">Se hvem i klassen der har flest Sne, flest kugler og hvilken figur de bruger.</p>
               </div>
-              <button id="refreshAdminGamesBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+              <button id="refreshAdminGamesBtn" type="button" class="btn btn-outline btn-sm">Opdatér</button>
             </div>
             <div id="adminGamesOverviewContainer"></div>
+          </div>
+
+          <!-- Admin Panel 6: Julemandens Julebutik-Manager (Priser, Lager, Tilføj & Fjern varer!) -->
+          <div id="adminShopPanel" class="frosted-panel hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+              <div>
+                <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">Live Webshop-Kontrol</span>
+                <h2 style="font-size: 1.35rem;">Administrér Julebutikken</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">
+                  Ændr priser, sæt begrænset antal (Limited), skjul/fjern varer eller opret helt nye ting i klassens Julebutik.
+                </p>
+              </div>
+              <button id="adminShopRefreshBtn" type="button" class="btn btn-outline btn-sm">Opdatér Shop</button>
+            </div>
+
+            <div id="adminShopToast" class="alert alert-success hidden"></div>
+
+            <!-- Opret helt ny vare -->
+            <div class="trade-builder-col" style="margin-bottom: 20px;">
+              <div class="trade-step-heading" style="margin-bottom: 10px;">Tilføj ny vare til Julebutikken</div>
+              <form id="adminAddShopItemForm" class="admin-shop-add-grid">
+                <div>
+                  <label class="form-label" for="adminNewItemName" style="font-size: 0.76rem;">Varenavn</label>
+                  <input id="adminNewItemName" type="text" maxlength="48" class="text-input" placeholder="F.eks. Pyrus-Nissehue" required />
+                </div>
+                <div>
+                  <label class="form-label" for="adminNewItemCat" style="font-size: 0.76rem;">Kategori</label>
+                  <select id="adminNewItemCat" class="select-input">
+                    <option value="hat">Snemand / Nisse • Hue & Hat</option>
+                    <option value="scarf">Snemand / Nisse • Halstørklæde</option>
+                    <option value="face">Snemand / Nisse • Briller & Stil</option>
+                    <option value="outfit">Snemand • Tøj & Knapper</option>
+                    <option value="hand">Snemand / Nisse • I Hånden</option>
+                    <option value="bauble_pattern">Julekugle • Mønster</option>
+                    <option value="bauble_top">Julekugle • Top & Ophæng</option>
+                    <option value="bauble_glow">Julekugle • Effekt & Glød</option>
+                    <option value="angel_wings">Engel • Vinger</option>
+                    <option value="angel_halo">Engel • Glorie</option>
+                    <option value="angel_prop">Engel • I Hånden</option>
+                    <option value="limited_aura">Alle Figurer • Limited Aura</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" for="adminNewItemStyle" style="font-size: 0.76rem;">Udseende på figuren</label>
+                  <select id="adminNewItemStyle" class="select-input"></select>
+                </div>
+                <div>
+                  <label class="form-label" for="adminNewItemCost" style="font-size: 0.76rem;">Pris i Sne</label>
+                  <input id="adminNewItemCost" type="number" min="0" max="99999" value="250" class="text-input" required />
+                </div>
+                <div>
+                  <label class="form-label" for="adminNewItemStock" style="font-size: 0.76rem;">Maks. antal (0 = ubegrænset)</label>
+                  <input id="adminNewItemStock" type="number" min="0" max="999" value="0" class="text-input" />
+                </div>
+                <div>
+                  <label class="form-label" for="adminNewItemDate" style="font-size: 0.76rem;">Limited-dato (valgfri, f.eks. 12-03)</label>
+                  <input id="adminNewItemDate" type="text" maxlength="5" class="text-input" placeholder="MM-DD (tom = altid)" />
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <label class="form-label" for="adminNewItemDesc" style="font-size: 0.76rem;">Kort beskrivelse (valgfri)</label>
+                  <input id="adminNewItemDesc" type="text" maxlength="140" class="text-input" placeholder="F.eks. Eksklusiv julehue kun i klassen!" />
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <button type="submit" class="btn btn-gold btn-sm">Tilføj vare til Julebutikken</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Eksklusive figurer priser -->
+            <div style="margin-bottom: 18px;">
+              <div style="font-size: 0.76rem; font-weight: 800; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
+                Eksklusive Figurer (Pris i Sne)
+              </div>
+              <div id="adminShopFiguresList"></div>
+            </div>
+
+            <!-- Alle shop-varer med pris, lager & fjern/gendan -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                <div style="font-size: 0.76rem; font-weight: 800; color: var(--ice-light); text-transform: uppercase; letter-spacing: 0.08em;">
+                  Alle Varer i Julebutikken
+                </div>
+                <input id="adminShopSearchInput" type="search" class="text-input" style="max-width: 240px; padding: 7px 11px; font-size: 0.82rem;" placeholder="Søg vare..." />
+              </div>
+              <div id="adminShopItemsList"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1641,6 +1739,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=17"></script>
+  <script type="module" src="./app.js?v=18"></script>
 </body>
 </html>

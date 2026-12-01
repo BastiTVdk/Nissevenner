@@ -79,98 +79,107 @@ export function getEffectiveMonthDay() {
 export const SNOWMAN_CATALOG = {
   hat: [
     { id: "nissehue_red", name: "Rød Nissehue", emoji: "🎅", cost: 0, starter: true },
-    { id: "nissehue_ice", name: "Nordlys-Nissehue", emoji: "❄️", cost: 60 },
-    { id: "beanie", name: "Hygge-Strikkehue", emoji: "🧶", cost: 75 },
-    { id: "antlers", name: "Rudolf Gevir", emoji: "🦌", cost: 95 },
-    { id: "tophat", name: "Gentleman Tophat", emoji: "🎩", cost: 120 },
-    { id: "nissehue_gold", name: "Guld-Nissehue", emoji: "✨", cost: 160 },
-    { id: "halo", name: "Jule-Glorie", emoji: "😇", cost: 210 },
-    { id: "crown", name: "Snemands-Krone", emoji: "👑", cost: 260, maxStock: 4, limitedTag: "KUN 4 STK." }
+    { id: "nissehue_ice", name: "Nordlys-Nissehue", emoji: "❄️", cost: 160 },
+    { id: "beanie", name: "Hygge-Strikkehue", emoji: "🧶", cost: 190 },
+    { id: "antlers", name: "Rudolf Gevir", emoji: "🦌", cost: 260 },
+    { id: "tophat", name: "Gentleman Tophat", emoji: "🎩", cost: 340 },
+    { id: "nissehue_gold", name: "Guld-Nissehue", emoji: "✨", cost: 460 },
+    { id: "halo", name: "Jule-Glorie", emoji: "😇", cost: 580 },
+    {
+      id: "tinka_hat",
+      name: "Tinka-Nissehue",
+      emoji: "🧶",
+      cost: 200,
+      maxStock: 2,
+      limitedTag: "KUN 2 STK.",
+      desc: "Den legendariske strikkede Tinka-nissehue med nordisk mønster og lang kvast! Kun 2 stk. i hele klassen."
+    },
+    { id: "crown", name: "Snemands-Krone", emoji: "👑", cost: 850, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   scarf: [
     { id: "none", name: "Ingen", emoji: "➖", cost: 0, starter: true },
-    { id: "scarf_red", name: "Rød/Hvid Stribet", emoji: "🧣", cost: 50 },
-    { id: "scarf_emerald", name: "Smaragdgrøn Strik", emoji: "💚", cost: 70 },
-    { id: "bowtie", name: "Festlig Rød Sløjfe", emoji: "🎀", cost: 85 },
-    { id: "scarf_gold", name: "Champagne Silke", emoji: "✨", cost: 125 },
-    { id: "scarf_aurora", name: "Nordlys-Tørklæde", emoji: "🌌", cost: 185, maxStock: 5, limitedTag: "LIMITED" }
+    { id: "scarf_red", name: "Rød/Hvid Stribet", emoji: "🧣", cost: 140 },
+    { id: "scarf_emerald", name: "Smaragdgrøn Strik", emoji: "💚", cost: 185 },
+    { id: "bowtie", name: "Festlig Rød Sløjfe", emoji: "🎀", cost: 240 },
+    { id: "scarf_gold", name: "Champagne Silke", emoji: "✨", cost: 360 },
+    { id: "scarf_aurora", name: "Nordlys-Tørklæde", emoji: "🌌", cost: 560, maxStock: 5, limitedTag: "LIMITED" }
   ],
   face: [
     { id: "classic", name: "Klassisk", emoji: "🥕", cost: 0, starter: true },
-    { id: "shades", name: "Cool Solbriller", emoji: "🕶️", cost: 80 },
-    { id: "gold_glasses", name: "Guld-Briller", emoji: "👓", cost: 95 },
-    { id: "ski_goggles", name: "Alpe-Skibriller", emoji: "🥽", cost: 135 },
-    { id: "santa_beard", name: "Julemands-Skæg", emoji: "🎅", cost: 155 },
-    { id: "star_eyes", name: "Stjerne-Øjne", emoji: "⭐", cost: 180 }
+    { id: "shades", name: "Cool Solbriller", emoji: "🕶️", cost: 220 },
+    { id: "gold_glasses", name: "Guld-Briller", emoji: "👓", cost: 280 },
+    { id: "ski_goggles", name: "Alpe-Skibriller", emoji: "🥽", cost: 380 },
+    { id: "santa_beard", name: "Julemands-Skæg", emoji: "🎅", cost: 440 },
+    { id: "star_eyes", name: "Stjerne-Øjne", emoji: "⭐", cost: 520 }
   ],
   outfit: [
     { id: "coal", name: "Klassiske Kulknapper", emoji: "⚫", cost: 0, starter: true },
-    { id: "sweater", name: "Strik-Julesweater", emoji: "🧶", cost: 90 },
-    { id: "vest", name: "Nisse-Jakke & Bælte", emoji: "🎄", cost: 135 },
-    { id: "fairy_lights", name: "Glødende Lyskæde", emoji: "💡", cost: 165 },
-    { id: "tuxedo", name: "Gallasmoking", emoji: "🤵", cost: 195 },
-    { id: "cape", name: "Super-Nisse Kappe", emoji: "🦸", cost: 230, maxStock: 4, limitedTag: "KUN 4 STK." }
+    { id: "sweater", name: "Strik-Julesweater", emoji: "🧶", cost: 250 },
+    { id: "vest", name: "Nisse-Jakke & Bælte", emoji: "🎄", cost: 360 },
+    { id: "fairy_lights", name: "Glødende Lyskæde", emoji: "💡", cost: 460 },
+    { id: "tuxedo", name: "Gallasmoking", emoji: "🤵", cost: 560 },
+    { id: "cape", name: "Super-Nisse Kappe", emoji: "🦸", cost: 720, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   hand: [
     { id: "twigs", name: "Ingen / Standard", emoji: "🌿", cost: 0, starter: true },
-    { id: "candycane", name: "Kæmpe Sukkerstok", emoji: "🍬", cost: 65 },
-    { id: "cocoa", name: "Varm Kakao", emoji: "☕", cost: 85 },
-    { id: "gift", name: "Hemmelig Julegave", emoji: "🎁", cost: 110 },
-    { id: "lantern", name: "Glødende Lygte", emoji: "🏮", cost: 150 },
-    { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 260, maxStock: 3, limitedTag: "KUN 3 STK." }
+    { id: "candycane", name: "Kæmpe Sukkerstok", emoji: "🍬", cost: 175 },
+    { id: "cocoa", name: "Varm Kakao", emoji: "☕", cost: 230 },
+    { id: "gift", name: "Hemmelig Julegave", emoji: "🎁", cost: 310 },
+    { id: "lantern", name: "Glødende Lygte", emoji: "🏮", cost: 420 },
+    { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 950, maxStock: 3, limitedTag: "KUN 3 STK." }
   ],
 
   // JULEKUGLENS EGNE ACCESSORIES
   bauble_pattern: [
     { id: "bp_zigzag", name: "Klassisk Guld-Bånd", emoji: "〰️", cost: 0, starter: true },
-    { id: "bp_snowflakes", name: "Snefnug-Krystal", emoji: "❄️", cost: 55 },
-    { id: "bp_polka", name: "Glimmer-Prikker", emoji: "⚪", cost: 65 },
-    { id: "bp_stars", name: "Stjernehimmel", emoji: "⭐", cost: 80 },
-    { id: "bp_stripes", name: "Sukkerstok-Striber", emoji: "🍬", cost: 95 },
-    { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 135, maxStock: 4, limitedTag: "LIMITED" }
+    { id: "bp_snowflakes", name: "Snefnug-Krystal", emoji: "❄️", cost: 150 },
+    { id: "bp_polka", name: "Glimmer-Prikker", emoji: "⚪", cost: 190 },
+    { id: "bp_stars", name: "Stjernehimmel", emoji: "⭐", cost: 250 },
+    { id: "bp_stripes", name: "Sukkerstok-Striber", emoji: "🍬", cost: 310 },
+    { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 520, maxStock: 4, limitedTag: "LIMITED" }
   ],
   bauble_top: [
     { id: "bt_goldcap", name: "Klassisk Guld-Top", emoji: "🔔", cost: 0, starter: true },
-    { id: "bt_bow", name: "Rød Fløjlssløjfe", emoji: "🎀", cost: 50 },
-    { id: "bt_nissehue", name: "Rød Nissehue", emoji: "🎅", cost: 70 },
-    { id: "bt_star", name: "Krystal-Stjerne", emoji: "🌟", cost: 100 },
-    { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 155, maxStock: 4, limitedTag: "KUN 4 STK." }
+    { id: "bt_bow", name: "Rød Fløjlssløjfe", emoji: "🎀", cost: 145 },
+    { id: "bt_nissehue", name: "Rød Nissehue", emoji: "🎅", cost: 210 },
+    { id: "bt_star", name: "Krystal-Stjerne", emoji: "🌟", cost: 320 },
+    { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 620, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   bauble_glow: [
     { id: "bg_soft", name: "Blød Glasglans", emoji: "✨", cost: 0, starter: true },
-    { id: "bg_frost", name: "Frost-Krystaller", emoji: "🧊", cost: 70 },
-    { id: "bg_stardust", name: "Stjernestøv-Aura", emoji: "🌠", cost: 110 },
-    { id: "bg_prism", name: "Regnbue-Prisme", emoji: "🌈", cost: 150 }
+    { id: "bg_frost", name: "Frost-Krystaller", emoji: "🧊", cost: 210 },
+    { id: "bg_stardust", name: "Stjernestøv-Aura", emoji: "🌠", cost: 340 },
+    { id: "bg_prism", name: "Regnbue-Prisme", emoji: "🌈", cost: 480 }
   ],
 
   // JULE-ENGLENS EGNE ACCESSORIES (ALLE TEGNET I HÅNDEN MED SKARP VEKTOR-GRAFIK!)
   angel_wings: [
     { id: "aw_white", name: "Klassiske Hvide Vinger", emoji: "🕊️", cost: 0, starter: true },
-    { id: "aw_gold", name: "Gyldne Fjer-Vinger", emoji: "✨", cost: 75 },
-    { id: "aw_ice", name: "Krystal-Isvinger", emoji: "❄️", cost: 110 },
-    { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 160, maxStock: 4, limitedTag: "KUN 4 STK." }
+    { id: "aw_gold", name: "Gyldne Fjer-Vinger", emoji: "✨", cost: 240 },
+    { id: "aw_ice", name: "Krystal-Isvinger", emoji: "❄️", cost: 360 },
+    { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 680, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   angel_halo: [
     { id: "ah_gold", name: "Klassisk Guld-Glorie", emoji: "😇", cost: 0, starter: true },
-    { id: "ah_stars", name: "Stjerne-Glorie", emoji: "⭐", cost: 80 },
-    { id: "ah_diamond", name: "Diamant-Glorie", emoji: "💎", cost: 125 },
-    { id: "ah_sun", name: "Strålende Sol-Glorie", emoji: "☀️", cost: 170, maxStock: 4, limitedTag: "LIMITED" }
+    { id: "ah_stars", name: "Stjerne-Glorie", emoji: "⭐", cost: 250 },
+    { id: "ah_diamond", name: "Diamant-Glorie", emoji: "💎", cost: 390 },
+    { id: "ah_sun", name: "Strålende Sol-Glorie", emoji: "☀️", cost: 640, maxStock: 4, limitedTag: "LIMITED" }
   ],
   angel_prop: [
     { id: "ap_star", name: "Gylden Julestjerne", emoji: "🌟", cost: 0, starter: true },
-    { id: "ap_heart", name: "Flettet Julehjerte", emoji: "❤️", cost: 60 },
-    { id: "ap_harp", name: "Himmelsk Harpe", emoji: "🎵", cost: 80 },
-    { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "✨", cost: 100 },
-    { id: "ap_lantern", name: "Glødende Julelygte", emoji: "🏮", cost: 120 },
-    { id: "ap_candycane", name: "Sukkerstok-Stav", emoji: "🍬", cost: 90 },
-    { id: "ap_gift", name: "Gylden Julegave", emoji: "🎁", cost: 115 }
+    { id: "ap_heart", name: "Flettet Julehjerte", emoji: "❤️", cost: 170 },
+    { id: "ap_harp", name: "Himmelsk Harpe", emoji: "🎵", cost: 240 },
+    { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "✨", cost: 320 },
+    { id: "ap_lantern", name: "Glødende Julelygte", emoji: "🏮", cost: 390 },
+    { id: "ap_candycane", name: "Sukkerstok-Stav", emoji: "🍬", cost: 270 },
+    { id: "ap_gift", name: "Gylden Julegave", emoji: "🎁", cost: 350 }
   ],
 
   // GUD (Eksklusivt for William!)
   god_aura: [
     { id: "ga_sunburst", name: "Gylden Solstråle", emoji: "☀️", cost: 0, starter: true },
-    { id: "ga_lightning", name: "Torden-Lyn", emoji: "⚡", cost: 80 },
-    { id: "ga_cosmos", name: "Galakse-Glød", emoji: "🌌", cost: 140 }
+    { id: "ga_lightning", name: "Torden-Lyn", emoji: "⚡", cost: 260 },
+    { id: "ga_cosmos", name: "Galakse-Glød", emoji: "🌌", cost: 450 }
   ],
 
   // LIMITED EDITION UNIVERSAL AURA & EFFEKTER (VIRKER PÅ ALLE FIGURER!)
@@ -180,7 +189,7 @@ export const SNOWMAN_CATALOG = {
       id: "lim_dec1_frost",
       name: "1. Dec: Frost-Krystal Glorie",
       emoji: "❄️",
-      cost: 95,
+      cost: 380,
       maxStock: 5,
       limitedDate: "12-01",
       limitedTag: "1. DEC LIMITED",
@@ -191,7 +200,7 @@ export const SNOWMAN_CATALOG = {
       id: "lim_dec2_aurora",
       name: "2. Dec: Nordlys-Krystal & Stjerne-Ring",
       emoji: "🌌",
-      cost: 120,
+      cost: 480,
       maxStock: 5,
       limitedDate: "12-02",
       limitedTag: "2. DEC LIMITED",
@@ -202,7 +211,7 @@ export const SNOWMAN_CATALOG = {
       id: "lim_gold_storm",
       name: "Gylden Stjernestorm-Aura",
       emoji: "✨",
-      cost: 180,
+      cost: 750,
       maxStock: 3,
       limitedTag: "KUN 3 STK.",
       universal: true,
@@ -211,7 +220,9 @@ export const SNOWMAN_CATALOG = {
   ]
 };
 
-export const AVATAR_TYPES = [
+// Keep an immutable baseline snapshot so Julemanden's live shop config can cleanly override/add/remove items!
+const BASE_CATALOG_SNAPSHOT = JSON.parse(JSON.stringify(SNOWMAN_CATALOG));
+const BASE_FIGURES_SNAPSHOT = [
   { id: "snowman", name: "Snemand", emoji: "⛄", desc: "2–5 kugler & fuldt tøjskab", purchaseCost: 0 },
   { id: "bauble", name: "Julekugle", emoji: "🎄", desc: "Blank 3D-glaskugle med mønster", purchaseCost: 0 },
   { id: "angel", name: "Jule-Engel", emoji: "👼", desc: "Lysende vinger, glorie & hånd-ting", purchaseCost: 0 },
@@ -219,6 +230,93 @@ export const AVATAR_TYPES = [
   { id: "nissepige", name: "Nissepigen", emoji: "🧝‍♀️", desc: "Eksklusiv nissepige med fletninger", purchaseCost: 5000, limitedTag: "EKSKLUSIV FIGUR" },
   { id: "god", name: "GUD", emoji: "⚡", desc: "Eksklusivt for William!", onlyForWilliam: true, purchaseCost: 0 }
 ];
+
+export const AVATAR_TYPES = JSON.parse(JSON.stringify(BASE_FIGURES_SNAPSHOT));
+
+// Map custom item IDs -> their chosen visual style template ID so Julemanden's custom items render visibly on avatars!
+const CUSTOM_VISUAL_STYLE_MAP = {};
+
+export function resolveVisualItemId(catId, itemId) {
+  return CUSTOM_VISUAL_STYLE_MAP[`${catId}:${itemId}`] || itemId;
+}
+
+export function applyShopConfigOverrides(config) {
+  const cfg = config && typeof config === "object" ? config : {};
+  const itemOverrides = cfg.itemOverrides || {};
+  const figureOverrides = cfg.figureOverrides || {};
+  const customItems = Array.isArray(cfg.customItems) ? cfg.customItems : [];
+
+  Object.keys(CUSTOM_VISUAL_STYLE_MAP).forEach((k) => delete CUSTOM_VISUAL_STYLE_MAP[k]);
+
+  // Rebuild SNOWMAN_CATALOG cleanly from baseline + overrides + custom items
+  for (const catId of Object.keys(BASE_CATALOG_SNAPSHOT)) {
+    const rebuilt = BASE_CATALOG_SNAPSHOT[catId].map((baseItem) => {
+      const ov = itemOverrides[baseItem.id];
+      if (!ov) return { ...baseItem };
+      const next = { ...baseItem };
+      if (ov.name !== undefined && String(ov.name).trim()) next.name = String(ov.name).trim();
+      if (ov.cost !== undefined && Number.isFinite(Number(ov.cost))) next.cost = Math.max(0, Math.floor(Number(ov.cost)));
+      if (ov.maxStock !== undefined) {
+        const ms = Number(ov.maxStock);
+        if (ms > 0) {
+          next.maxStock = Math.floor(ms);
+          if (!next.limitedTag) next.limitedTag = `KUN ${next.maxStock} STK.`;
+        } else {
+          delete next.maxStock;
+          if (!next.limitedDate) delete next.limitedTag;
+        }
+      }
+      if (ov.limitedDate !== undefined) {
+        if (String(ov.limitedDate).trim()) next.limitedDate = String(ov.limitedDate).trim();
+        else delete next.limitedDate;
+      }
+      if (ov.hidden !== undefined) next.hidden = Boolean(ov.hidden);
+      return next;
+    });
+
+    // Append Julemanden's custom-created items in this category
+    customItems
+      .filter((ci) => ci && ci.catId === catId && ci.id)
+      .forEach((ci) => {
+        const entry = {
+          id: ci.id,
+          name: String(ci.name || "Ny Vare").trim(),
+          emoji: ci.emoji || "✨",
+          cost: Math.max(0, Math.floor(Number(ci.cost) || 100)),
+          desc: ci.desc || "",
+          custom: true,
+          hidden: Boolean(ci.hidden),
+          universal: catId === "limited_aura"
+        };
+        if (Number(ci.maxStock) > 0) {
+          entry.maxStock = Math.floor(Number(ci.maxStock));
+          entry.limitedTag = ci.limitedTag || `KUN ${entry.maxStock} STK.`;
+        }
+        if (ci.limitedDate && String(ci.limitedDate).trim()) {
+          entry.limitedDate = String(ci.limitedDate).trim();
+          entry.limitedTag = ci.limitedTag || "LIMITED";
+        }
+        if (ci.visualStyle) {
+          entry.visualStyle = ci.visualStyle;
+          CUSTOM_VISUAL_STYLE_MAP[`${catId}:${ci.id}`] = ci.visualStyle;
+        }
+        rebuilt.push(entry);
+      });
+
+    SNOWMAN_CATALOG[catId] = rebuilt;
+  }
+
+  // Rebuild AVATAR_TYPES prices
+  AVATAR_TYPES.length = 0;
+  BASE_FIGURES_SNAPSHOT.forEach((fig) => {
+    const ov = figureOverrides[fig.id];
+    const next = { ...fig };
+    if (ov && ov.purchaseCost !== undefined && Number.isFinite(Number(ov.purchaseCost))) {
+      next.purchaseCost = Math.max(0, Math.floor(Number(ov.purchaseCost)));
+    }
+    AVATAR_TYPES.push(next);
+  });
+}
 
 export const AVATAR_COLORS = [
   { id: 0, name: "Klassisk Sne / Rød", swatch: "radial-gradient(circle at 30% 30%, #ffffff, #f43f5e)", snowTop: "#ffffff", snowMid: "#f1f5f9", snowEdge: "#cbd5e1", accent1: "#fb7185", accent2: "#9f1239", glow: "rgba(251, 113, 133, 0.34)" },
@@ -334,8 +432,8 @@ export function getAllCatalogItemsFlat(avatarType = null) {
 export function pickRandomLockedItem(sm) {
   const norm = normalizeSnowmanProfile(sm);
   const owned = new Set(norm.unlockedItems);
-  // Don't randomly drop date-gated Limited Editions or ultra-scarce stock items!
-  const isNormalDrop = (item) => !item.starter && !item.limitedDate && !item.maxStock && !owned.has(item.id);
+  // Don't randomly drop date-gated Limited Editions, scarce stock items, or hidden items!
+  const isNormalDrop = (item) => !item.starter && !item.hidden && !item.limitedDate && !item.maxStock && !owned.has(item.id);
   const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter(isNormalDrop);
   if (currentFigLocked.length) {
     return currentFigLocked[Math.floor(Math.random() * currentFigLocked.length)];
@@ -646,6 +744,16 @@ function renderNisseAvatarSvg(sm, col, uid, sizePx, isGirl = false) {
     hatSvg = `<ellipse cx="100" cy="40" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.5"/>`;
   } else if (sm.hat === "beanie") {
     hatSvg = `<g transform="translate(100, 62)"><path d="M -26 3 A 26 26 0 0 1 26 3 Z" fill="#0d9488"/><rect x="-28" y="-1" width="56" height="9" rx="4.5" fill="#14b8a6"/><circle cx="0" cy="-25" r="7" fill="#fef3c7"/></g>`;
+  } else if (sm.hat === "tinka_hat") {
+    // Iconic Danish Tinka knitted elf hat with Nordic diamond band & long hanging tail!
+    hatSvg = `
+      <g transform="translate(100, 62)">
+        <path d="M -28 4 C -24 -28, 4 -44, 24 -24 C 38 -10, 44 12, 52 24 C 36 16, 26 4, 22 4 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.4"/>
+        <path d="M -24 -4 L -16 -12 L -8 -4 L 0 -12 L 8 -4 L 16 -12 L 22 -4" stroke="#f8fafc" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+        <rect x="-30" y="-2" width="58" height="11" rx="5.5" fill="#d6d3d1" stroke="#991b1b" stroke-width="1.5"/>
+        <path d="M -24 3 L -18 0 L -12 6 L -6 0 L 0 6 L 6 0 L 12 6 L 18 0 L 24 3" stroke="#991b1b" stroke-width="1.6" fill="none"/>
+        <circle cx="53" cy="25" r="7.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      </g>`;
   }
 
   // Hand prop (shares Snowman hand catalog!)
@@ -783,7 +891,12 @@ function renderGodAvatarSvg(sm, col, uid, sizePx) {
 }
 
 export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
-  const sm = normalizeSnowmanProfile(rawSnowman);
+  const norm = normalizeSnowmanProfile(rawSnowman);
+  // Resolve any custom Julemanden-added item IDs to their visual SVG template!
+  const sm = { ...norm };
+  for (const catId of Object.keys(SNOWMAN_CATALOG)) {
+    if (sm[catId]) sm[catId] = resolveVisualItemId(catId, sm[catId]);
+  }
   const col = AVATAR_COLORS[sm.colorIdx] || AVATAR_COLORS[0];
   const uid = `sm${++svgInstanceCounter}`;
 
@@ -1089,6 +1202,16 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
       <g transform="translate(${cx}, ${hatY}) scale(${hs})">
         <ellipse cx="0" cy="-16" rx="22" ry="6.5" fill="none" stroke="#fde047" stroke-width="4.5" opacity="0.95"/>
         <ellipse cx="0" cy="-16" rx="22" ry="6.5" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+      </g>`;
+  } else if (sm.hat === "tinka_hat") {
+    // Iconic Danish Tinka knitted elf hat with Nordic knit pattern & long hanging pom-pom!
+    hatSvg = `
+      <g transform="translate(${cx}, ${hatY}) scale(${hs})">
+        <path d="M -26 3 C -22 -28, 4 -42, 22 -22 C 36 -8, 42 14, 48 26 C 34 17, 24 5, 20 3 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.3"/>
+        <path d="M -22 -5 L -14 -12 L -6 -5 L 2 -12 L 10 -5 L 18 -12" stroke="#f8fafc" stroke-width="2.3" fill="none" stroke-linejoin="round"/>
+        <rect x="-28" y="-3" width="54" height="10.5" rx="5.2" fill="#d6d3d1" stroke="#991b1b" stroke-width="1.4"/>
+        <path d="M -22 2 L -16 -1 L -10 5 L -4 -1 L 2 5 L 8 -1 L 14 5 L 20 2" stroke="#991b1b" stroke-width="1.5" fill="none"/>
+        <circle cx="49" cy="27" r="7.2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
       </g>`;
   }
 

@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=17";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=18";
 import {
   playSound,
   isSoundMuted,
@@ -12,7 +12,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=17";
+} from "./sound.js?v=18";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -22,6 +22,7 @@ import {
   SNOWMAN_CATEGORIES,
   getCategoriesForAvatarType,
   SNOWMAN_CATALOG,
+  applyShopConfigOverrides,
   normalizeSnowmanProfile,
   getMaxUnlockedSnowballs,
   getSnowballTierInfo,
@@ -35,7 +36,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=17";
+} from "./snowman.js?v=18";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -58,6 +59,8 @@ const LOCAL_CALENDAR_KEY = "nisse_local_calendar_v1";
 const LOCAL_TRADES_KEY = "nisse_local_trades_v1";
 const LOCAL_VINTED_KEY = "nisse_local_vinted_v1";
 const LOCAL_SHOP_STOCK_KEY = "nisse_local_shop_stock_v1";
+const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
+let shopConfigData = { itemOverrides: {}, figureOverrides: {}, customItems: [] };
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
@@ -363,8 +366,63 @@ async function initDatabase() {
   }
 
   await ensureDemoDataIfEmpty();
-  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays()]);
+  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays(), loadShopConfig()]);
   await restoreSessionIfAvailable();
+}
+
+async function loadShopConfig() {
+  try {
+    if (isFirebaseConnected) {
+      const { doc, getDoc } = firestoreApi;
+      const snap = await getDoc(doc(db, "nisse_meta", "shop_config"));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        shopConfigData = {
+          itemOverrides: d.itemOverrides || {},
+          figureOverrides: d.figureOverrides || {},
+          customItems: Array.isArray(d.customItems) ? d.customItems : []
+        };
+      }
+    } else {
+      const raw = localStorage.getItem(LOCAL_SHOP_CONFIG_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        shopConfigData = {
+          itemOverrides: d.itemOverrides || {},
+          figureOverrides: d.figureOverrides || {},
+          customItems: Array.isArray(d.customItems) ? d.customItems : []
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("Kunne ikke hente shop_config:", e);
+  }
+  applyShopConfigOverrides(shopConfigData);
+}
+
+async function saveShopConfig(nextCfg) {
+  shopConfigData = {
+    itemOverrides: nextCfg.itemOverrides || {},
+    figureOverrides: nextCfg.figureOverrides || {},
+    customItems: Array.isArray(nextCfg.customItems) ? nextCfg.customItems : []
+  };
+  applyShopConfigOverrides(shopConfigData);
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "shop_config"), {
+      ...shopConfigData,
+      updatedAt: new Date().toISOString()
+    });
+  } else {
+    localStorage.setItem(LOCAL_SHOP_CONFIG_KEY, JSON.stringify(shopConfigData));
+  }
+
+  renderShopCarousel();
+  renderShopLimitedSection();
+  renderExclusiveFiguresShowcase();
+  renderShopCatalog();
+  renderSnowmanStudio();
 }
 
 async function ensureDemoDataIfEmpty() {
@@ -1129,11 +1187,14 @@ export function navigateToPage(pageId) {
       activeShopFigure = getMySnowman().avatarType || "snowman";
       shopFigureInitialized = true;
     }
-    subscribeToShopStock();
-    subscribeToClassTrades();
-    renderShopCarousel();
-    renderExclusiveFiguresShowcase();
-    renderShopCatalog();
+    loadShopConfig().then(() => {
+      subscribeToShopStock();
+      subscribeToClassTrades();
+      renderShopCarousel();
+      renderShopLimitedSection();
+      renderExclusiveFiguresShowcase();
+      renderShopCatalog();
+    });
   } else if (targetPage === "trade") {
     subscribeToClassTrades();
     subscribeToVintedListings();
@@ -1608,6 +1669,7 @@ async function saveMySnowman(nextSnowman) {
 
   renderHomeSnowmanWidget();
   renderSnowmanStudio();
+  renderShopLimitedSection();
   renderShopCatalog();
   renderExclusiveFiguresShowcase();
   renderShopCarousel();
@@ -2216,6 +2278,7 @@ function subscribeToShopStock() {
         shopStockMap = next;
         if (currentMainPage === "shop") {
           renderShopCarousel();
+          renderShopLimitedSection();
           renderShopCatalog();
         }
       });
@@ -2264,7 +2327,37 @@ function getLimitedDateStatus(item) {
   return { available: false, status: "ended", label: "Udløbet Limited" };
 }
 
-// ---------- HERO REKLAME-KARRUSEL IN WEBSHOP ----------
+function isItemLimited(item) {
+  return Boolean(item && (item.maxStock || item.limitedDate));
+}
+
+function isItemVisibleInShopToday(item) {
+  if (!item || item.starter || item.hidden) return false;
+  if (item.limitedDate) {
+    return getEffectiveMonthDay() === item.limitedDate;
+  }
+  return true;
+}
+
+function getCategoryFigureLabel(catId) {
+  if (catId === "limited_aura") return "Alle figurer";
+  if (catId.startsWith("bauble_")) return "Julekugle";
+  if (catId.startsWith("angel_")) return "Jule-Engel";
+  if (catId.startsWith("god_")) return "GUD";
+  if (catId === "outfit") return "Snemand";
+  return "Snemand / Nisse";
+}
+
+function getPreviewAvatarForCategory(catId, currentAvatarType) {
+  if (catId === "limited_aura") return currentAvatarType;
+  if (catId.startsWith("bauble_")) return "bauble";
+  if (catId.startsWith("angel_")) return "angel";
+  if (catId.startsWith("god_")) return "god";
+  if (catId === "outfit") return "snowman";
+  return currentAvatarType === "nisse" || currentAvatarType === "nissepige" ? currentAvatarType : "snowman";
+}
+
+// ---------- HERO REKLAME-KARRUSEL IN WEBSHOP (ALDRIG SPOILERS FOR I MORGEN!) ----------
 function renderShopCarousel() {
   const track = document.getElementById("shopCarouselTrack");
   const dotsEl = document.getElementById("shopCarouselDots");
@@ -2273,49 +2366,81 @@ function renderShopCarousel() {
   const mySm = getMySnowman();
   const prof = getPersonProfile(currentUser.name);
   const initials = getBaubleInitials(prof.displayName);
+  const todayMD = getEffectiveMonthDay();
 
-  const dec2Item = findItemCatalogEntry("lim_dec2_aurora");
-  const dec2Stock = getStockInfo(dec2Item);
-  const dec2Date = getLimitedDateStatus(dec2Item);
+  const slides = [];
 
-  const dec1Item = findItemCatalogEntry("lim_dec1_frost");
-  const dec1Stock = getStockInfo(dec1Item);
-
-  const slides = [
-    {
-      cls: "slide-dec2",
-      kicker: dec2Date.status === "today" ? "LIMITED EDITION • UDE I DAG (2. DEC)" : "LIMITED EDITION • 2. DECEMBER",
-      title: "Nordlys-Krystal & Stjerne-Ring (Alle Figurer!)",
-      desc: dec2Date.status === "today"
-        ? `Sjælden 2. december-udgave der virker på ALLE figurer! ${dec2Stock.isSoldOut ? "Desværre UDSOLGT." : `Kun ${dec2Stock.remaining} af ${dec2Item.maxStock} tilbage • ${dec2Item.cost} Sne.`}`
-        : `Eksklusiv Limited Edition til alle figurer – åbner i morgen 2. december (${dec2Item.cost} Sne • Kun ${dec2Item.maxStock} stk. i klassen). Prøv den allerede nu!`,
-      btnLabel: "Prøv på din figur",
-      actionAttr: `data-carousel-preview-item="lim_dec2_aurora" data-carousel-preview-cat="limited_aura"`,
-      previewHtml: renderSnowmanSvg({ ...mySm, limited_aura: "lim_dec2_aurora" }, 138, { initials })
-    },
-    {
-      cls: "slide-elf",
-      kicker: "NYE EKSKLUSIVE FIGURER • 5.000 SNE",
-      title: "Bliv Nissen eller Nissepigen!",
-      desc: "Spar Sne op i minigames, quiz og Nisse-Vinted og lås op for de to sjældne Nisse-figurer — fuldt tilpassede i både garderoben og 3D-spillene.",
-      btnLabel: "Prøv Nissen & Nissepigen",
-      actionAttr: `data-carousel-preview-figure="nisse"`,
-      previewHtml: `<div style="display:flex; gap:6px; justify-content:center;">${renderSnowmanSvg({ ...mySm, avatarType: "nisse" }, 96)}${renderSnowmanSvg({ ...mySm, avatarType: "nissepige" }, 96)}</div>`
-    },
-    {
-      cls: "slide-limited",
-      kicker: "BEGRÆNSET LAGER • FØRST TIL MØLLE",
-      title: dec1Stock.isSoldOut ? "Gylden Stjernestorm-Aura" : "1. Dec: Frost-Krystal Glorie",
-      desc: dec1Stock.isSoldOut
-        ? "Flere Limited-varer har begrænset antal i klassen — når lageret rammer 0, står der UDSOLGT!"
-        : `Eksklusiv 1. december-effekt til alle figurer (${dec1Item.cost} Sne • Kun ${dec1Stock.remaining} stk. tilbage).`,
-      btnLabel: "Se & Prøv nu",
-      actionAttr: dec1Stock.isSoldOut
-        ? `data-carousel-preview-item="lim_gold_storm" data-carousel-preview-cat="limited_aura"`
-        : `data-carousel-preview-item="lim_dec1_frost" data-carousel-preview-cat="limited_aura"`,
-      previewHtml: renderSnowmanSvg({ ...mySm, limited_aura: dec1Stock.isSoldOut ? "lim_gold_storm" : "lim_dec1_frost" }, 138, { initials })
+  // 1) Dagens dato-specifikke Limited Edition (vises KUN på selve dagen — f.eks. 1. dec i dag, 2. dec i morgen!)
+  const todaysDateLimited = [];
+  for (const [catId, list] of Object.entries(SNOWMAN_CATALOG)) {
+    for (const item of list) {
+      if (!item.starter && !item.hidden && item.limitedDate && item.limitedDate === todayMD) {
+        todaysDateLimited.push({ ...item, catId });
+      }
     }
-  ];
+  }
+  todaysDateLimited.forEach((it) => {
+    const st = getStockInfo(it);
+    const prevFig = getPreviewAvatarForCategory(it.catId, mySm.avatarType);
+    slides.push({
+      cls: "slide-dec2",
+      kicker: `${it.limitedTag || "DAGENS LIMITED EDITION"} • KUN I DAG`,
+      title: it.name,
+      desc: st.isSoldOut
+        ? `Dagens eksklusive Limited Edition er desværre UDSOLGT i klassen!`
+        : `${it.desc || "Sjælden Limited Edition til dagens Julebutik!"} • ${it.cost} Sne${st.hasLimit ? ` • Kun ${st.remaining} af ${it.maxStock} tilbage` : ""}`,
+      btnLabel: st.isSoldOut ? "Udsolgt" : "Prøv på din figur",
+      actionAttr: `data-carousel-preview-item="${it.id}" data-carousel-preview-cat="${it.catId}"`,
+      previewHtml: renderSnowmanSvg({ ...mySm, avatarType: prevFig, [it.catId]: it.id }, 138, { initials })
+    });
+  });
+
+  // 2) Tinka-Nissehue (200 Sne • Kun 2 stk.!)
+  const tinkaItem = findItemCatalogEntry("tinka_hat");
+  if (tinkaItem && isItemVisibleInShopToday(tinkaItem)) {
+    const tStock = getStockInfo(tinkaItem);
+    slides.push({
+      cls: "slide-limited",
+      kicker: `LIMITED EDITION • KUN ${tinkaItem.maxStock || 2} STK.`,
+      title: tinkaItem.name,
+      desc: tStock.isSoldOut
+        ? "Alle Tinka-Nissehuer er allerede revet væk — tjek Nisse-Vinted genbrug!"
+        : `${tinkaItem.desc || "Den legendariske Tinka-nissehue!"} • ${tinkaItem.cost} Sne • Kun ${tStock.remaining} tilbage!`,
+      btnLabel: tStock.isSoldOut ? "Udsolgt" : `Prøv (${tinkaItem.cost} Sne)`,
+      actionAttr: `data-carousel-preview-item="tinka_hat" data-carousel-preview-cat="hat"`,
+      previewHtml: renderSnowmanSvg({ ...mySm, avatarType: mySm.avatarType === "nisse" || mySm.avatarType === "nissepige" ? mySm.avatarType : "snowman", hat: "tinka_hat" }, 138, { initials })
+    });
+  }
+
+  // 3) Eksklusive Figurer: Nissen & Nissepigen (5.000 Sne)
+  const nisseFig = AVATAR_TYPES.find((f) => f.id === "nisse");
+  const nisseCostLabel = (nisseFig ? nisseFig.purchaseCost : 5000).toLocaleString("da-DK");
+  slides.push({
+    cls: "slide-elf",
+    kicker: `EKSKLUSIVE FIGURER • ${nisseCostLabel} SNE`,
+    title: "Bliv Nissen eller Nissepigen!",
+    desc: "Spar Sne op i minigames, quiz og Nisse-Vinted og lås op for de to sjældne Nisse-figurer — fuldt spillbare i 3D-spillene!",
+    btnLabel: "Prøv Nissen",
+    actionAttr: `data-carousel-preview-figure="nisse"`,
+    previewHtml: `<div style="display:flex; gap:6px; justify-content:center;">${renderSnowmanSvg({ ...mySm, avatarType: "nisse" }, 96)}${renderSnowmanSvg({ ...mySm, avatarType: "nissepige" }, 96)}</div>`
+  });
+
+  // 4) Always-available rare highlight if carousel has < 3 slides
+  if (slides.length < 3) {
+    const goldStorm = findItemCatalogEntry("lim_gold_storm");
+    if (goldStorm && isItemVisibleInShopToday(goldStorm)) {
+      const gStock = getStockInfo(goldStorm);
+      slides.push({
+        cls: "slide-dec2",
+        kicker: `SJÆLDEN LIMITED • ${goldStorm.cost} SNE`,
+        title: goldStorm.name,
+        desc: gStock.isSoldOut ? "Denne sjældne aura er udsolgt!" : `${goldStorm.desc} • Kun ${gStock.remaining} tilbage i klassen.`,
+        btnLabel: "Prøv på din figur",
+        actionAttr: `data-carousel-preview-item="lim_gold_storm" data-carousel-preview-cat="limited_aura"`,
+        previewHtml: renderSnowmanSvg({ ...mySm, limited_aura: "lim_gold_storm" }, 138, { initials })
+      });
+    }
+  }
 
   shopCarouselIdx = ((shopCarouselIdx % slides.length) + slides.length) % slides.length;
   track.innerHTML = slides
@@ -2347,6 +2472,82 @@ function renderShopCarousel() {
 function goToShopCarouselSlide(idx) {
   shopCarouselIdx = idx;
   renderShopCarousel();
+}
+
+// ---------- SAMLET LIMITED EDITION SEKTION (KUN AKTIVE LIMITED I DAG — INGEN SPOILERS!) ----------
+function renderShopLimitedSection() {
+  const section = document.getElementById("shopLimitedSection");
+  const grid = document.getElementById("shopLimitedGrid");
+  if (!grid || !currentUser) return;
+
+  const sm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+  const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
+  const ownedSet = new Set(sm.unlockedItems);
+
+  const limitedItems = [];
+  for (const [catId, list] of Object.entries(SNOWMAN_CATALOG)) {
+    if (catId.startsWith("god_") && !canBeGod) continue;
+    for (const item of list) {
+      if (isItemLimited(item) && isItemVisibleInShopToday(item)) {
+        limitedItems.push({ ...item, catId });
+      }
+    }
+  }
+
+  // Put today's date-limited items & Tinka-Nissehue right at the front!
+  limitedItems.sort((a, b) => {
+    const scoreA = (a.limitedDate ? 100 : 0) + (a.id === "tinka_hat" ? 90 : 0);
+    const scoreB = (b.limitedDate ? 100 : 0) + (b.id === "tinka_hat" ? 90 : 0);
+    return scoreB - scoreA;
+  });
+
+  if (section) section.classList.toggle("hidden", limitedItems.length === 0);
+
+  grid.innerHTML = limitedItems
+    .map((item) => {
+      const owned = ownedSet.has(item.id);
+      const stock = getStockInfo(item);
+      const isSoldOut = !owned && stock.isSoldOut;
+      const previewFig = getPreviewAvatarForCategory(item.catId, sm.avatarType);
+      const previewSm = { ...sm, avatarType: previewFig, [item.catId]: item.id };
+      const thumbSvg = renderSnowmanSvg(previewSm, 78, { initials });
+      const figLabel = getCategoryFigureLabel(item.catId);
+
+      let badgeHtml = "";
+      if (owned) badgeHtml = `<span class="webshop-badge badge-owned">Ejes</span>`;
+      else if (isSoldOut) badgeHtml = `<span class="webshop-badge badge-soldout">Udsolgt</span>`;
+      else badgeHtml = `<span class="webshop-badge badge-limited">${escapeHtml(item.limitedTag || "LIMITED")}</span>`;
+
+      const subLine = owned
+        ? `${figLabel} • I din garderobe`
+        : isSoldOut
+        ? `${figLabel} • Udsolgt`
+        : stock.hasLimit
+        ? `${figLabel} • Kun ${stock.remaining} af ${stock.maxStock} tilbage`
+        : figLabel;
+
+      return `
+        <button
+          type="button"
+          class="webshop-card is-limited ${owned ? "is-owned" : ""} ${isSoldOut ? "is-sold-out" : ""}"
+          data-shop-preview-item="${item.id}"
+          data-shop-preview-cat="${item.catId}"
+        >
+          ${badgeHtml}
+          <div class="webshop-thumb">${thumbSvg}</div>
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 800; line-height: 1.25; margin-bottom: 2px;">${escapeHtml(item.name)}</div>
+            <div style="font-size: 0.69rem; color: var(--text-muted); margin-bottom: 7px;">${escapeHtml(subLine)}</div>
+            <span class="webshop-price-pill">
+              ${owned ? "Ejes • Tag på" : isSoldOut ? "Udsolgt" : `${item.cost} Sne • Prøv`}
+            </span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
 }
 
 function renderExclusiveFiguresShowcase() {
@@ -2400,7 +2601,8 @@ function renderShopCatalog() {
       .join("");
   }
 
-  const figCats = getCategoriesForAvatarType(activeShopFigure);
+  // Exclude limited_aura from standard catalog since ALL Limited items are gathered in the Limited section above!
+  const figCats = getCategoriesForAvatarType(activeShopFigure).filter((c) => c.id !== "limited_aura");
   if (activeShopCategory !== "all" && !figCats.some((c) => c.id === activeShopCategory)) {
     activeShopCategory = "all";
   }
@@ -2427,57 +2629,38 @@ function renderShopCatalog() {
   const items = [];
   catsToShow.forEach((cat) => {
     (SNOWMAN_CATALOG[cat.id] || []).forEach((item) => {
-      if (!item.starter) items.push({ ...item, catId: cat.id, catLabel: cat.label });
+      // ONLY standard non-limited, visible items here (Limited items live cleanly together in #shopLimitedGrid!)
+      if (!isItemLimited(item) && isItemVisibleInShopToday(item)) {
+        items.push({ ...item, catId: cat.id, catLabel: cat.label });
+      }
     });
   });
 
   if (!items.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:var(--text-muted);">Ingen varer i denne kategori endnu.</div>`;
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:var(--text-muted);">Ingen varer i denne kategori lige nu.</div>`;
     return;
   }
 
   grid.innerHTML = items
     .map((item) => {
       const owned = ownedSet.has(item.id);
-      const stock = getStockInfo(item);
-      const dateInfo = getLimitedDateStatus(item);
-      const isSoldOut = !owned && stock.isSoldOut;
-      const isLimited = Boolean(item.maxStock || item.limitedDate);
-
-      // Live miniature try-on preview on the selected figure!
       const previewSm = { ...sm, avatarType: activeShopFigure, [item.catId]: item.id };
       const thumbSvg = renderSnowmanSvg(previewSm, 78, { initials });
-
-      let badgeHtml = "";
-      if (owned) badgeHtml = `<span class="webshop-badge badge-owned">Ejes</span>`;
-      else if (isSoldOut) badgeHtml = `<span class="webshop-badge badge-soldout">Udsolgt</span>`;
-      else if (dateInfo.status === "upcoming") badgeHtml = `<span class="webshop-badge badge-limited">${escapeHtml(dateInfo.label)}</span>`;
-      else if (item.limitedTag) badgeHtml = `<span class="webshop-badge badge-limited">${escapeHtml(item.limitedTag)}</span>`;
-
-      const stockSub = owned
-        ? "I din garderobe"
-        : isSoldOut
-        ? "Udsolgt i klassen"
-        : dateInfo.status === "upcoming"
-        ? `${dateInfo.label} • Prøv nu`
-        : stock.hasLimit
-        ? `Kun ${stock.remaining} tilbage`
-        : item.catLabel;
 
       return `
         <button
           type="button"
-          class="webshop-card ${owned ? "is-owned" : ""} ${isLimited ? "is-limited" : ""} ${isSoldOut ? "is-sold-out" : ""}"
+          class="webshop-card ${owned ? "is-owned" : ""}"
           data-shop-preview-item="${item.id}"
           data-shop-preview-cat="${item.catId}"
         >
-          ${badgeHtml}
+          ${owned ? `<span class="webshop-badge badge-owned">Ejes</span>` : ""}
           <div class="webshop-thumb">${thumbSvg}</div>
           <div>
             <div style="font-size: 0.82rem; font-weight: 800; line-height: 1.25; margin-bottom: 2px;">${escapeHtml(item.name)}</div>
-            <div style="font-size: 0.69rem; color: var(--text-muted); margin-bottom: 7px;">${escapeHtml(stockSub)}</div>
+            <div style="font-size: 0.69rem; color: var(--text-muted); margin-bottom: 7px;">${escapeHtml(owned ? "I din garderobe" : item.catLabel)}</div>
             <span class="webshop-price-pill">
-              ${owned ? "Ejes • Tag på" : isSoldOut ? "Udsolgt" : `${item.cost} Sne • Prøv`}
+              ${owned ? "Ejes • Tag på" : `${item.cost} Sne • Prøv`}
             </span>
           </div>
         </button>
@@ -2530,7 +2713,7 @@ function openShopPreviewModal(target) {
     const owned = sm.unlockedItems.includes(item.id);
     const stock = getStockInfo(item);
     const dateInfo = getLimitedDateStatus(item);
-    const previewFig = item.universal ? sm.avatarType : activeShopFigure;
+    const previewFig = getPreviewAvatarForCategory(target.catId, sm.avatarType);
     const previewSm = { ...sm, avatarType: previewFig, [target.catId]: item.id };
 
     badgeEl.textContent = item.limitedTag ? `Prøverum • ${item.limitedTag}` : "Prøverum • Se den på din figur";
@@ -3335,7 +3518,7 @@ function setupShopAndTradeInteractions() {
     renderShopCatalog();
   });
 
-  document.getElementById("shopItemsGrid")?.addEventListener("click", (e) => {
+  const onPreviewGridClick = (e) => {
     const card = e.target.closest("[data-shop-preview-item]");
     if (!card || !currentUser) return;
     playSound("pop");
@@ -3344,7 +3527,9 @@ function setupShopAndTradeInteractions() {
       itemId: card.getAttribute("data-shop-preview-item"),
       catId: card.getAttribute("data-shop-preview-cat")
     });
-  });
+  };
+  document.getElementById("shopLimitedGrid")?.addEventListener("click", onPreviewGridClick);
+  document.getElementById("shopItemsGrid")?.addEventListener("click", onPreviewGridClick);
 
   // Try-On & Confirm Purchase Modal
   document.getElementById("closeShopPreviewModalBtn")?.addEventListener("click", closeShopPreviewModal);
@@ -4225,9 +4410,12 @@ function renderMySavedNotesList() {
 // 🔐 DEDIKERET NISSECHEF KONTROLCENTER (4-cifret Admin-Kode -> Fuldt Overblik!)
 // ============================================================================
 async function refreshFullAdminControlCenter() {
-  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays()]);
+  await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays(), loadShopConfig()]);
+  subscribeToShopStock();
   initAdminCalendarDaySelector();
   renderAdminCalendarPublishedList();
+  populateAdminNewItemStyleOptions();
+  renderAdminShopManager();
   if (!document.getElementById("sheetPasteInput").value.trim()) loadDemoRowsIntoAdmin();
   await Promise.all([
     renderAdminRegistrationsDashboard(),
@@ -4380,6 +4568,160 @@ async function renderAdminRegistrationsDashboard() {
   if (countBadge) countBadge.textContent = `${registeredCount} / ${classRoster.length} oprettet`;
   const kReg = document.getElementById("adminKpiRegistered");
   if (kReg) kReg.textContent = `${registeredCount} / ${classRoster.length}`;
+}
+
+// ============================================================================
+// JULEMANDENS SHOP-MANAGER (ÆNDR PRISER, LAGER, TILFØJ & FJERN VARER!)
+// ============================================================================
+let adminShopSearchQuery = "";
+
+function showAdminShopToast(msg, isErr = false) {
+  const el = document.getElementById("adminShopToast");
+  if (!el) return;
+  el.className = `alert ${isErr ? "alert-error" : "alert-success"}`;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 4500);
+}
+
+function populateAdminNewItemStyleOptions() {
+  const catSel = document.getElementById("adminNewItemCat");
+  const styleSel = document.getElementById("adminNewItemStyle");
+  if (!catSel || !styleSel) return;
+  const catId = catSel.value || "hat";
+  const templates = (SNOWMAN_CATALOG[catId] || []).filter((it) => !it.starter && !it.custom);
+  styleSel.innerHTML = templates.length
+    ? templates.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (Stil)</option>`).join("")
+    : `<option value="">Standard stil</option>`;
+}
+
+async function adminResetItemSoldCount(itemId) {
+  shopStockMap[itemId] = 0;
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_shop_stock", itemId), { soldCount: 0, updatedAt: new Date().toISOString() }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_SHOP_STOCK_KEY, JSON.stringify(shopStockMap));
+  }
+}
+
+function renderAdminShopManager() {
+  const figsEl = document.getElementById("adminShopFiguresList");
+  const listEl = document.getElementById("adminShopItemsList");
+  if (!listEl) return;
+
+  // 1) Exclusive Figures Price Controls
+  if (figsEl) {
+    const paidFigs = AVATAR_TYPES.filter((f) => f.id === "nisse" || f.id === "nissepige");
+    figsEl.innerHTML = paidFigs
+      .map(
+        (fig) => `
+        <div class="hairline-row" style="gap: 10px;">
+          <div>
+            <strong>${escapeHtml(fig.name)}</strong>
+            <div style="font-size: 0.74rem; color: var(--text-muted);">${escapeHtml(fig.desc)}</div>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="number" min="0" max="999999" class="text-input" data-admin-fig-price-input="${fig.id}" value="${fig.purchaseCost}" style="width: 96px; padding: 6px 8px; font-size: 0.82rem; text-align: center;" />
+            <button type="button" class="btn btn-gold btn-sm" data-admin-save-fig-price="${fig.id}">Gem pris</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  // 2) All Shop Items (Built-in + Julemanden's Custom Items)
+  const q = adminShopSearchQuery.trim().toLowerCase();
+  const rows = [];
+  for (const [catId, items] of Object.entries(SNOWMAN_CATALOG)) {
+    for (const item of items) {
+      if (item.starter) continue;
+      if (q && !item.name.toLowerCase().includes(q) && !catId.toLowerCase().includes(q)) continue;
+      rows.push({ ...item, catId });
+    }
+  }
+
+  listEl.innerHTML = rows
+    .map((item) => {
+      const stock = getStockInfo(item);
+      const figLbl = getCategoryFigureLabel(item.catId);
+      const tags = [];
+      if (item.hidden) tags.push("SKJULT/FJERNET");
+      if (item.custom) tags.push("EGEN VARE");
+      if (item.limitedDate) tags.push(`DATO ${item.limitedDate}`);
+      if (stock.hasLimit) tags.push(`SOLGT ${stock.soldCount}/${stock.maxStock}`);
+
+      return `
+        <div class="hairline-row" style="gap: 10px; opacity: ${item.hidden ? "0.52" : "1"};">
+          <div style="min-width: 170px; flex: 1;">
+            <strong>${escapeHtml(item.name)}</strong>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">
+              ${escapeHtml(figLbl)}${tags.length ? ` • ${escapeHtml(tags.join(" • "))}` : ""}
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <label style="font-size: 0.7rem; color: var(--text-dim);">Pris</label>
+            <input type="number" min="0" max="99999" class="text-input" data-admin-item-cost="${escapeHtml(item.id)}" value="${item.cost}" style="width: 78px; padding: 5px 7px; font-size: 0.8rem; text-align: center;" />
+            <label style="font-size: 0.7rem; color: var(--text-dim);">Maks</label>
+            <input type="number" min="0" max="999" class="text-input" data-admin-item-stock="${escapeHtml(item.id)}" value="${item.maxStock || 0}" style="width: 60px; padding: 5px 7px; font-size: 0.8rem; text-align: center;" title="0 = ubegrænset" />
+            <button type="button" class="btn btn-gold btn-sm" data-admin-save-item="${escapeHtml(item.id)}" data-admin-item-custom="${item.custom ? "1" : "0"}">Gem</button>
+            ${
+              stock.hasLimit && stock.soldCount > 0
+                ? `<button type="button" class="btn btn-outline btn-sm" data-admin-reset-stock="${escapeHtml(item.id)}" title="Nulstil solgt-tæller til 0">Fyld lager</button>`
+                : ""
+            }
+            ${
+              item.custom
+                ? `<button type="button" class="btn btn-outline btn-sm" style="border-color:rgba(244,63,94,0.55); color:#fda4af;" data-admin-delete-custom="${escapeHtml(item.id)}">Slet</button>`
+                : `<button type="button" class="btn btn-outline btn-sm" style="border-color:rgba(244,63,94,0.45); color:#fda4af;" data-admin-toggle-hide="${escapeHtml(item.id)}">${item.hidden ? "Gendan" : "Fjern"}</button>`
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function handleAdminAddShopItem(e) {
+  e.preventDefault();
+  const name = document.getElementById("adminNewItemName").value.trim();
+  const catId = document.getElementById("adminNewItemCat").value;
+  const visualStyle = document.getElementById("adminNewItemStyle").value;
+  const cost = Math.max(0, Math.floor(Number(document.getElementById("adminNewItemCost").value) || 0));
+  const maxStock = Math.max(0, Math.floor(Number(document.getElementById("adminNewItemStock").value) || 0));
+  const limitedDate = document.getElementById("adminNewItemDate").value.trim();
+  const desc = document.getElementById("adminNewItemDesc").value.trim();
+
+  if (!name) return;
+  if (limitedDate && !/^\d{2}-\d{2}$/.test(limitedDate)) {
+    showAdminShopToast("Limited-dato skal skrives som MM-DD (f.eks. 12-03) eller være tom!", true);
+    return;
+  }
+
+  const newItem = {
+    id: "custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+    catId,
+    name,
+    cost,
+    maxStock,
+    limitedDate,
+    limitedTag: maxStock > 0 ? `KUN ${maxStock} STK.` : limitedDate ? "LIMITED" : "",
+    visualStyle,
+    desc,
+    hidden: false
+  };
+
+  const nextCustom = [...(shopConfigData.customItems || []), newItem];
+  await saveShopConfig({ ...shopConfigData, customItems: nextCustom });
+  playSound("unlock");
+  document.getElementById("adminAddShopItemForm").reset();
+  document.getElementById("adminNewItemCost").value = "250";
+  document.getElementById("adminNewItemStock").value = "0";
+  populateAdminNewItemStyleOptions();
+  renderAdminShopManager();
+  showAdminShopToast(`"${name}" er tilføjet til Julebutikken (${cost} Sne)!`);
 }
 
 async function renderAdminGamesOverview() {
@@ -4810,6 +5152,7 @@ function attachEventListeners() {
     renderAdventCalendarGrid();
     renderHomeCalendarIntro();
     renderShopCarousel();
+    renderShopLimitedSection();
     renderShopCatalog();
   });
   document.getElementById("santaTestReturnAdminBtn")?.addEventListener("click", () => {
@@ -4823,6 +5166,7 @@ function attachEventListeners() {
     playSound("slide");
     const list = [
       { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
+      { btn: "adminTabShopBtn", panel: "adminShopPanel", id: "shop" },
       { btn: "adminTabCalendarBtn", panel: "adminCalendarPanel", id: "cal" },
       { btn: "adminTabRevealBtn", panel: "adminRevealPanel", id: "reveal" },
       { btn: "adminTabSheetsBtn", panel: "adminSheetsPanel", id: "sheets" },
@@ -4833,16 +5177,113 @@ function attachEventListeners() {
       document.getElementById(t.panel)?.classList.toggle("hidden", t.id !== id);
     });
     if (id === "reg") renderAdminRegistrationsDashboard();
+    if (id === "shop") { populateAdminNewItemStyleOptions(); renderAdminShopManager(); }
     if (id === "cal") { loadSelectedDayIntoAdminCalendarEditor(); renderAdminCalendarPublishedList(); }
     if (id === "reveal") renderAdminRevealShowDashboard();
     if (id === "games") renderAdminGamesOverview();
   };
 
   document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
+  document.getElementById("adminTabShopBtn")?.addEventListener("click", () => switchAdminTab("shop"));
   document.getElementById("adminTabCalendarBtn").addEventListener("click", () => switchAdminTab("cal"));
   document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
   document.getElementById("adminTabGamesBtn")?.addEventListener("click", () => switchAdminTab("games"));
+
+  // Admin Shop Manager Listeners
+  document.getElementById("adminNewItemCat")?.addEventListener("change", populateAdminNewItemStyleOptions);
+  document.getElementById("adminAddShopItemForm")?.addEventListener("submit", handleAdminAddShopItem);
+  document.getElementById("adminShopSearchInput")?.addEventListener("input", (e) => {
+    adminShopSearchQuery = e.target.value;
+    renderAdminShopManager();
+  });
+  document.getElementById("adminShopRefreshBtn")?.addEventListener("click", async () => {
+    playSound("pop");
+    await loadShopConfig();
+    renderAdminShopManager();
+  });
+
+  document.getElementById("adminShopFiguresList")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-admin-save-fig-price]");
+    if (!btn) return;
+    const figId = btn.getAttribute("data-admin-save-fig-price");
+    const inp = document.querySelector(`[data-admin-fig-price-input="${figId}"]`);
+    if (!inp) return;
+    const nextPrice = Math.max(0, Math.floor(Number(inp.value) || 0));
+    const nextFigOv = { ...(shopConfigData.figureOverrides || {}), [figId]: { purchaseCost: nextPrice } };
+    await saveShopConfig({ ...shopConfigData, figureOverrides: nextFigOv });
+    playSound("unlock");
+    renderAdminShopManager();
+    showAdminShopToast(`Pris på figuren er opdateret til ${nextPrice.toLocaleString("da-DK")} Sne!`);
+  });
+
+  document.getElementById("adminShopItemsList")?.addEventListener("click", async (e) => {
+    const saveBtn = e.target.closest("[data-admin-save-item]");
+    if (saveBtn) {
+      const itemId = saveBtn.getAttribute("data-admin-save-item");
+      const isCustom = saveBtn.getAttribute("data-admin-item-custom") === "1";
+      const row = saveBtn.closest(".hairline-row");
+      const costVal = Math.max(0, Math.floor(Number(row?.querySelector("[data-admin-item-cost]")?.value) || 0));
+      const stockVal = Math.max(0, Math.floor(Number(row?.querySelector("[data-admin-item-stock]")?.value) || 0));
+
+      if (isCustom) {
+        const nextCustom = (shopConfigData.customItems || []).map((ci) =>
+          ci.id === itemId
+            ? { ...ci, cost: costVal, maxStock: stockVal, limitedTag: stockVal > 0 ? `KUN ${stockVal} STK.` : ci.limitedDate ? "LIMITED" : "" }
+            : ci
+        );
+        await saveShopConfig({ ...shopConfigData, customItems: nextCustom });
+      } else {
+        const prevOv = (shopConfigData.itemOverrides || {})[itemId] || {};
+        const nextOv = {
+          ...(shopConfigData.itemOverrides || {}),
+          [itemId]: { ...prevOv, cost: costVal, maxStock: stockVal }
+        };
+        await saveShopConfig({ ...shopConfigData, itemOverrides: nextOv });
+      }
+      playSound("unlock");
+      renderAdminShopManager();
+      showAdminShopToast(`Gemt: ${costVal} Sne${stockVal > 0 ? ` (Limited: maks ${stockVal} stk.)` : " (ubegrænset)"}!`);
+      return;
+    }
+
+    const resetStockBtn = e.target.closest("[data-admin-reset-stock]");
+    if (resetStockBtn) {
+      const itemId = resetStockBtn.getAttribute("data-admin-reset-stock");
+      await adminResetItemSoldCount(itemId);
+      playSound("pop");
+      renderAdminShopManager();
+      showAdminShopToast("Lageret er fyldt op igen (0 solgt)!");
+      return;
+    }
+
+    const toggleHideBtn = e.target.closest("[data-admin-toggle-hide]");
+    if (toggleHideBtn) {
+      const itemId = toggleHideBtn.getAttribute("data-admin-toggle-hide");
+      const prevOv = (shopConfigData.itemOverrides || {})[itemId] || {};
+      const nextHidden = !Boolean(prevOv.hidden);
+      const nextOv = {
+        ...(shopConfigData.itemOverrides || {}),
+        [itemId]: { ...prevOv, hidden: nextHidden }
+      };
+      await saveShopConfig({ ...shopConfigData, itemOverrides: nextOv });
+      playSound("pop");
+      renderAdminShopManager();
+      showAdminShopToast(nextHidden ? "Varen er fjernet fra Julebutikken." : "Varen er gendannet i Julebutikken!");
+      return;
+    }
+
+    const delCustomBtn = e.target.closest("[data-admin-delete-custom]");
+    if (delCustomBtn) {
+      const itemId = delCustomBtn.getAttribute("data-admin-delete-custom");
+      if (!confirm("Vil du slette denne egen-oprettede vare permanent fra Julebutikken?")) return;
+      const nextCustom = (shopConfigData.customItems || []).filter((ci) => ci.id !== itemId);
+      await saveShopConfig({ ...shopConfigData, customItems: nextCustom });
+      playSound("freeze");
+      renderAdminShopManager();
+      showAdminShopToast("Varen blev slettet fra Julebutikken.");
+    }
+  });
 
   document.getElementById("refreshRegistrationsBtn").addEventListener("click", () => { playSound("pop"); renderAdminRegistrationsDashboard(); });
   document.getElementById("refreshRevealNotesBtn").addEventListener("click", () => { playSound("pop"); renderAdminRevealShowDashboard(); });

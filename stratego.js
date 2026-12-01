@@ -1,7 +1,7 @@
 // ============================================================================
 // ♟️ NISSE-STRATEGO (2-Spiller Multiplayer Strategispil på 2 Skærme via Firebase!)
 // ============================================================================
-import { playSound } from "./sound.js?v=17";
+import { playSound } from "./sound.js?v=18";
 
 const LAKES = new Set(["2,1", "3,4"]); // 180-degree symmetric frozen lakes on 6x6 board
 

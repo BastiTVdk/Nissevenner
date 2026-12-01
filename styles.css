@@ -3492,3 +3492,22 @@ h1, h2 {
     height: 86px;
   }
 }
+
+.shop-limited-panel {
+  border-color: rgba(56, 189, 248, 0.34);
+  background:
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(56, 189, 248, 0.12), transparent 62%),
+    rgba(255, 255, 255, 0.038);
+}
+
+.admin-shop-add-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .admin-shop-add-grid {
+    grid-template-columns: 1fr;
+  }
+}
