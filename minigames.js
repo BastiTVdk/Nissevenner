@@ -43,6 +43,8 @@ let arcadeCtx = {
 
 let activeGameCtrl = null;
 let strategoLobbyUnsub = null;
+let activeLeaderboardSort = "sne";
+let cachedLeaderboardEntries = [];
 
 export function initArcadeSystem(contextCallbacks) {
   arcadeCtx = { ...arcadeCtx, ...contextCallbacks };
@@ -95,6 +97,19 @@ export function initArcadeSystem(contextCallbacks) {
       document.getElementById("arcadePanelLeaderboard").classList.toggle("hidden", tab !== "leaderboard");
       document.getElementById("arcadePanelDuels").classList.toggle("hidden", tab !== "duels");
     });
+  });
+
+  // Leaderboard Sort Filter (Sne / XP / Spil / Garderobe)
+  document.getElementById("leaderboardSortBar")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-lb-sort]");
+    if (!btn) return;
+    playSound("pop");
+    activeLeaderboardSort = btn.getAttribute("data-lb-sort") || "sne";
+    document.querySelectorAll("#leaderboardSortBar [data-lb-sort]").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+    });
+    const user = arcadeCtx.getCurrentUser();
+    renderLeaderboardAndPodium(cachedLeaderboardEntries, user ? user.name : "");
   });
 
   document.getElementById("incomingChallengesList").addEventListener("click", handleChallengeListClick);
@@ -711,63 +726,155 @@ function renderChallengesHierarchy(challenges, myName) {
 }
 
 function renderLeaderboardAndPodium(entries, myName) {
+  cachedLeaderboardEntries = Array.isArray(entries) ? entries : [];
   const tbody = document.getElementById("leaderboardBody");
   const podiumEl = document.getElementById("leaderboardPodium");
+  const totalsEl = document.getElementById("leaderboardClassTotals");
+  if (!tbody || !podiumEl) return;
 
-  const myEntry = entries.find((e) => e.name === myName);
+  const entryByName = new Map(cachedLeaderboardEntries.map((e) => [e.name, e]));
+  const myEntry = entryByName.get(myName);
   const prSleigh = document.getElementById("prBadgeSleigh3d");
   const prSurfers = document.getElementById("prBadgeSurfers3d");
   if (prSleigh) prSleigh.textContent = myEntry && myEntry.bestSleigh3d ? `PR: ${myEntry.bestSleigh3d}p` : "PR: -";
   if (prSurfers) prSurfers.textContent = myEntry && myEntry.bestSurfers3d ? `PR: ${myEntry.bestSurfers3d}p` : "PR: -";
 
-  if (!entries.length) {
+  // Merge FULL class roster + any leaderboard records so EVERYONE's Sne, XP, Level & Items appear!
+  const roster = typeof arcadeCtx.getClassRoster === "function" ? arcadeCtx.getClassRoster() : [];
+  const allNames = Array.from(new Set([...roster, ...cachedLeaderboardEntries.map((e) => e.name)])).filter(Boolean);
+
+  if (!allNames.length) {
+    if (totalsEl) totalsEl.innerHTML = "";
     podiumEl.innerHTML = "";
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Ingen rekorder endnu!</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Ingen elever eller rekorder endnu!</td></tr>`;
     return;
   }
 
-  const sorted = [...entries].sort((a, b) => {
-    const winDiff = (b.wins || 0) - (a.wins || 0);
-    if (winDiff !== 0) return winDiff;
-    return ((b.bestSurfers3d || 0) + (b.bestSleigh3d || 0)) - ((a.bestSurfers3d || 0) + (a.bestSleigh3d || 0));
+  let totalClassSne = 0;
+  let totalClassXp = 0;
+  let totalClassItems = 0;
+
+  const merged = allNames.map((name) => {
+    const lb = entryByName.get(name) || {};
+    const prof = typeof arcadeCtx.getPersonProfile === "function" ? arcadeCtx.getPersonProfile(name) : null;
+    const sm = prof?.snowman || { points: 0, xp: 0, unlockedItems: [] };
+    const sne = Number(sm.points) || 0;
+    const xp = Number(sm.xp) || 0;
+    const lvlInfo =
+      typeof arcadeCtx.getXpLevelInfo === "function"
+        ? arcadeCtx.getXpLevelInfo(xp)
+        : { level: Math.floor(xp / 100) + 1, xp };
+    const itemsCount = Array.isArray(sm.unlockedItems) ? sm.unlockedItems.length : 0;
+
+    totalClassSne += sne;
+    totalClassXp += xp;
+    totalClassItems += itemsCount;
+
+    return {
+      name,
+      disp: arcadeCtx.getDisplayName(name),
+      nick: arcadeCtx.getNickname(name),
+      sm,
+      sne,
+      xp,
+      level: lvlInfo.level,
+      itemsCount,
+      wins: Number(lb.wins) || 0,
+      bestSleigh3d: Number(lb.bestSleigh3d) || 0,
+      bestSurfers3d: Number(lb.bestSurfers3d) || 0
+    };
   });
+
+  if (totalsEl) {
+    totalsEl.innerHTML = `
+      <div class="leaderboard-total-chip">
+        <span class="lb-tot-lbl">Klassens Total Sne</span>
+        <strong class="lb-tot-val" style="color: var(--ice-light);">❄️ ${totalClassSne.toLocaleString("da-DK")} Sne</strong>
+      </div>
+      <div class="leaderboard-total-chip">
+        <span class="lb-tot-lbl">Klassens Total XP</span>
+        <strong class="lb-tot-val" style="color: var(--gold-light);">⭐ ${totalClassXp.toLocaleString("da-DK")} XP</strong>
+      </div>
+      <div class="leaderboard-total-chip">
+        <span class="lb-tot-lbl">Samlede ting i klassen</span>
+        <strong class="lb-tot-val" style="color: var(--emerald-light);">👕 ${totalClassItems.toLocaleString("da-DK")} ting</strong>
+      </div>
+    `;
+  }
+
+  const sorted = [...merged].sort((a, b) => {
+    if (activeLeaderboardSort === "xp") {
+      if (b.xp !== a.xp) return b.xp - a.xp;
+      return b.sne - a.sne;
+    }
+    if (activeLeaderboardSort === "items") {
+      if (b.itemsCount !== a.itemsCount) return b.itemsCount - a.itemsCount;
+      return b.sne - a.sne;
+    }
+    if (activeLeaderboardSort === "games") {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      const gDiff = (b.bestSleigh3d + b.bestSurfers3d) - (a.bestSleigh3d + a.bestSurfers3d);
+      if (gDiff !== 0) return gDiff;
+      return b.sne - a.sne;
+    }
+    // Default: Mest Sne
+    if (b.sne !== a.sne) return b.sne - a.sne;
+    return b.xp - a.xp;
+  });
+
+  const getInitials = (str) => {
+    const parts = String(str || "N").trim().split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : String(str || "N").slice(0, 2).toUpperCase();
+  };
+
+  const renderMiniSvg = (row, size) =>
+    typeof arcadeCtx.renderAvatarSvg === "function" ? arcadeCtx.renderAvatarSvg(row.sm, size, getInitials(row.disp)) : "";
+
+  const formatPodiumMetric = (row) => {
+    if (activeLeaderboardSort === "xp") return `Lvl ${row.level} • ${row.xp.toLocaleString("da-DK")} XP`;
+    if (activeLeaderboardSort === "items") return `${row.itemsCount} ting • ${row.sne} Sne`;
+    if (activeLeaderboardSort === "games") return `${row.wins} sejre • ${Math.max(row.bestSleigh3d, row.bestSurfers3d)}p PR`;
+    return `❄️ ${row.sne.toLocaleString("da-DK")} Sne`;
+  };
 
   const medals = ["🥇", "🥈", "🥉"];
   podiumEl.innerHTML = sorted
     .slice(0, 3)
-    .map((p, i) => {
-      const disp = arcadeCtx.getDisplayName(p.name);
-      const nick = arcadeCtx.getNickname(p.name);
-      return `
-        <div class="podium-minimal ${i === 0 ? "podium-first" : ""}">
-          <div style="font-size:1.6rem;">${medals[i]}</div>
-          <div style="font-weight:900; font-size:0.96rem; margin-top:2px;">${escapeHtml(disp)}</div>
-          ${nick ? `<div style="font-size:0.72rem; color:var(--gold-light); font-weight:700;">"${escapeHtml(nick)}"</div>` : ""}
-          <div style="font-size:0.8rem; font-weight:800; color:var(--emerald-light); margin-top:4px;">${p.wins || 0} sejre</div>
-        </div>
-      `;
-    })
+    .map((p, i) => `
+      <div class="podium-minimal ${i === 0 ? "podium-first" : ""}">
+        <div style="font-size:1.35rem; margin-bottom:2px;">${medals[i]}</div>
+        <div style="display:flex; justify-content:center; margin-bottom:2px;">${renderMiniSvg(p, 46)}</div>
+        <div style="font-weight:900; font-size:0.88rem; line-height:1.2;">${escapeHtml(p.disp)}</div>
+        ${p.nick ? `<div style="font-size:0.68rem; color:var(--gold-light); font-weight:700;">"${escapeHtml(p.nick)}"</div>` : ""}
+        <div style="font-size:0.78rem; font-weight:800; color:var(--emerald-light); margin-top:3px;">${formatPodiumMetric(p)}</div>
+      </div>
+    `)
     .join("");
 
   tbody.innerHTML = sorted
-    .slice(0, 14)
     .map((row, idx) => {
       const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}.`;
-      const disp = arcadeCtx.getDisplayName(row.name);
-      const nick = arcadeCtx.getNickname(row.name);
+      const isMe = row.name === myName;
       const badges = [];
+      if (row.wins) badges.push(`🏆 ${row.wins}`);
       if (row.bestSleigh3d) badges.push(`🛷 ${row.bestSleigh3d}p`);
       if (row.bestSurfers3d) badges.push(`🎅 ${row.bestSurfers3d}p`);
 
       return `
-        <tr>
+        <tr style="${isMe ? "background: rgba(56, 189, 248, 0.1);" : ""}">
           <td><strong>${medal}</strong></td>
           <td>
-            <strong>${escapeHtml(disp)}</strong>
-            ${nick ? `<span style="display:block; font-size:0.72rem; color:var(--gold-light);">"${escapeHtml(nick)}"</span>` : ""}
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="flex-shrink:0;">${renderMiniSvg(row, 30)}</div>
+              <div>
+                <strong>${escapeHtml(row.disp)}${isMe ? " (Dig)" : ""}</strong>
+                ${row.nick ? `<span style="display:block; font-size:0.7rem; color:var(--gold-light);">"${escapeHtml(row.nick)}"</span>` : ""}
+              </div>
+            </div>
           </td>
-          <td><span style="color:var(--gold-light); font-weight:800;">${row.wins || 0}</span></td>
-          <td style="font-size:0.8rem; color:var(--text-muted);">${badges.join(" • ") || "-"}</td>
+          <td><span style="color:var(--ice-light); font-weight:800; white-space:nowrap;">${row.sne.toLocaleString("da-DK")} Sne</span></td>
+          <td><span style="color:var(--gold-light); font-weight:800; white-space:nowrap;">Lvl ${row.level}</span> <span style="font-size:0.74rem; color:var(--text-muted);">(${row.xp} XP)</span></td>
+          <td style="font-size:0.76rem; color:var(--text-muted);">${badges.join(" • ") || `${row.itemsCount} ting`}</td>
         </tr>
       `;
     })

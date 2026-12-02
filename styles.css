@@ -3840,3 +3840,244 @@ h1, h2 {
     padding: 3px;
   }
 }
+
+/* ============================================================================
+   v25: SLANKERE HEADER, KOMPAKTE BOKSE & KLASSENS RANGLISTE (TOTAL SNE & XP)
+   ============================================================================ */
+
+/* 1) Luftigere & renere Top-Header uden crowding */
+.top-navbar {
+  padding: 8px 16px;
+}
+.top-navbar-inner {
+  max-width: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand-logo {
+  gap: 9px;
+  flex-shrink: 0;
+}
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.brand-title {
+  font-size: 1.04rem;
+}
+.brand-sub {
+  font-size: 0.64rem;
+}
+@media (max-width: 1220px) {
+  .brand-sub {
+    display: none;
+  }
+}
+
+.header-nav-links {
+  gap: 2px;
+}
+.header-nav-btn {
+  padding: 6px 9px;
+  font-size: 0.81rem;
+  gap: 5px;
+}
+.header-nav-btn .nav-svg-ico {
+  width: 15px;
+  height: 15px;
+}
+
+.header-right-tools {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.sne-xp-header-pill {
+  padding: 4px 9px;
+  font-size: 0.73rem;
+}
+.music-header-label {
+  display: none !important;
+}
+.music-header-pill {
+  padding: 6px 8px;
+  min-width: 32px;
+  justify-content: center;
+}
+.user-header-chip {
+  padding: 3px 9px 3px 4px;
+  gap: 6px;
+}
+#headerUserName {
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem !important;
+}
+
+@media (max-width: 760px) {
+  /* Skjul musik-knappen i topbaren på mobil (den ligger 1 klik væk i Burger-menuen) */
+  #headerMusicBtn {
+    display: none !important;
+  }
+  #headerUserName {
+    display: none;
+  }
+  .user-header-chip {
+    padding: 3px;
+    max-width: none;
+  }
+  .sne-xp-header-pill {
+    padding: 4px 8px;
+    font-size: 0.71rem;
+  }
+}
+
+/* 2) Mere kompakte, skarpe bokse over hele appen */
+.app-shell {
+  padding-top: 18px;
+  padding-bottom: 78px;
+}
+.page-header-block {
+  margin-bottom: 14px;
+}
+.page-h1 {
+  font-size: clamp(1.45rem, 2.7vw, 2rem);
+}
+.page-lead {
+  font-size: 0.86rem;
+}
+
+.frosted-panel {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 20px;
+}
+.editorial-section {
+  margin-bottom: 20px;
+}
+
+.nisse-main-stage,
+.cabin-hero-card {
+  padding: 20px 22px !important;
+  margin-bottom: 18px !important;
+  border-radius: 22px;
+}
+.secret-gift-stage {
+  padding: 18px 16px;
+  min-height: 0;
+}
+
+.home-3col-hub {
+  gap: 14px;
+}
+.hub-mini-card {
+  padding: 16px;
+  border-radius: 18px;
+}
+
+.arcade-games-grid {
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.arcade-game-card {
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+.arcade-game-card .game-card-header {
+  margin-bottom: 10px;
+}
+.arcade-game-card .game-icon-box {
+  width: 42px;
+  height: 42px;
+  font-size: 1.35rem;
+  border-radius: 11px;
+}
+.arcade-game-card h3 {
+  font-size: 1.2rem !important;
+  margin-bottom: 5px !important;
+}
+.arcade-game-card p {
+  font-size: 0.81rem !important;
+  margin-bottom: 14px !important;
+  line-height: 1.45;
+}
+
+.snowman-detective-card {
+  width: 144px;
+  padding: 10px 8px 9px;
+  border-radius: 18px;
+}
+.bauble-arena.layout-grid {
+  gap: 14px 12px;
+}
+
+.carousel-slide {
+  padding: 18px 46px 28px;
+}
+
+.podium-row {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.podium-minimal {
+  padding: 10px 6px;
+}
+
+/* 3) Klassens Rangliste Totals Strip (Total Sne, Total XP & Ting) */
+.leaderboard-totals-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.leaderboard-total-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+.lb-tot-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+.lb-tot-val {
+  font-size: 0.96rem;
+  font-weight: 900;
+}
+
+@media (max-width: 680px) {
+  .frosted-panel {
+    padding: 14px 14px;
+    margin-bottom: 13px;
+  }
+  .nisse-main-stage,
+  .cabin-hero-card {
+    padding: 16px 15px !important;
+  }
+  .leaderboard-totals-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .leaderboard-total-chip {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+  }
+  .leaderboard-table th,
+  .leaderboard-table td {
+    padding: 8px 6px;
+    font-size: 0.78rem;
+  }
+}

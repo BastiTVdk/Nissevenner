@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=22";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=25";
 import {
   playSound,
   isSoundMuted,
@@ -5979,6 +5979,13 @@ function attachEventListeners() {
   document.getElementById("drawerGoSnowmanBtn")?.addEventListener("click", () => {
     playSound("slide"); navigateToPage("customize");
   });
+  document.getElementById("drawerGoLeaderboardBtn")?.addEventListener("click", () => {
+    playSound("slide");
+    navigateToPage("arcade");
+    setTimeout(() => {
+      document.getElementById("arcadePanelLeaderboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 140);
+  });
   document.getElementById("drawerGoTradeBtn")?.addEventListener("click", () => {
     playSound("slide"); navigateToPage("trade");
   });
@@ -6447,6 +6454,9 @@ initArcadeSystem({
   isFirebase: () => isFirebaseConnected,
   getCurrentUser: () => currentUser,
   getMyAvatarProfile: () => getMySnowman(),
+  getPersonProfile: (name) => getPersonProfile(name),
+  getXpLevelInfo: (xp) => getXpLevelInfo(xp),
+  renderAvatarSvg: (sm, size, initials) => renderSnowmanSvg(sm, size, { initials }),
   getClassRoster: () => classRoster,
   getDisplayName: (name) => getDisplayName(name),
   getNickname: (name) => getNickname(name),

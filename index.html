@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -146,6 +146,7 @@
           </summary>
           <div class="drawer-sub-list">
             <button type="button" class="drawer-sub-btn" id="drawerGoSnowmanBtn">Min Garderobe & Figur</button>
+            <button type="button" class="drawer-sub-btn" id="drawerGoLeaderboardBtn">🏆 Klassens Rangliste (Sne & XP)</button>
             <button type="button" class="drawer-sub-btn" id="drawerGoTradeBtn">Byttehandel & Nisse-Vinted</button>
             <button type="button" class="drawer-sub-btn" id="drawerGoQuizBtn">Dagens Jule-Quiz</button>
             <button type="button" class="drawer-sub-btn" id="drawerGoWishesBtn">Mit Navn & Ønskeliste</button>
@@ -763,11 +764,20 @@
           </div>
 
           <div id="arcadePanelLeaderboard">
+            <div id="leaderboardClassTotals" class="leaderboard-totals-strip"></div>
+
+            <div id="leaderboardSortBar" class="wardrobe-cat-tabs" style="margin-bottom: 14px;">
+              <button type="button" class="wardrobe-cat-btn active" data-lb-sort="sne">❄️ Mest Sne</button>
+              <button type="button" class="wardrobe-cat-btn" data-lb-sort="xp">⭐ Højeste XP</button>
+              <button type="button" class="wardrobe-cat-btn" data-lb-sort="games">🏆 Spil & Rekorder</button>
+              <button type="button" class="wardrobe-cat-btn" data-lb-sort="items">👕 Garderobe</button>
+            </div>
+
             <div id="leaderboardPodium" class="podium-row"></div>
             <div style="overflow-x: auto;">
               <table class="leaderboard-table">
                 <thead>
-                  <tr><th>#</th><th>Nisse</th><th>Sejre</th><th>3D Rekorder</th></tr>
+                  <tr><th>#</th><th>Elev</th><th>Sne</th><th>XP / Lvl</th><th>Spil & Rekorder</th></tr>
                 </thead>
                 <tbody id="leaderboardBody"></tbody>
               </table>
@@ -1973,6 +1983,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=24"></script>
+  <script type="module" src="./app.js?v=25"></script>
 </body>
 </html>
