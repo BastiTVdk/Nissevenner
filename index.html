@@ -1345,9 +1345,10 @@
             </div>
           </div>
 
-          <!-- 6 Clean Control Center Navigation Tabs -->
+          <!-- 7 Clean Control Center Navigation Tabs -->
           <div class="profile-subtabs-bar" style="margin-bottom: 20px;">
             <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">Elever & Sne</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabLogBtn">Live Log</button>
             <button type="button" class="profile-subtab-btn" id="adminTabShopBtn">Julebutik (Priser & Varer)</button>
             <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">Julekalender</button>
             <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">Afslørings-Show</button>
@@ -1481,6 +1482,48 @@
               <button id="refreshAdminGamesBtn" type="button" class="btn btn-outline btn-sm">Opdatér</button>
             </div>
             <div id="adminGamesOverviewContainer"></div>
+          </div>
+
+          <!-- Admin Panel 5b: Live Server- & Aktivitetslog -->
+          <div id="adminLogPanel" class="frosted-panel hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <span class="kicker-label" style="color: var(--emerald-light); margin-bottom: 2px;">Realtids-Overvågning</span>
+                <h2 style="font-size: 1.35rem;">📜 Live Server- & Aktivitetslog</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">
+                  Følg live med i alt der bliver sendt ind: spil-point, XP, tøj-drops, Julebutik-køb, Nisse-Vinted, byttehandler, låger, quiz, login og chat.
+                </p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span id="adminLogCountBadge" class="points-pill-badge">0 hændelser</span>
+                <button id="refreshAdminLogBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+                <button id="clearAdminLogBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.5); color: #fda4af;">
+                  🗑️ Ryd log
+                </button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+              <input
+                id="adminLogSearchInput"
+                type="text"
+                class="text-input"
+                placeholder="Søg efter elev eller hændelse (f.eks. Emmaly, Slæde, Tinka)..."
+                style="flex: 1; min-width: 210px; padding: 9px 13px; font-size: 0.86rem;"
+              />
+            </div>
+
+            <div id="adminLogFilterBar" class="wardrobe-cat-tabs" style="margin-bottom: 14px;">
+              <button type="button" class="wardrobe-cat-btn active" data-admin-log-cat="all">Alle</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="game">Spil & Point</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="shop">Shop & Byt</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="calendar">Kalender & Quiz</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="auth">Login & Profil</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="chat">Chat</button>
+              <button type="button" class="wardrobe-cat-btn" data-admin-log-cat="admin">Admin</button>
+            </div>
+
+            <div id="adminLogList" style="max-height: 540px; overflow-y: auto; padding-right: 4px;"></div>
           </div>
 
           <!-- Admin Panel 6: Julemandens Julebutik-Manager (Priser, Lager, Tilføj & Fjern varer!) -->
@@ -1930,6 +1973,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=23"></script>
+  <script type="module" src="./app.js?v=24"></script>
 </body>
 </html>

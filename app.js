@@ -63,6 +63,7 @@ const LOCAL_SHOP_STOCK_KEY = "nisse_local_shop_stock_v1";
 const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
+const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
 const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v19";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
@@ -728,6 +729,156 @@ async function fetchAllRevealNotesForAdmin() {
 let presenceHeartbeatTimer = null;
 let lastPresenceWriteMs = 0;
 
+// ============================================================================
+// LIVE SERVER- & AKTIVITETSLOG (GEMMES ATOMISK I nisse_meta/activity_log!)
+// ============================================================================
+let adminActivityLog = [];
+let adminLogUnsub = null;
+let adminLogFilterCat = "all";
+let adminLogSearchQuery = "";
+
+async function logServerActivity(category, actor, message) {
+  if (isSantaTestMode) return;
+  const nowMs = Date.now();
+  const entry = {
+    id: `ev_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+    ts: nowMs,
+    iso: new Date(nowMs).toISOString(),
+    cat: String(category || "system"),
+    actor: String(actor || "System"),
+    msg: String(message || "")
+  };
+
+  try {
+    if (isFirebaseConnected && firestoreApi?.arrayUnion) {
+      const { doc, setDoc, arrayUnion } = firestoreApi;
+      await setDoc(
+        doc(db, "nisse_meta", "activity_log"),
+        { events: arrayUnion(entry), updatedAt: entry.iso },
+        { merge: true }
+      );
+    } else {
+      const raw = localStorage.getItem(LOCAL_ACTIVITY_LOG_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      list.push(entry);
+      const trimmed = list.slice(-250);
+      localStorage.setItem(LOCAL_ACTIVITY_LOG_KEY, JSON.stringify(trimmed));
+      adminActivityLog = trimmed;
+      if (isAdminControlMode) renderAdminActivityLog();
+    }
+  } catch (_) {}
+}
+
+function unsubscribeAdminActivityLog() {
+  if (adminLogUnsub) {
+    try { adminLogUnsub(); } catch (_) {}
+    adminLogUnsub = null;
+  }
+}
+
+function subscribeToAdminActivityLog() {
+  if (isFirebaseConnected) {
+    if (adminLogUnsub) return;
+    try {
+      const { doc, onSnapshot, setDoc } = firestoreApi;
+      adminLogUnsub = onSnapshot(doc(db, "nisse_meta", "activity_log"), (snap) => {
+        const events = snap.exists() && Array.isArray(snap.data()?.events) ? snap.data().events : [];
+        adminActivityLog = [...events].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        renderAdminActivityLog();
+
+        // Keep Firestore document lean & fast (auto-trim when > 320 events)
+        if (events.length > 320) {
+          const keep = [...events].sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-220);
+          setDoc(doc(db, "nisse_meta", "activity_log"), { events: keep, updatedAt: new Date().toISOString() }).catch(() => {});
+        }
+      });
+    } catch (e) {
+      console.warn("Kunne ikke abonnere på aktivitetslog:", e);
+    }
+  } else {
+    try {
+      const raw = localStorage.getItem(LOCAL_ACTIVITY_LOG_KEY);
+      const events = raw ? JSON.parse(raw) : [];
+      adminActivityLog = [...events].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    } catch (_) {
+      adminActivityLog = [];
+    }
+    renderAdminActivityLog();
+  }
+}
+
+async function clearAdminActivityLog() {
+  adminActivityLog = [];
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "activity_log"), { events: [], updatedAt: new Date().toISOString() });
+  } else {
+    localStorage.setItem(LOCAL_ACTIVITY_LOG_KEY, JSON.stringify([]));
+  }
+  renderAdminActivityLog();
+}
+
+function renderAdminActivityLog() {
+  const listEl = document.getElementById("adminLogList");
+  const badgeEl = document.getElementById("adminLogCountBadge");
+  if (!listEl) return;
+
+  const q = adminLogSearchQuery.trim().toLowerCase();
+  const filtered = adminActivityLog.filter((ev) => {
+    if (adminLogFilterCat !== "all" && ev.cat !== adminLogFilterCat) return false;
+    if (!q) return true;
+    return (
+      String(ev.actor || "").toLowerCase().includes(q) ||
+      String(ev.msg || "").toLowerCase().includes(q) ||
+      String(ev.cat || "").toLowerCase().includes(q)
+    );
+  });
+
+  if (badgeEl) {
+    badgeEl.textContent =
+      filtered.length === adminActivityLog.length
+        ? `${adminActivityLog.length} hændelser`
+        : `${filtered.length} af ${adminActivityLog.length} hændelser`;
+  }
+
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div style="text-align: center; padding: 28px 14px; color: var(--text-muted); font-size: 0.86rem;">
+        ${adminActivityLog.length ? "Ingen log-hændelser matcher din søgning." : "Ingen hændelser logget endnu — så snart elever spiller, køber, åbner låger eller logger ind, tikker det ind her live!"}
+      </div>
+    `;
+    return;
+  }
+
+  const catStyles = {
+    game: { label: "SPIL", color: "#34d399", bg: "rgba(16,185,129,0.16)", border: "rgba(52,211,153,0.45)" },
+    shop: { label: "SHOP", color: "#fde68a", bg: "rgba(245,158,11,0.16)", border: "rgba(250,204,21,0.45)" },
+    calendar: { label: "KALENDER", color: "#fb7185", bg: "rgba(244,63,94,0.16)", border: "rgba(251,113,133,0.45)" },
+    auth: { label: "LOGIN", color: "#bae6fd", bg: "rgba(56,189,248,0.16)", border: "rgba(56,189,248,0.45)" },
+    chat: { label: "CHAT", color: "#d8b4fe", bg: "rgba(168,85,247,0.16)", border: "rgba(192,132,252,0.45)" },
+    admin: { label: "ADMIN", color: "#f9a8d4", bg: "rgba(236,72,153,0.16)", border: "rgba(244,114,182,0.45)" }
+  };
+
+  listEl.innerHTML = filtered
+    .slice(0, 200)
+    .map((ev) => {
+      const st = catStyles[ev.cat] || catStyles.auth;
+      const timeStr = ev.iso ? formatDanishTimestamp(ev.iso) : "";
+      return `
+        <div class="hairline-row" style="gap: 10px; align-items: flex-start; padding: 10px 4px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 155px;">
+            <span style="font-size: 0.72rem; color: var(--text-dim); font-variant-numeric: tabular-nums; min-width: 92px;">${escapeHtml(timeStr)}</span>
+            <span style="font-size: 0.65rem; font-weight: 900; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 999px; background: ${st.bg}; border: 1px solid ${st.border}; color: ${st.color};">${st.label}</span>
+          </div>
+          <div style="flex: 1; font-size: 0.85rem; color: var(--text-main); line-height: 1.45;">
+            ${escapeHtml(ev.msg)}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 async function recordUserPresence(isLogin = false) {
   if (!currentUser || isSantaTestMode || isAdminControlMode) return;
   const nowMs = Date.now();
@@ -753,6 +904,9 @@ async function recordUserPresence(isLogin = false) {
       localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
     }
   } catch (_) {}
+  if (isLogin) {
+    logServerActivity("auth", originalName, `${getDisplayName(originalName)} loggede ind i Nissehuset`);
+  }
 }
 
 function startPresenceHeartbeat() {
@@ -1085,6 +1239,7 @@ async function enterAdminControlCenter(unlocked = false) {
 function exitAdminControlCenter() {
   playSound("pop");
   isAdminControlMode = false;
+  unsubscribeAdminActivityLog();
   sessionStorage.removeItem(SESSION_ADMIN_KEY);
   document.getElementById("pageAdminCenter")?.classList.add("hidden");
   if (currentUser) {
@@ -1713,7 +1868,10 @@ function handleAdventCalendarClick(e) {
   markDoorAsOpened(day);
 
   if (!alreadyOpen && currentUser) {
-    awardSnowPointsAndDrop({ pointsEarned: 25, xpEarned: 20, guaranteeDrop: false, dropChance: 0.25 });
+    awardSnowPointsAndDrop({ pointsEarned: 25, xpEarned: 20, guaranteeDrop: false, dropChance: 0.25 }).then((res) => {
+      const dropTxt = res?.unlockedItem ? ` + tøj-drop: ${res.unlockedItem.name}` : "";
+      logServerActivity("calendar", currentUser.name, `${getDisplayName(currentUser.name)} åbnede Låge ${day} i Julekalenderen (+25 Sne, +20 XP${dropTxt})`);
+    });
   }
 
   setTimeout(() => {
@@ -2170,6 +2328,11 @@ async function handleDailyQuizAnswerClick(optIdx) {
       const dropText = res?.unlockedItem
         ? ` + GRATIS TØJ-DROP: ${res.unlockedItem.name}!`
         : " + 25 ekstra Sne (du ejer allerede alt standardtøj!)";
+      logServerActivity(
+        "calendar",
+        currentUser.name,
+        `${getDisplayName(currentUser.name)} klarede Dagens Quiz (${correct}/${questions.length} rigtige) og fik +${earned} Sne og +40 XP${res?.unlockedItem ? ` + drop: ${res.unlockedItem.name}` : ""}`
+      );
       const levelText = res?.leveledUpBalls ? ` • NYT LEVEL: ${res.leveledUpBalls} KUGLER!` : "";
       const quizMsg = `Dagens Quiz klaret (${correct}/${questions.length} rigtige): +${earned} Sne • +40 XP${dropText}${levelText}`;
       const qToast = document.getElementById("quizRewardToast");
@@ -2227,6 +2390,11 @@ function setupSnowmanStudioInteractions() {
     playSound("unlock");
     triggerConfettiBurst();
     await saveMySnowman(sm);
+    logServerActivity(
+      "shop",
+      currentUser.name,
+      `${getDisplayName(currentUser.name)} skiftede figur til ${typeMeta?.name || nextType}${switchCost ? ` (-${switchCost} Sne)` : ""}`
+    );
 
     showStudioRewardBanner(
       nextType === "god"
@@ -2303,6 +2471,11 @@ function setupSnowmanStudioInteractions() {
     playSound("unlock");
     triggerConfettiBurst();
     await saveMySnowman(sm);
+    logServerActivity(
+      "shop",
+      currentUser.name,
+      `${getDisplayName(currentUser.name)} købte "${itemObj.name}" for ${itemObj.cost} Sne`
+    );
     showStudioRewardBanner(`✨ Låst op & taget på: ${itemObj.emoji} ${itemObj.name}!`);
   });
 
@@ -2895,6 +3068,7 @@ async function handleConfirmShopPreviewPurchase() {
     triggerConfettiBurst();
     await saveMySnowman(sm);
     closeShopPreviewModal();
+    logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} købte figuren ${fig.name} for ${fig.purchaseCost} Sne`);
     showShopToast(`Tillykke! Du har købt og låst op for ${fig.name}!`);
     return;
   }
@@ -2928,6 +3102,7 @@ async function handleConfirmShopPreviewPurchase() {
   triggerConfettiBurst();
   await saveMySnowman(sm);
   closeShopPreviewModal();
+  logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} købte "${item.name}" i Julebutikken for ${item.cost} Sne`);
   showShopToast(`Købt & gemt i din Garderobe: ${item.name}!`);
 }
 
@@ -3219,6 +3394,7 @@ async function handleCreateTradeOffer() {
   const ptsInput = document.getElementById("tradeWantPointsInput");
   if (ptsInput) ptsInput.value = "0";
   playSound("unlock");
+  logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} sendte et bytte-tilbud til ${getDisplayName(selectedTradePartner)}`);
   showTradeToast(`Bytte-tilbud sendt til ${getDisplayName(selectedTradePartner)}!`);
   renderTradeCenter();
 }
@@ -3330,6 +3506,7 @@ async function handleAcceptTradeOffer(tradeId) {
   renderSnowmanStudio();
   renderTradeCenter();
   renderBaubleArenas();
+  logServerActivity("shop", buyerName, `${getDisplayName(buyerName)} gennemførte en byttehandel med ${getDisplayName(sellerName)}${wantPts > 0 ? ` (${wantPts} Sne)` : ""}`);
   showTradeToast(`Byttehandel gennemført med ${getDisplayName(sellerName)}! Dine nye ting ligger i Garderoben.`);
 }
 
@@ -3478,6 +3655,7 @@ async function handlePostVintedListing() {
   }
 
   playSound("unlock");
+  logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} satte "${item.name}" til salg på Nisse-Vinted for ${price} Sne`);
   showTradeToast(`${item.name} er nu sat til salg på Nisse-Vinted for ${price} Sne!`);
   renderVintedCenter();
 }
@@ -3563,6 +3741,7 @@ async function handleBuyVintedListing(listingId) {
   renderSnowmanStudio();
   renderVintedCenter();
   renderBaubleArenas();
+  logServerActivity("shop", buyerName, `${getDisplayName(buyerName)} købte "${item.name}" af ${getDisplayName(sellerName)} på Nisse-Vinted for ${price} Sne`);
   showTradeToast(`Købt brugt på Nisse-Vinted: ${item.name}! Den ligger nu i din Garderobe.`);
 }
 
@@ -3979,6 +4158,7 @@ async function handleFinishOnboardingWizard() {
 
     playSound("win");
     triggerConfettiBurst();
+    logServerActivity("auth", currentUser.name, `${getDisplayName(currentUser.name)} oprettede sin Nisseprofil (figur: ${safeAvatarType})`);
     document.getElementById("onboardingModal").classList.add("hidden");
 
     refreshHeaderAndHomeUI();
@@ -4523,6 +4703,7 @@ async function handleSaveProfileForm(e) {
 
   playSound("suspect");
   triggerConfettiBurst();
+  logServerActivity("auth", currentUser.name, `${getDisplayName(currentUser.name)} opdaterede sin profil & ønskeliste`);
   refreshHeaderAndHomeUI();
   renderBaubleArenas();
   populateProfileForm();
@@ -4561,6 +4742,7 @@ function renderMySavedNotesList() {
 async function refreshFullAdminControlCenter() {
   await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays(), loadShopConfig()]);
   subscribeToShopStock();
+  subscribeToAdminActivityLog();
   initAdminCalendarDaySelector();
   renderAdminCalendarPublishedList();
   populateAdminNewItemStyleOptions();
@@ -4619,6 +4801,7 @@ async function adminSetStudentPoints(originalName, nextPoints) {
   } else {
     localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
   }
+  logServerActivity("admin", "Julemanden", `Julemanden ændrede ${getDisplayName(originalName)}s Sne til ${sm.points} Sne`);
 }
 
 async function adminAwardBonusPointsToStudent(originalName, bonusPts = 50) {
@@ -5579,6 +5762,8 @@ async function handleChatSendSubmit(e) {
       localStorage.setItem(LOCAL_CLASS_CHAT_KEY, JSON.stringify(classChatMessages.slice(-150)));
       renderChatMessages();
     }
+    const snippet = text.length > 70 ? text.slice(0, 70) + "..." : text;
+    logServerActivity("chat", currentUser.name, `${getDisplayName(currentUser.name)} skrev i Klasse-Chat: "${snippet}"`);
   } else {
     // ZERO-LEAK: Only recipient's name ("roomOwner") + anonymous senderRole is stored!
     const entry = {
@@ -5602,6 +5787,7 @@ async function handleChatSendSubmit(e) {
       localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(privateMessages.slice(-200)));
       renderChatMessages();
     }
+    logServerActivity("chat", "Anonym", "En anonym Nisse-besked blev sendt i chatten");
   }
 
   playSound("pop");
@@ -5969,6 +6155,7 @@ function attachEventListeners() {
     playSound("slide");
     const list = [
       { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
+      { btn: "adminTabLogBtn", panel: "adminLogPanel", id: "log" },
       { btn: "adminTabShopBtn", panel: "adminShopPanel", id: "shop" },
       { btn: "adminTabCalendarBtn", panel: "adminCalendarPanel", id: "cal" },
       { btn: "adminTabRevealBtn", panel: "adminRevealPanel", id: "reveal" },
@@ -5980,6 +6167,7 @@ function attachEventListeners() {
       document.getElementById(t.panel)?.classList.toggle("hidden", t.id !== id);
     });
     if (id === "reg") renderAdminRegistrationsDashboard();
+    if (id === "log") { subscribeToAdminActivityLog(); renderAdminActivityLog(); }
     if (id === "shop") { populateAdminNewItemStyleOptions(); renderAdminShopManager(); }
     if (id === "cal") { loadSelectedDayIntoAdminCalendarEditor(); renderAdminCalendarPublishedList(); }
     if (id === "reveal") renderAdminRevealShowDashboard();
@@ -5987,11 +6175,38 @@ function attachEventListeners() {
   };
 
   document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
+  document.getElementById("adminTabLogBtn")?.addEventListener("click", () => switchAdminTab("log"));
   document.getElementById("adminTabShopBtn")?.addEventListener("click", () => switchAdminTab("shop"));
   document.getElementById("adminTabCalendarBtn").addEventListener("click", () => switchAdminTab("cal"));
   document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
   document.getElementById("adminTabGamesBtn")?.addEventListener("click", () => switchAdminTab("games"));
+
+  // Admin Live Log Filter, Search, Refresh & Clear
+  document.getElementById("adminLogSearchInput")?.addEventListener("input", (e) => {
+    adminLogSearchQuery = e.target.value;
+    renderAdminActivityLog();
+  });
+  document.getElementById("adminLogFilterBar")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-admin-log-cat]");
+    if (!btn) return;
+    playSound("pop");
+    adminLogFilterCat = btn.getAttribute("data-admin-log-cat") || "all";
+    document.querySelectorAll("#adminLogFilterBar [data-admin-log-cat]").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+    });
+    renderAdminActivityLog();
+  });
+  document.getElementById("refreshAdminLogBtn")?.addEventListener("click", () => {
+    playSound("pop");
+    unsubscribeAdminActivityLog();
+    subscribeToAdminActivityLog();
+  });
+  document.getElementById("clearAdminLogBtn")?.addEventListener("click", async () => {
+    if (!confirm("Vil du rydde hele aktivitetsloggen?")) return;
+    playSound("freeze");
+    await clearAdminActivityLog();
+  });
 
   // Admin Shop Manager Listeners
   document.getElementById("adminNewItemCat")?.addEventListener("change", populateAdminNewItemStyleOptions);
@@ -6264,12 +6479,29 @@ initArcadeSystem({
       ? 0.1
       : 0;
 
-    return await awardSnowPointsAndDrop({
+    const res = await awardSnowPointsAndDrop({
       pointsEarned: earned,
       xpEarned,
       guaranteeDrop: false,
       dropChance
     });
+
+    if (currentUser) {
+      const gameLabel = isStrategoWin
+        ? "Nisse-Stratego"
+        : gameId === "sleigh3d"
+        ? "3D Slæde-Jagt"
+        : "Jule-Surfers 3D";
+      const dropTxt = res?.unlockedItem ? ` + tøj-drop: ${res.unlockedItem.name}` : "";
+      const scoreTxt = isStrategoWin ? " (sejr!)" : ` (score: ${cleanScore})`;
+      logServerActivity(
+        "game",
+        currentUser.name,
+        `${getDisplayName(currentUser.name)} fik +${earned} Sne og +${xpEarned} XP i ${gameLabel}${scoreTxt}${dropTxt}`
+      );
+    }
+
+    return res;
   }
 });
 initDatabase();
