@@ -1510,6 +1510,58 @@ function isCalendarDoorUnlockable(dayNum) {
   return false;
 }
 
+function getUnlockedResumeEntries() {
+  const out = [];
+  for (let d = 1; d <= 24; d++) {
+    const e = calendarDays[String(d)];
+    if (isCalendarDoorUnlockable(d) && e && e.summary && e.summary.trim()) {
+      out.push({ day: d, title: e.title || `Låge ${d}`, summary: e.summary.trim() });
+    }
+  }
+  return out;
+}
+
+function openResumeArchiveModal() {
+  const modal = document.getElementById("resumeArchiveModal");
+  const listEl = document.getElementById("resumeArchiveList");
+  if (!modal || !listEl) return;
+  playSound("pop");
+
+  const entries = getUnlockedResumeEntries();
+  if (!entries.length) {
+    listEl.innerHTML = `<div style="text-align:center; padding: 24px 10px; color: var(--text-muted); font-size: 0.86rem;">Ingen gemte resuméer endnu!</div>`;
+  } else {
+    listEl.innerHTML = entries
+      .map(
+        (item) => `
+        <div style="background: rgba(255,255,255,0.045); border: 1px solid rgba(250,228,168,0.25); border-radius: 14px; padding: 12px 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+            <div>
+              <span style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light);">
+                Låge ${item.day} • ${item.day}. December
+              </span>
+              <div style="font-size: 0.94rem; font-weight: 800; color: #fff;">${escapeHtml(item.title)}</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-archive-open-day="${item.day}" style="font-size: 0.72rem; padding: 4px 10px;">
+              Læs låge ${item.day} →
+            </button>
+          </div>
+          <div style="font-size: 0.86rem; color: var(--text-main); line-height: 1.55; white-space: pre-line;">${escapeHtml(item.summary)}</div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  document.getElementById("calendarReaderModal")?.classList.add("hidden");
+  modal.classList.remove("hidden");
+}
+
+function closeResumeArchiveModal() {
+  playSound("pop");
+  document.getElementById("resumeArchiveModal")?.classList.add("hidden");
+}
+
 function renderHomeCalendarIntro() {
   const previewEl = document.getElementById("homeLatestCalendarPreview");
   if (!previewEl) return;
@@ -1550,15 +1602,19 @@ function renderHomeCalendarIntro() {
     previewEl.innerHTML = `Lågerne gør sig klar til 1. december – klik ind på Julekalenderen for at se alle 24 låger!`;
   }
 
-  // Opdatér Dagens Resumé-banneret øverst på Julekalender-siden!
+  // Opdatér Resumé-banneret øverst på Julekalender-siden + tæller til Resumé-Arkivet!
   const sumBanner = document.getElementById("calendarDailySummaryBanner");
   const sumKicker = document.getElementById("calendarDailySummaryKicker");
   const sumText = document.getElementById("calendarDailySummaryText");
   const sumReadBtn = document.getElementById("calendarDailySummaryReadBtn");
+  const archiveCountBadge = document.getElementById("resumeArchiveCountBadge");
+  const unlockedResumes = getUnlockedResumeEntries();
+  if (archiveCountBadge) archiveCountBadge.textContent = String(unlockedResumes.length);
+
   if (sumBanner) {
     if (latestSummaryDay !== null) {
       const sEntry = calendarDays[String(latestSummaryDay)];
-      if (sumKicker) sumKicker.textContent = `📜 Dagens Resumé • Låge ${latestSummaryDay} (${sEntry.title})`;
+      if (sumKicker) sumKicker.textContent = `📜 Sidst i julekalenderen (Låge ${latestSummaryDay} • ${sEntry.title})`;
       if (sumText) sumText.textContent = sEntry.summary.trim();
       if (sumReadBtn) {
         sumReadBtn.onclick = () => {
@@ -4036,15 +4092,20 @@ function renderAdminCalendarPublishedList() {
   container.innerHTML = publishedDays
     .map((d) => {
       const e = calendarDays[String(d)];
-      const hasSum = Boolean(e.summary && e.summary.trim());
+      const sumTrim = (e.summary || "").trim();
       return `
-        <div class="hairline-row">
-          <div>
+        <div class="hairline-row" style="align-items: flex-start;">
+          <div style="flex: 1; min-width: 180px;">
             <strong>Låge ${d}: ${escapeHtml(e.title)}</strong>
-            ${hasSum ? `<span style="font-size:0.7rem; color:var(--gold-light); margin-left:6px;">📜 Resumé</span>` : ""}
+            ${sumTrim ? `<span style="font-size:0.7rem; color:var(--gold-light); margin-left:6px;">📜 Resumé</span>` : ""}
             <span style="font-size:0.75rem; color:${e.forceOpen ? "var(--emerald-light)" : "var(--text-muted)"}; margin-left:8px;">
               ${e.forceOpen ? "🔓 Åben nu" : `📅 Åbner ${d}. dec`}
             </span>
+            ${
+              sumTrim
+                ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px; border-left:2px solid rgba(250,228,168,0.4); padding-left:8px; white-space:pre-line;">${escapeHtml(sumTrim)}</div>`
+                : ""
+            }
           </div>
           <button type="button" class="btn btn-outline btn-sm" data-edit-cal-day="${d}">✏️ Redigér</button>
         </div>
@@ -6113,11 +6174,22 @@ function attachEventListeners() {
     btn.addEventListener("click", () => { playSound("slide"); navigateToPage(btn.getAttribute("data-nav-to")); });
   });
 
-  // Interactive Julekalender Clicks & Storybook Reader Modal
+  // Interactive Julekalender Clicks, Storybook Reader Modal & Resumé-Arkiv
   document.getElementById("julehusScene").addEventListener("click", handleAdventCalendarClick);
   setupJulehusInteractiveProps();
   document.getElementById("closeCalendarReaderBtn").addEventListener("click", closeCalendarReaderModal);
   document.getElementById("readerDoneBtn").addEventListener("click", closeCalendarReaderModal);
+  document.getElementById("openResumeArchiveBtn")?.addEventListener("click", openResumeArchiveModal);
+  document.getElementById("readerOpenArchiveBtn")?.addEventListener("click", openResumeArchiveModal);
+  document.getElementById("closeResumeArchiveBtn")?.addEventListener("click", closeResumeArchiveModal);
+  document.getElementById("resumeArchiveDoneBtn")?.addEventListener("click", closeResumeArchiveModal);
+  document.getElementById("resumeArchiveList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-archive-open-day]");
+    if (!btn) return;
+    const day = Number(btn.getAttribute("data-archive-open-day"));
+    closeResumeArchiveModal();
+    openCalendarDoorModal(day);
+  });
 
   // Detective Tabs & Search
   document.querySelectorAll(".detective-subtab").forEach((tab) => {

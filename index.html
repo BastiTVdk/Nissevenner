@@ -457,16 +457,21 @@
           </div>
         </div>
 
-        <!-- DAGENS RESUMÉ BANNER (Vises automatisk når Julemanden har lagt et resumé ind!) -->
+        <!-- RESUMÉ BANNER ("HVAD ER DER SKET FØR?" + ADGANG TIL ALLE TIDLIGERE RESUMÉER!) -->
         <div id="calendarDailySummaryBanner" class="frosted-panel hidden" style="border-color: rgba(250, 228, 168, 0.34); background: linear-gradient(135deg, rgba(245, 207, 123, 0.1), rgba(56, 189, 248, 0.06));">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 220px;">
-              <span id="calendarDailySummaryKicker" class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">📜 Dagens Resumé</span>
+              <span id="calendarDailySummaryKicker" class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">📜 Sidst i julekalenderen (Resumé)</span>
               <div id="calendarDailySummaryText" style="font-size: 0.9rem; color: var(--text-main); line-height: 1.55; white-space: pre-line;"></div>
             </div>
-            <button id="calendarDailySummaryReadBtn" type="button" class="btn btn-gold btn-sm" style="align-self: center;">
-              Læs hele lågen →
-            </button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-self: center;">
+              <button id="openResumeArchiveBtn" type="button" class="btn btn-outline btn-sm">
+                📚 Alle resuméer (<span id="resumeArchiveCountBadge">0</span>)
+              </button>
+              <button id="calendarDailySummaryReadBtn" type="button" class="btn btn-gold btn-sm">
+                Læs hele lågen →
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1437,12 +1442,12 @@
 
               <div class="form-group">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                  <label class="form-label" for="adminCalSummaryInput" style="margin-bottom: 0;">📜 Dagens Resumé (valgfrit — vises øverst i lågen & i Julekalenderen)</label>
+                  <label class="form-label" for="adminCalSummaryInput" style="margin-bottom: 0;">📜 Resumé — "Hvad der er sket før" (gemmes på lågen & i klassens Resumé-Arkiv)</label>
                   <button id="adminCalAutoSummaryBtn" type="button" class="btn btn-outline btn-sm" style="font-size: 0.74rem; padding: 4px 10px;">
                     ✨ Hent forslag fra Live Log
                   </button>
                 </div>
-                <textarea id="adminCalSummaryInput" class="textarea-input" rows="3" placeholder="Skriv et kort resumé af dagens højdepunkter i klassen eller dagens afsnit..."></textarea>
+                <textarea id="adminCalSummaryInput" class="textarea-input" rows="3" placeholder="Skriv et resumé af hvad der skete før dagens låge (f.eks. 'Sidst i julekalenderen skete der...') — alle tidligere resuméer gemmes automatisk i arkivet!"></textarea>
               </div>
 
               <div class="form-group">
@@ -1664,8 +1669,13 @@
         </div>
 
         <div id="readerSummaryBox" class="hidden" style="background: rgba(245, 207, 123, 0.12); border: 1px solid rgba(250, 228, 168, 0.36); border-radius: 14px; padding: 12px 14px; margin: 14px 0 4px;">
-          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light); margin-bottom: 4px;">
-            📜 Dagens Resumé
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+            <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light);">
+              📜 Sidst i julekalenderen (Resumé)
+            </div>
+            <button id="readerOpenArchiveBtn" type="button" class="btn btn-outline btn-sm" style="font-size: 0.7rem; padding: 3px 9px;">
+              📚 Se alle resuméer
+            </button>
           </div>
           <div id="readerSummaryText" style="font-size: 0.9rem; color: var(--text-main); line-height: 1.55; white-space: pre-line;"></div>
         </div>
@@ -1674,6 +1684,28 @@
 
         <div style="display: flex; justify-content: flex-end;">
           <button id="readerDoneBtn" type="button" class="btn btn-gold">🎄 Luk låge-historien</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         RESUMÉ-ARKIV MODAL ("HVAD ER DER SKET INDTIL NU?" — ALLE GAMLE RESUMÉER!)
+         ====================================================================== -->
+    <div id="resumeArchiveModal" class="modal-backdrop hidden">
+      <div class="storybook-modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">📚 Klassens Resumé-Arkiv</span>
+            <h2 class="page-h1" style="font-size: 1.55rem; margin-bottom: 0;">Hvad er der sket indtil nu?</h2>
+          </div>
+          <button id="closeResumeArchiveBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;">
+          Her ligger alle gemte resuméer fra de tidligere låger i rækkefølge, så du altid kan læse op på hvad der er sket før.
+        </p>
+        <div id="resumeArchiveList" style="display: flex; flex-direction: column; gap: 10px; max-height: 56dvh; overflow-y: auto; padding-right: 4px;"></div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+          <button id="resumeArchiveDoneBtn" type="button" class="btn btn-gold btn-sm">Luk arkiv</button>
         </div>
       </div>
     </div>
@@ -2013,6 +2045,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=26"></script>
+  <script type="module" src="./app.js?v=27"></script>
 </body>
 </html>
