@@ -457,6 +457,19 @@
           </div>
         </div>
 
+        <!-- DAGENS RESUMÉ BANNER (Vises automatisk når Julemanden har lagt et resumé ind!) -->
+        <div id="calendarDailySummaryBanner" class="frosted-panel hidden" style="border-color: rgba(250, 228, 168, 0.34); background: linear-gradient(135deg, rgba(245, 207, 123, 0.1), rgba(56, 189, 248, 0.06));">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 220px;">
+              <span id="calendarDailySummaryKicker" class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">📜 Dagens Resumé</span>
+              <div id="calendarDailySummaryText" style="font-size: 0.9rem; color: var(--text-main); line-height: 1.55; white-space: pre-line;"></div>
+            </div>
+            <button id="calendarDailySummaryReadBtn" type="button" class="btn btn-gold btn-sm" style="align-self: center;">
+              Læs hele lågen →
+            </button>
+          </div>
+        </div>
+
         <!-- SERENE HANDCRAFTED NORDIC WINTER CABIN WITH CINEMATIC WEATHER -->
         <div id="julehusScene" class="julehus-wrapper weather-aurora lights-gold">
           <!-- Multi-layer Cinematic Weather Canvas (Moon/Sun Rays, Twinkling Stars, Drifting Clouds, 3-Depth Snowfall & Shooting Stars) -->
@@ -1423,6 +1436,16 @@
               </div>
 
               <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                  <label class="form-label" for="adminCalSummaryInput" style="margin-bottom: 0;">📜 Dagens Resumé (valgfrit — vises øverst i lågen & i Julekalenderen)</label>
+                  <button id="adminCalAutoSummaryBtn" type="button" class="btn btn-outline btn-sm" style="font-size: 0.74rem; padding: 4px 10px;">
+                    ✨ Hent forslag fra Live Log
+                  </button>
+                </div>
+                <textarea id="adminCalSummaryInput" class="textarea-input" rows="3" placeholder="Skriv et kort resumé af dagens højdepunkter i klassen eller dagens afsnit..."></textarea>
+              </div>
+
+              <div class="form-group">
                 <label class="form-label" for="adminCalBodyInput">Dagens Julekalender-tekst</label>
                 <textarea id="adminCalBodyInput" class="textarea-input" rows="7" placeholder="Skriv dagens julekalender-historie, hemmelige udfordring eller hilsen til klassen her..." required></textarea>
               </div>
@@ -1638,6 +1661,13 @@
             <h2 id="readerTitle" class="page-h1" style="font-size: 1.75rem; margin-bottom: 0;">-</h2>
           </div>
           <button id="closeCalendarReaderBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <div id="readerSummaryBox" class="hidden" style="background: rgba(245, 207, 123, 0.12); border: 1px solid rgba(250, 228, 168, 0.36); border-radius: 14px; padding: 12px 14px; margin: 14px 0 4px;">
+          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light); margin-bottom: 4px;">
+            📜 Dagens Resumé
+          </div>
+          <div id="readerSummaryText" style="font-size: 0.9rem; color: var(--text-main); line-height: 1.55; white-space: pre-line;"></div>
         </div>
 
         <div id="readerBodyText" class="storybook-body-text"></div>
@@ -1983,6 +2013,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=25"></script>
+  <script type="module" src="./app.js?v=26"></script>
 </body>
 </html>

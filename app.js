@@ -1516,21 +1516,25 @@ function renderHomeCalendarIntro() {
 
   // Find latest unlockable door that has text
   let latestDay = null;
+  let latestSummaryDay = null;
   for (let d = 24; d >= 1; d--) {
-    if (isCalendarDoorUnlockable(d) && calendarDays[String(d)]) {
-      latestDay = d;
-      break;
+    const e = calendarDays[String(d)];
+    if (isCalendarDoorUnlockable(d) && e) {
+      if (latestDay === null) latestDay = d;
+      if (latestSummaryDay === null && e.summary && e.summary.trim()) latestSummaryDay = d;
     }
   }
 
   if (latestDay) {
     const entry = calendarDays[String(latestDay)];
-    const snippet = entry.body.length > 155 ? entry.body.slice(0, 155) + "..." : entry.body;
+    const hasSummary = Boolean(entry.summary && entry.summary.trim());
+    const previewSource = hasSummary ? entry.summary.trim() : entry.body || "";
+    const snippet = previewSource.length > 155 ? previewSource.slice(0, 155) + "..." : previewSource;
     previewEl.innerHTML = `
       <div style="font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
         ✨ Låge ${latestDay}: ${escapeHtml(entry.title)}
       </div>
-      <div style="margin-bottom: 10px;">"${escapeHtml(snippet)}"</div>
+      <div style="margin-bottom: 10px;">${hasSummary ? `<strong style="color:var(--gold-light);">Resumé:</strong> ` : ""}"${escapeHtml(snippet)}"</div>
       <button type="button" class="btn btn-outline btn-sm" id="homeOpenLatestDoorBtn">
         📖 Læs hele dagens låge →
       </button>
@@ -1544,6 +1548,28 @@ function renderHomeCalendarIntro() {
     }
   } else {
     previewEl.innerHTML = `Lågerne gør sig klar til 1. december – klik ind på Julekalenderen for at se alle 24 låger!`;
+  }
+
+  // Opdatér Dagens Resumé-banneret øverst på Julekalender-siden!
+  const sumBanner = document.getElementById("calendarDailySummaryBanner");
+  const sumKicker = document.getElementById("calendarDailySummaryKicker");
+  const sumText = document.getElementById("calendarDailySummaryText");
+  const sumReadBtn = document.getElementById("calendarDailySummaryReadBtn");
+  if (sumBanner) {
+    if (latestSummaryDay !== null) {
+      const sEntry = calendarDays[String(latestSummaryDay)];
+      if (sumKicker) sumKicker.textContent = `📜 Dagens Resumé • Låge ${latestSummaryDay} (${sEntry.title})`;
+      if (sumText) sumText.textContent = sEntry.summary.trim();
+      if (sumReadBtn) {
+        sumReadBtn.onclick = () => {
+          playSound("pop");
+          openCalendarDoorModal(latestSummaryDay);
+        };
+      }
+      sumBanner.classList.remove("hidden");
+    } else {
+      sumBanner.classList.add("hidden");
+    }
   }
 }
 
@@ -3908,11 +3934,26 @@ function setupShopAndTradeInteractions() {
 function openCalendarDoorModal(day) {
   const entry = calendarDays[String(day)] || {
     title: `Låge ${day} • Glædelig ${day}. december!`,
+    summary: "",
     body: "Nissechefen er i fuld gang med at skrive dagens afsnit til julekalenderen – kig forbi igen lige om lidt! 🎅✨"
   };
 
   document.getElementById("readerDayKicker").textContent = `✨ Låge ${day} • ${day}. December`;
   document.getElementById("readerTitle").textContent = entry.title;
+
+  const sumBox = document.getElementById("readerSummaryBox");
+  const sumText = document.getElementById("readerSummaryText");
+  const cleanSummary = (entry.summary || "").trim();
+  if (sumBox && sumText) {
+    if (cleanSummary) {
+      sumText.textContent = cleanSummary;
+      sumBox.classList.remove("hidden");
+    } else {
+      sumText.textContent = "";
+      sumBox.classList.add("hidden");
+    }
+  }
+
   document.getElementById("readerBodyText").textContent = entry.body;
   document.getElementById("calendarReaderModal").classList.remove("hidden");
 }
@@ -3930,6 +3971,10 @@ function initAdminCalendarDaySelector() {
     const d = i + 1;
     return `<option value="${d}">Låge ${d} (${d}. december)</option>`;
   }).join("");
+  const now = getEffectiveDate();
+  if (now.getMonth() === 11 && now.getDate() >= 1 && now.getDate() <= 24) {
+    select.value = String(now.getDate());
+  }
   loadSelectedDayIntoAdminCalendarEditor();
 }
 
@@ -3937,8 +3982,42 @@ function loadSelectedDayIntoAdminCalendarEditor() {
   const day = document.getElementById("adminCalDaySelect").value || "1";
   const existing = calendarDays[String(day)];
   document.getElementById("adminCalTitleInput").value = existing ? existing.title : "";
+  const sumEl = document.getElementById("adminCalSummaryInput");
+  if (sumEl) sumEl.value = existing && existing.summary ? existing.summary : "";
   document.getElementById("adminCalBodyInput").value = existing ? existing.body : "";
   document.getElementById("adminCalForceOpenCheckbox").checked = Boolean(existing && existing.forceOpen);
+}
+
+function generateAutoSummaryFromLiveLog() {
+  const sumEl = document.getElementById("adminCalSummaryInput");
+  if (!sumEl) return;
+  playSound("pop");
+
+  const todayStr = getTodayDateKey();
+  const todaysEvents = adminActivityLog.filter((ev) => (ev.iso || "").slice(0, 10) === todayStr);
+  const gameEvents = todaysEvents.filter((ev) => ev.cat === "game");
+  const shopEvents = todaysEvents.filter((ev) => ev.cat === "shop");
+  const quizEvents = todaysEvents.filter((ev) => ev.cat === "calendar" && String(ev.msg || "").includes("Quiz"));
+
+  // Find dagens førende i Sne
+  const topSneStudent = [...classRoster]
+    .map((n) => ({ name: getDisplayName(n), sne: getPersonProfile(n).snowman.points || 0 }))
+    .sort((a, b) => b.sne - a.sne)[0];
+
+  const lines = [];
+  if (gameEvents.length) lines.push(`• Der er blevet spillet ${gameEvents.length} runder minigames i dag!`);
+  if (shopEvents.length) lines.push(`• ${shopEvents.length} handler i Julebutikken / Nisse-Vinted — bl.a. ${shopEvents[0].msg}.`);
+  if (quizEvents.length) lines.push(`• ${quizEvents.length} elever har klaret Dagens Jule-Quiz.`);
+  if (topSneStudent && topSneStudent.sne > 0) {
+    lines.push(`• Lige nu fører ${topSneStudent.name} Sne-ranglisten med ${topSneStudent.sne.toLocaleString("da-DK")} Sne!`);
+  }
+
+  if (!lines.length) {
+    sumEl.value = "I dag har nisserne været på spil i klassen — husk at åbne lågen, tage Dagens Quiz og tjekke Julebutikken!";
+  } else {
+    sumEl.value = lines.join("\n");
+  }
+  sumEl.focus();
 }
 
 function renderAdminCalendarPublishedList() {
@@ -3957,10 +4036,12 @@ function renderAdminCalendarPublishedList() {
   container.innerHTML = publishedDays
     .map((d) => {
       const e = calendarDays[String(d)];
+      const hasSum = Boolean(e.summary && e.summary.trim());
       return `
         <div class="hairline-row">
           <div>
             <strong>Låge ${d}: ${escapeHtml(e.title)}</strong>
+            ${hasSum ? `<span style="font-size:0.7rem; color:var(--gold-light); margin-left:6px;">📜 Resumé</span>` : ""}
             <span style="font-size:0.75rem; color:${e.forceOpen ? "var(--emerald-light)" : "var(--text-muted)"}; margin-left:8px;">
               ${e.forceOpen ? "🔓 Åben nu" : `📅 Åbner ${d}. dec`}
             </span>
@@ -3976,16 +4057,19 @@ async function handleAdminCalendarSubmit(e) {
   e.preventDefault();
   const day = document.getElementById("adminCalDaySelect").value;
   const title = document.getElementById("adminCalTitleInput").value.trim();
+  const summary = (document.getElementById("adminCalSummaryInput")?.value || "").trim();
   const body = document.getElementById("adminCalBodyInput").value.trim();
   const forceOpen = document.getElementById("adminCalForceOpenCheckbox").checked;
 
   await saveCalendarDayEntry(day, {
     title,
+    summary,
     body,
     forceOpen,
     updatedAt: new Date().toISOString()
   });
 
+  logServerActivity("admin", "Julemanden", `Julemanden udgav Julekalender Låge ${day}: "${title}"${summary ? " (med Dagens Resumé)" : ""}`);
   playSound("win");
   triggerConfettiBurst();
   const alertEl = document.getElementById("adminCalendarAlert");
@@ -6394,6 +6478,7 @@ function attachEventListeners() {
 
   // Admin Calendar Editor events
   document.getElementById("adminCalDaySelect").addEventListener("change", loadSelectedDayIntoAdminCalendarEditor);
+  document.getElementById("adminCalAutoSummaryBtn")?.addEventListener("click", generateAutoSummaryFromLiveLog);
   document.getElementById("adminCalendarForm").addEventListener("submit", handleAdminCalendarSubmit);
   document.getElementById("adminCalendarPublishedList").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-edit-cal-day]");
