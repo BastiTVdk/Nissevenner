@@ -4,7 +4,7 @@
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
 import { playSound } from "./sound.js?v=19";
-import { AVATAR_COLORS, getRelicBuffInfo } from "./snowman.js?v=29";
+import { AVATAR_COLORS, getRelicBuffInfo } from "./snowman.js?v=30";
 
 let cachedThree = null;
 

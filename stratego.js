@@ -8,12 +8,12 @@ const LAKES = new Set(["2,1", "3,4"]); // 180-degree symmetric frozen lakes on 6
 export const STRATEGO_PIECES = {
   F: { code: "F", name: "Juletræet", emoji: "🚩", rank: 0, movable: false, desc: "Dit flag! Hvis modstanderen tager det, taber du." },
   B: { code: "B", name: "Bombe", emoji: "💣", rank: 99, movable: false, desc: "Sprænger både angriberen og sig selv – kun ⛏️ Minerydder (4) overlever." },
-  10: { code: "10", name: "Julemanden", emoji: "🎅", rank: 10, movable: true, desc: "Stærkeste brik! Kun 🕵️‍♂️ Spion (1) kan slå ham." },
+  10: { code: "10", name: "Julemanden", emoji: "🎅", rank: 10, movable: true, desc: "Stærkeste brik! Men 🕵️‍♂️ Spion (1) slår ham altid (både i angreb og forsvar)." },
   8: { code: "8", name: "Rudolf", emoji: "🦌", rank: 8, movable: true, desc: "Stærk general (8)." },
   6: { code: "6", name: "Snemand", emoji: "⛄", rank: 6, movable: true, desc: "Solid kriger (6)." },
   4: { code: "4", name: "Minerydder", emoji: "⛏️", rank: 4, movable: true, desc: "Eneste brik der kan desarmere 💣 Bomber!" },
   2: { code: "2", name: "Spejder", emoji: "🏃", rank: 2, movable: true, desc: "Rykker så langt ligeud han vil (som et tårn i skak!)." },
-  1: { code: "1", name: "Spion", emoji: "🕵️‍♂️", rank: 1, movable: true, desc: "Slår 🎅 Julemanden (10), hvis Spionen angriber!" }
+  1: { code: "1", name: "Spion", emoji: "🕵️‍♂️", rank: 1, movable: true, desc: "Slår altid 🎅 Julemanden (10) — både når Spionen angriber og når 10'eren angriber!" }
 };
 
 const ARMY_TEMPLATE = ["F", "B", "B", "10", "8", "6", "6", "4", "4", "2", "2", "1"];
@@ -79,9 +79,9 @@ function getValidMoves(board, fromKey, side) {
   return moves;
 }
 
-function resolveCombat(attacker, defender) {
-  const aCode = attacker.code;
-  const dCode = defender.code;
+export function resolveCombat(attacker, defender) {
+  const aCode = String(attacker.code ?? "").trim();
+  const dCode = String(defender.code ?? "").trim();
 
   if (dCode === "F") {
     return { outcome: "flag_captured", msg: `${STRATEGO_PIECES[aCode].emoji} fangede 🚩 Juletræet!` };
@@ -94,6 +94,9 @@ function resolveCombat(attacker, defender) {
   }
   if (aCode === "1" && dCode === "10") {
     return { outcome: "attacker_wins", msg: `🕵️‍♂️ Spion (1) snigmyrdede 🎅 Julemanden (10)!` };
+  }
+  if (aCode === "10" && dCode === "1") {
+    return { outcome: "defender_wins", msg: `🕵️‍♂️ Spion (1) snigmyrdede 🎅 Julemanden (10) i forsvar!` };
   }
 
   const aRank = STRATEGO_PIECES[aCode].rank;
@@ -522,8 +525,8 @@ export async function launchStrategoMatch({
           <div class="strat-legend-row"><span>⛄ 6 • Snemand</span><span>Kriger</span></div>
           <div class="strat-legend-row"><span>⛏️ 4 • Minerydder</span><span>Slår 💣 Bomber!</span></div>
           <div class="strat-legend-row"><span>🏃 2 • Spejder</span><span>Langt ligeud</span></div>
-          <div class="strat-legend-row"><span>🕵️‍♂️ 1 • Spion</span><span>Slår 🎅 (10)!</span></div>
-          <div class="strat-legend-row"><span>💣 B • Bombe</span><span>Sprænger angriber</span></div>
+          <div class="strat-legend-row"><span>🕵️‍♂️ 1 • Spion</span><span>Slår altid 🎅 (10)!</span></div>
+          <div class="strat-legend-row"><span>💣 B • Bombe</span><span>Begge sprænger</span></div>
           <div class="strat-legend-row"><span>🚩 F • Juletræ</span><span>Fang = Sejr!</span></div>
           <div style="margin-top:14px; font-size:0.78rem; color:var(--text-muted); line-height:1.45;">
             <strong>Tip:</strong> I opstillingsfasen kan du klikke på 2 af dine egne brikker for at bytte deres plads, så du gemmer dit 🚩 Juletræ bag 💣 Bomber!

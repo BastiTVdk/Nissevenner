@@ -19,6 +19,7 @@ export const SNOWMAN_CATEGORIES = [
   { id: "outfit", label: "Tøj & Knapper" },
   { id: "hand", label: "I Hånden" },
   { id: "relic", label: "Svævende Relikvie" },
+  { id: "santa_special", label: "🎅 Julemandens Skatte" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -28,6 +29,7 @@ export const BAUBLE_CATEGORIES = [
   { id: "bauble_glow", label: "Effekt & Glød" },
   { id: "bauble_ribbon", label: "Bånd & Pynt" },
   { id: "relic", label: "Svævende Relikvie" },
+  { id: "santa_special", label: "🎅 Julemandens Skatte" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -37,6 +39,7 @@ export const ANGEL_CATEGORIES = [
   { id: "angel_robe", label: "Kjole & Kappe" },
   { id: "angel_prop", label: "I Hånden" },
   { id: "relic", label: "Svævende Relikvie" },
+  { id: "santa_special", label: "🎅 Julemandens Skatte" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -46,12 +49,14 @@ export const NISSE_CATEGORIES = [
   { id: "face", label: "Briller & Stil" },
   { id: "hand", label: "I Hånden" },
   { id: "relic", label: "Svævende Relikvie" },
+  { id: "santa_special", label: "🎅 Julemandens Skatte" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export const GOD_CATEGORIES = [
   { id: "god_aura", label: "Himmel-Kraft" },
   { id: "relic", label: "Svævende Relikvie" },
+  { id: "santa_special", label: "🎅 Julemandens Skatte" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -449,8 +454,135 @@ export const SNOWMAN_CATALOG = {
       universal: true,
       desc: "Sjælden eksklusiv aura med gyldne stjerner der omringer enhver figur."
     }
+  ],
+  santa_special: [
+    { id: "santa_none", name: "Ingen Julemandsskat", emoji: "—", cost: 0, starter: true, universal: true },
+    {
+      id: "santa_sleigh",
+      name: "Julemandens Turbo-Kane",
+      emoji: "🛷",
+      cost: 650,
+      defaultStock: 3,
+      santaMarket: true,
+      universal: true,
+      itemType: "Julemandens Skat",
+      badgeColor: "#ef4444",
+      desc: "Ægte rød og guld julekane med turbo-meder, bjælder og plads til hele klassens gaver."
+    },
+    {
+      id: "santa_gift_sack",
+      name: "Hemmelig Kæmpe-Gavesæk",
+      emoji: "🎁",
+      cost: 380,
+      defaultStock: 5,
+      santaMarket: true,
+      universal: true,
+      itemType: "Julemandens Skat",
+      badgeColor: "#dc2626",
+      desc: "Proppet med bløde og hårde pakker, der rasler mistænkeligt meget hver gang du går."
+    },
+    {
+      id: "santa_home_alone",
+      name: "Alene Hjemme på VHS",
+      emoji: "📼",
+      cost: 240,
+      defaultStock: 6,
+      santaMarket: true,
+      universal: true,
+      itemType: "Kult-Film",
+      badgeColor: "#38bdf8",
+      desc: "Originalt slidt 90'er videobånd med 'Keep the change, ya filthy animal!' skrevet i sprittusch."
+    },
+    {
+      id: "santa_card_album",
+      name: "Fyldt Bog med Julesamlekort",
+      emoji: "📒",
+      cost: 420,
+      defaultStock: 4,
+      santaMarket: true,
+      universal: true,
+      itemType: "Samlerobjekt",
+      badgeColor: "#f59e0b",
+      desc: "Komplet 1. udgave-samlemappe med sjældne glimmerkort og holografisk Julemand i mint condition!"
+    },
+    {
+      id: "santa_old_almond",
+      name: "Mandlen fra forgårs risalamande",
+      emoji: "🌰",
+      cost: 180,
+      defaultStock: 5,
+      santaMarket: true,
+      universal: true,
+      itemType: "Tvivlsomt Relikvie",
+      badgeColor: "#d97706",
+      desc: "Lidt slimet, let skoldet og dufter svagt af kirsebærsovs fra i forgårs — men garanterer ren ære!"
+    },
+    {
+      id: "santa_ancient_cookie",
+      name: "Forstenet Pebernød fra 1998",
+      emoji: "🍪",
+      cost: 150,
+      defaultStock: 8,
+      santaMarket: true,
+      universal: true,
+      itemType: "Historisk Bagværk",
+      badgeColor: "#b45309",
+      desc: "Hårdere end granit. Julemanden sværger den stadig smager fantastisk, hvis man dypper den i gløgg i 3 timer."
+    },
+    {
+      id: "santa_rudolf_bulb",
+      name: "Rudolfs Reserve-Næsepære",
+      emoji: "🔴",
+      cost: 290,
+      defaultStock: 5,
+      santaMarket: true,
+      universal: true,
+      itemType: "Nordpols-Gadget",
+      badgeColor: "#fb7185",
+      desc: "4000 lumen rød LED-næsepære med USB-C oplader og blændende tågelys-funktion."
+    },
+    {
+      id: "santa_chimney_key",
+      name: "Julemandens Skorstens-Nøgle",
+      emoji: "🗝️",
+      cost: 340,
+      defaultStock: 4,
+      santaMarket: true,
+      universal: true,
+      itemType: "Magisk Nøgle",
+      badgeColor: "#eab308",
+      desc: "Antik messing-skeletnøgle der låser op for enhver dansk pejs, kælderdør og kagedåse."
+    },
+    {
+      id: "santa_marzipan_pig",
+      name: "Gylden Marcipangris i Æske",
+      emoji: "🐷",
+      cost: 490,
+      defaultStock: 3,
+      santaMarket: true,
+      universal: true,
+      itemType: "Mandelgave Deluxe",
+      badgeColor: "#f472b6",
+      desc: "Den hellige gral ved julebordet! Pakket i guldæske med rød silkesløjfe og øjeblikkelig respekt."
+    },
+    {
+      id: "santa_nice_list",
+      name: "Kopi af Julemandens Artig-Liste",
+      emoji: "📜",
+      cost: 520,
+      defaultStock: 3,
+      santaMarket: true,
+      universal: true,
+      itemType: "Tophemmelig",
+      badgeColor: "#10b981",
+      desc: "Gulnet pergament med stærkt overstregede navne fra klassen, hemmelige stjerner og kaffepletter."
+    }
   ]
 };
+
+export function getSantaMarketCatalogItems() {
+  return (SNOWMAN_CATALOG.santa_special || []).filter((it) => it.santaMarket);
+}
 
 export function getCalendarRelicForDay(dayNum) {
   const d = Number(dayNum);
@@ -595,13 +727,14 @@ export function getDefaultSnowmanProfile() {
     angel_prop: "ap_star",
     god_aura: "ga_sunburst",
     relic: "relic_none",
+    santa_special: "santa_none",
     limited_aura: "lim_none",
     unlockedFigures: ["snowman", "bauble", "angel"],
     unlockedItems: [
       "nissehue_red", "none", "classic", "coal", "twigs",
       "bp_zigzag", "bt_goldcap", "bg_soft", "br_none",
       "aw_white", "ah_gold", "ar_classic", "ap_star",
-      "ga_sunburst", "relic_none", "lim_none"
+      "ga_sunburst", "relic_none", "santa_none", "lim_none"
     ],
     selectedBalls: null,
     lastQuizDate: "",
@@ -695,8 +828,8 @@ export function getAllCatalogItemsFlat(avatarType = null) {
 export function pickRandomLockedItem(sm) {
   const norm = normalizeSnowmanProfile(sm);
   const owned = new Set(norm.unlockedItems);
-  // Don't randomly drop date-gated Limited Editions, calendar relics, scarce stock items, or hidden items!
-  const isNormalDrop = (item) => !item.starter && !item.hidden && !item.limitedDate && !item.maxStock && !item.calendarOnly && !owned.has(item.id);
+  // Don't randomly drop date-gated Limited Editions, calendar relics, Santa Market treasures, scarce stock items, or hidden items!
+  const isNormalDrop = (item) => !item.starter && !item.hidden && !item.limitedDate && !item.maxStock && !item.calendarOnly && !item.santaMarket && !owned.has(item.id);
   const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter(isNormalDrop);
   if (currentFigLocked.length) {
     return currentFigLocked[Math.floor(Math.random() * currentFigLocked.length)];
@@ -829,18 +962,152 @@ function renderFloatingRelicSvg(sm, uid) {
 }
 
 // ============================================================================
+// FLOATING SANTA TREASURE OVERLAY (10 Julemandens Skatte — Works on ALL 6 Figures!)
+// ============================================================================
+function renderSantaTreasureSvg(sm, uid) {
+  if (!sm.santa_special || sm.santa_special === "santa_none") return "";
+  const item = (SNOWMAN_CATALOG.santa_special || []).find((x) => x.id === sm.santa_special);
+  if (!item) return "";
+
+  const col = item.badgeColor || "#f59e0b";
+  let artSvg = `<text x="0" y="6" text-anchor="middle" font-size="18">${item.emoji || "🎅"}</text>`;
+
+  if (sm.santa_special === "santa_sleigh") {
+    // Julemandens Turbo-Kane
+    artSvg = `
+      <g transform="translate(0, 2)">
+        <path d="M -13 6 Q -14 11 -8 11 L 11 11 Q 15 11 14 6" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M -12 5 L -10 -4 Q -6 -4 -4 0 L 9 0 Q 12 -6 14 -6 L 12 6 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.3"/>
+        <line x1="-6" y1="6" x2="-6" y2="11" stroke="#fde047" stroke-width="1.6"/>
+        <line x1="6" y1="6" x2="6" y2="11" stroke="#fde047" stroke-width="1.6"/>
+        <rect x="-4" y="-8" width="7" height="7" rx="1.2" fill="#22c55e" stroke="#fde047" stroke-width="0.9"/>
+        <line x1="-0.5" y1="-8" x2="-0.5" y2="-1" stroke="#fde047" stroke-width="1.2"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_gift_sack") {
+    // Hemmelig Kæmpe-Gavesæk
+    artSvg = `
+      <g>
+        <path d="M -9 -3 C -13 4 -12 13 0 13 C 12 13 13 4 9 -3 L 5 -8 L -5 -8 Z" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.2"/>
+        <path d="M -6 -7 Q 0 -4 6 -7" stroke="#fde047" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <rect x="-5" y="-13" width="6" height="6" rx="1" fill="#38bdf8" stroke="#fff" stroke-width="0.8"/>
+        <rect x="2" y="-12" width="6" height="5" rx="1" fill="#fde047" stroke="#b91c1c" stroke-width="0.8"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_home_alone") {
+    // Alene Hjemme på VHS
+    artSvg = `
+      <g transform="rotate(-7)">
+        <rect x="-13" y="-9" width="26" height="17" rx="2.2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.3"/>
+        <rect x="-10" y="-6.5" width="20" height="6" rx="1" fill="#fef3c7"/>
+        <line x1="-7" y1="-3.5" x2="7" y2="-3.5" stroke="#dc2626" stroke-width="2"/>
+        <circle cx="-6" cy="3.5" r="2.8" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.1"/>
+        <circle cx="6" cy="3.5" r="2.8" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.1"/>
+        <rect x="-2" y="1.5" width="4" height="4" fill="#38bdf8" opacity="0.8"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_card_album") {
+    // Fyldt Bog med Julesamlekort
+    artSvg = `
+      <g transform="rotate(-5)">
+        <rect x="-11" y="-12" width="22" height="24" rx="2.4" fill="#991b1b" stroke="#fde047" stroke-width="1.5"/>
+        <rect x="-11" y="-12" width="4.5" height="24" rx="1" fill="#7f1d1d"/>
+        <rect x="-3.5" y="-7.5" width="11" height="14" rx="1.4" fill="#38bdf8" stroke="#fef08a" stroke-width="1.2"/>
+        <polygon points="2,-5 3.5,-1.5 7,-1.5 4.2,0.8 5.2,4.2 2,2.1 -1.2,4.2 -0.2,0.8 -3,-1.5 0.5,-1.5" fill="#fde047"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_old_almond") {
+    // Mandlen fra forgårs risalamande
+    artSvg = `
+      <g transform="rotate(14)">
+        <ellipse cx="0" cy="2" rx="11" ry="7" fill="#f8fafc" opacity="0.35"/>
+        <path d="M 0 -11 C 7 -5 8 5 0 11 C -8 5 -7 -5 0 -11 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <path d="M -2 -5 Q 1 0 -1 6" stroke="#b45309" stroke-width="1" fill="none" opacity="0.6"/>
+        <circle cx="4" cy="4" r="3" fill="#be123c" opacity="0.85"/>
+        <circle cx="-4" cy="-3" r="1.7" fill="#be123c" opacity="0.7"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_ancient_cookie") {
+    // Forstenet Pebernød fra 1998
+    artSvg = `
+      <g>
+        <circle cx="0" cy="1" r="11" fill="#92400e" stroke="#f59e0b" stroke-width="1.4"/>
+        <path d="M -6 -4 L -1 0 L -4 6 M 3 -6 L 1 2 L 6 5" stroke="#451a03" stroke-width="1.5" fill="none"/>
+        <circle cx="-4" cy="2" r="1.4" fill="#fde68a" opacity="0.65"/>
+        <circle cx="4" cy="-2" r="1.2" fill="#fde68a" opacity="0.65"/>
+        <text x="0" y="13.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fde68a">1998</text>
+      </g>`;
+  } else if (sm.santa_special === "santa_rudolf_bulb") {
+    // Rudolfs Reserve-Næsepære
+    artSvg = `
+      <g>
+        <circle cx="0" cy="-3" r="11.5" fill="#fb7185" opacity="0.35"/>
+        <circle cx="0" cy="-3" r="8.2" fill="#ef4444" stroke="#fecdd3" stroke-width="1.3"/>
+        <circle cx="-2.5" cy="-5.5" r="2.6" fill="#fff" opacity="0.7"/>
+        <rect x="-4" y="5" width="8" height="5.5" rx="1.2" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+        <line x1="-4" y1="7.8" x2="4" y2="7.8" stroke="#334155" stroke-width="1"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_chimney_key") {
+    // Julemandens Skorstens-Nøgle
+    artSvg = `
+      <g transform="rotate(-32)">
+        <circle cx="-7" cy="0" r="6" fill="none" stroke="#fde047" stroke-width="2.6"/>
+        <circle cx="-7" cy="0" r="2.2" fill="#b45309"/>
+        <line x1="-1" y1="0" x2="12" y2="0" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="7" y1="0" x2="7" y2="5.5" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="11" y1="0" x2="11" y2="4.5" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_marzipan_pig") {
+    // Gylden Marcipangris i Æske
+    artSvg = `
+      <g>
+        <rect x="-12" y="2" width="24" height="10" rx="2" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/>
+        <line x1="0" y1="2" x2="0" y2="12" stroke="#dc2626" stroke-width="2.6"/>
+        <ellipse cx="0" cy="-2" rx="9" ry="6.2" fill="#f9a8d4" stroke="#db2777" stroke-width="1.2"/>
+        <ellipse cx="8" cy="-1.5" rx="3" ry="2.2" fill="#f472b6" stroke="#be185d" stroke-width="0.9"/>
+        <circle cx="4.5" cy="-4" r="1" fill="#1e293b"/>
+        <polygon points="-5,-7 -2,-11 0,-7" fill="#f472b6"/>
+      </g>`;
+  } else if (sm.santa_special === "santa_nice_list") {
+    // Kopi af Julemandens Artig-Liste
+    artSvg = `
+      <g transform="rotate(6)">
+        <rect x="-10" y="-11" width="20" height="22" rx="2" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+        <rect x="-12" y="-13" width="24" height="3.8" rx="1.9" fill="#b45309"/>
+        <rect x="-12" y="9.2" width="24" height="3.8" rx="1.9" fill="#b45309"/>
+        <line x1="-6" y1="-5" x2="4" y2="-5" stroke="#15803d" stroke-width="1.8"/>
+        <line x1="-6" y1="0" x2="6" y2="0" stroke="#dc2626" stroke-width="1.8"/>
+        <line x1="-6" y1="5" x2="3" y2="5" stroke="#15803d" stroke-width="1.8"/>
+      </g>`;
+  }
+
+  return `
+    <g class="floating-relic-badge floating-santa-badge" transform="translate(170, 92)">
+      <defs>
+        <radialGradient id="${uid}_santaGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${col}" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="0" cy="0" r="24" fill="url(#${uid}_santaGlow)"/>
+      <circle cx="0" cy="0" r="18.5" fill="rgba(36, 12, 18, 0.82)" stroke="#f5cf7b" stroke-width="2"/>
+      ${artSvg}
+      <circle cx="13" cy="-13" r="2.2" fill="#fef08a"/>
+      <circle cx="-13" cy="12" r="1.8" fill="#fca5a5"/>
+    </g>
+  `;
+}
+
+// ============================================================================
 // UNIVERSAL LIMITED EDITION AURA & LUCIA DRESS OVERLAY (Applies to ALL 6 Figures!)
 // ============================================================================
 function renderLimitedAuraOverlaySvg(sm, uid) {
   const relicSvg = renderFloatingRelicSvg(sm, uid);
-  if (!sm.limited_aura || sm.limited_aura === "lim_none") return relicSvg;
+  const santaSvg = renderSantaTreasureSvg(sm, uid);
+  const companionsSvg = `${relicSvg}${santaSvg}`;
+  if (!sm.limited_aura || sm.limited_aura === "lim_none") return companionsSvg;
 
   const lim = sm.limited_aura;
 
   // 13. DECEMBER: KLASSISK LUCIAKJOLE & LYSKRONE (Passer på ALLE figurer!)
   if (lim === "lim_dec13_lucia") {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <!-- Hvid Luciakjole nederdel & rødt silkebånd -->
         <path d="M 68 142 Q 100 134 132 142 L 152 216 Q 100 228 48 216 Z" fill="rgba(255,255,255,0.92)" stroke="#e2e8f0" stroke-width="2"/>
@@ -873,7 +1140,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
   // 13. DECEMBER ULTRA LIMITED: GLIMMER & GULD LUCIAKJOLE!
   if (lim === "lim_dec13_lucia_gold") {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <defs>
           <linearGradient id="${uid}_lucGold" x1="0" y1="0" x2="1" y2="1">
@@ -919,7 +1186,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
 
   if (lim === "lim_dec2_aurora") {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <defs>
           <linearGradient id="${uid}_lim2Grad" x1="0" y1="0" x2="1" y2="1">
@@ -940,7 +1207,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
 
   if (lim === "lim_dec1_frost") {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <circle cx="100" cy="124" r="86" fill="none" stroke="rgba(186,230,253,0.7)" stroke-width="2.6" stroke-dasharray="6 9"/>
         <g stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round">
@@ -954,7 +1221,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
 
   if (lim === "lim_gold_storm") {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <circle cx="100" cy="126" r="88" fill="none" stroke="rgba(253,224,71,0.72)" stroke-width="2.4" stroke-dasharray="10 6"/>
         <path d="M 24 94 L 27 86 L 30 94 L 38 97 L 30 100 L 27 108 L 24 100 L 16 97 Z" fill="#fde047"/>
@@ -993,7 +1260,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
   const theme = dailyThemeMap[lim];
   if (theme) {
     return `
-      ${relicSvg}
+      ${companionsSvg}
       <g>
         <ellipse cx="100" cy="126" rx="87" ry="94" fill="none" stroke="${theme.c1}" stroke-width="3" stroke-dasharray="11 7" opacity="0.82"/>
         <ellipse cx="100" cy="126" rx="79" ry="86" fill="none" stroke="${theme.c2}" stroke-width="1.4" opacity="0.55"/>
@@ -1006,7 +1273,7 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
     `;
   }
 
-  return relicSvg;
+  return companionsSvg;
 }
 
 // ============================================================================

@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=29";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=30";
 import {
   playSound,
   isSoundMuted,
@@ -22,6 +22,7 @@ import {
   SNOWMAN_CATEGORIES,
   getCategoriesForAvatarType,
   SNOWMAN_CATALOG,
+  getSantaMarketCatalogItems,
   getCalendarRelicForDay,
   getRelicBuffInfo,
   applyShopConfigOverrides,
@@ -39,7 +40,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=29";
+} from "./snowman.js?v=30";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -66,10 +67,57 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v19";
+const APP_VERSION_NUMBER = 30;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v30";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v30";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
-let shopConfigData = { itemOverrides: {}, figureOverrides: {}, customItems: [] };
+const SANTA_CLASS_SENDER = "__SANTA__";
+
+function buildDefaultSantaMarketConfig() {
+  const itemsMap = {};
+  getSantaMarketCatalogItems().forEach((it) => {
+    itemsMap[it.id] = {
+      active: true,
+      cost: Number(it.cost) || 200,
+      maxStock: Number(it.defaultStock) || 4
+    };
+  });
+  return {
+    isOpen: true,
+    items: itemsMap,
+    sellOffers: []
+  };
+}
+
+function normalizeSantaMarketConfig(raw) {
+  const def = buildDefaultSantaMarketConfig();
+  if (!raw || typeof raw !== "object") return def;
+  const mergedItems = { ...def.items };
+  if (raw.items && typeof raw.items === "object") {
+    for (const [id, entry] of Object.entries(raw.items)) {
+      if (!mergedItems[id]) continue;
+      mergedItems[id] = {
+        active: entry.active !== false,
+        cost: Math.max(0, Math.floor(Number(entry.cost ?? mergedItems[id].cost) || 0)),
+        maxStock: Math.max(0, Math.floor(Number(entry.maxStock ?? mergedItems[id].maxStock) || 0))
+      };
+    }
+  }
+  return {
+    isOpen: raw.isOpen !== false,
+    items: mergedItems,
+    sellOffers: Array.isArray(raw.sellOffers) ? raw.sellOffers : []
+  };
+}
+
+let shopConfigData = {
+  itemOverrides: {},
+  figureOverrides: {},
+  customItems: [],
+  santaMarket: buildDefaultSantaMarketConfig()
+};
+let shopConfigUnsub = null;
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
@@ -379,41 +427,66 @@ async function initDatabase() {
   await restoreSessionIfAvailable();
 }
 
+function applyLoadedShopConfigDoc(d) {
+  shopConfigData = {
+    itemOverrides: d.itemOverrides || {},
+    figureOverrides: d.figureOverrides || {},
+    customItems: Array.isArray(d.customItems) ? d.customItems : [],
+    santaMarket: normalizeSantaMarketConfig(d.santaMarket)
+  };
+  applyShopConfigOverrides(shopConfigData);
+}
+
 async function loadShopConfig() {
   try {
     if (isFirebaseConnected) {
       const { doc, getDoc } = firestoreApi;
       const snap = await getDoc(doc(db, "nisse_meta", "shop_config"));
       if (snap.exists()) {
-        const d = snap.data() || {};
-        shopConfigData = {
-          itemOverrides: d.itemOverrides || {},
-          figureOverrides: d.figureOverrides || {},
-          customItems: Array.isArray(d.customItems) ? d.customItems : []
-        };
+        applyLoadedShopConfigDoc(snap.data() || {});
+      } else {
+        applyLoadedShopConfigDoc({});
       }
     } else {
       const raw = localStorage.getItem(LOCAL_SHOP_CONFIG_KEY);
-      if (raw) {
-        const d = JSON.parse(raw);
-        shopConfigData = {
-          itemOverrides: d.itemOverrides || {},
-          figureOverrides: d.figureOverrides || {},
-          customItems: Array.isArray(d.customItems) ? d.customItems : []
-        };
-      }
+      applyLoadedShopConfigDoc(raw ? JSON.parse(raw) : {});
     }
   } catch (e) {
     console.warn("Kunne ikke hente shop_config:", e);
+    applyShopConfigOverrides(shopConfigData);
   }
-  applyShopConfigOverrides(shopConfigData);
+}
+
+function subscribeToShopConfig() {
+  if (!isFirebaseConnected || shopConfigUnsub) return;
+  try {
+    const { doc, onSnapshot } = firestoreApi;
+    shopConfigUnsub = onSnapshot(doc(db, "nisse_meta", "shop_config"), (snap) => {
+      if (snap.exists()) {
+        applyLoadedShopConfigDoc(snap.data() || {});
+        if (currentMainPage === "shop") {
+          renderShopSantaMarketSection();
+          renderShopCarousel();
+          renderShopLimitedSection();
+          renderExclusiveFiguresShowcase();
+          renderShopCatalog();
+        }
+        if (isAdminControlMode) {
+          renderAdminSantaHub();
+        }
+      }
+    });
+  } catch (e) {
+    console.warn("Kunne ikke abonnere på shop_config:", e);
+  }
 }
 
 async function saveShopConfig(nextCfg) {
   shopConfigData = {
     itemOverrides: nextCfg.itemOverrides || {},
     figureOverrides: nextCfg.figureOverrides || {},
-    customItems: Array.isArray(nextCfg.customItems) ? nextCfg.customItems : []
+    customItems: Array.isArray(nextCfg.customItems) ? nextCfg.customItems : [],
+    santaMarket: normalizeSantaMarketConfig(nextCfg.santaMarket || shopConfigData.santaMarket)
   };
   applyShopConfigOverrides(shopConfigData);
 
@@ -427,6 +500,7 @@ async function saveShopConfig(nextCfg) {
     localStorage.setItem(LOCAL_SHOP_CONFIG_KEY, JSON.stringify(shopConfigData));
   }
 
+  renderShopSantaMarketSection();
   renderShopCarousel();
   renderShopLimitedSection();
   renderExclusiveFiguresShowcase();
@@ -1204,6 +1278,7 @@ function handleLogout() {
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("onboardingModal").classList.add("hidden");
   document.getElementById("whatsNewModal")?.classList.add("hidden");
+  document.getElementById("updateVersionBanner")?.classList.add("hidden");
   document.getElementById("dailyLimitedModal")?.classList.add("hidden");
   document.getElementById("liveNotifyToast")?.classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -1284,10 +1359,12 @@ function enterAuthenticatedApp() {
   navigateToPage("home", { skipHistory: true });
   refreshArcadeData();
   subscribeToShopStock();
+  subscribeToShopConfig();
   subscribeToChats();
   updateNotificationButtonUI();
   startPresenceHeartbeat();
   syncOpenedDoorRelics();
+  refreshUpdateVersionBanner();
 
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
@@ -1491,7 +1568,9 @@ export function navigateToPage(pageId, options = {}) {
     }
     loadShopConfig().then(() => {
       subscribeToShopStock();
+      subscribeToShopConfig();
       subscribeToClassTrades();
+      renderShopSantaMarketSection();
       renderShopCarousel();
       renderShopLimitedSection();
       renderExclusiveFiguresShowcase();
@@ -1707,6 +1786,7 @@ function buildSingleCalendarDoorHtml(day, openedSet, specialDays) {
   const isSpecial = specialDays.has(day);
   const isReadyUnopened = unlockable && !isOpened;
   const isFrontDoor = day === 24;
+  const relic = getCalendarRelicForDay(day);
 
   return `
     <div
@@ -1714,17 +1794,20 @@ function buildSingleCalendarDoorHtml(day, openedSet, specialDays) {
       data-cal-day="${day}"
     >
       <div class="cal-door-inside">
-        <div style="font-size: ${isFrontDoor ? "2rem" : "1.55rem"}; margin-bottom: 4px;">${isFrontDoor ? "🌟🎄" : "✨📖"}</div>
-        <div style="font-size: 0.75rem; font-weight: 800; color: var(--gold-light); line-height: 1.25;">
-          ${entry ? escapeHtml(entry.title.slice(0, 32)) : `Låge ${day}`}
+        <div style="font-size: ${isFrontDoor ? "1.85rem" : "1.35rem"}; margin-bottom: 3px;">${isFrontDoor ? "🌟🎄" : (relic?.emoji || "✨📖")}</div>
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--gold-light); line-height: 1.2;">
+          ${entry ? escapeHtml(entry.title.slice(0, 30)) : `Låge ${day}`}
         </div>
-        <div style="font-size: 0.66rem; color: var(--text-muted); margin-top: 4px;">Klik for at læse</div>
+        <div style="font-size: 0.62rem; color: var(--text-muted); margin-top: 3px;">Klik for at læse</div>
       </div>
 
       <div class="cal-door-front">
-        <div class="cal-door-number">${isFrontDoor ? "🎁 24" : day}</div>
+        <span class="win-snow-cap" aria-hidden="true"></span>
+        ${isFrontDoor ? `<span class="front-door-wreath" aria-hidden="true">🎄</span>` : `<span class="win-mullions" aria-hidden="true"></span>`}
+        <span class="win-knob" aria-hidden="true"></span>
+        <div class="cal-door-number">${isFrontDoor ? "24" : day}</div>
         <div class="cal-door-sub">
-          ${unlockable ? (isOpened ? "Åbnet ✨" : isFrontDoor ? "✨ Juleaften!" : "✨ Åbn låge!") : `🔒 ${day}. dec`}
+          ${unlockable ? (isOpened ? "Åbnet ✨" : isFrontDoor ? "✨ Juleaften!" : "✨ Åbn!") : `🔒 ${day}. dec`}
         </div>
       </div>
     </div>
@@ -1737,6 +1820,7 @@ function renderAdventCalendarGrid() {
   const floor1El = document.getElementById("houseFloor1");
   const groundEl = document.getElementById("houseFloorGround");
   const todayBadge = document.getElementById("calendarTodayBadge");
+  const progressPill = document.getElementById("calendarProgressPill");
   if (!atticEl || !floor2El || !floor1El || !groundEl) return;
 
   const now = getEffectiveDate();
@@ -1745,6 +1829,13 @@ function renderAdventCalendarGrid() {
   }
 
   const openedSet = getOpenedDoorsSet();
+  if (progressPill) {
+    let openedValidCount = 0;
+    for (let d = 1; d <= 24; d++) {
+      if (openedSet.has(d) && isCalendarDoorUnlockable(d)) openedValidCount++;
+    }
+    progressPill.textContent = `🎁 ${openedValidCount} / 24 låger åbnet`;
+  }
   const specialDays = new Set([1, 6, 12, 18, 24]);
 
   const rangeHtml = (start, end) => {
@@ -1988,11 +2079,45 @@ function applyJulehusWeather(idx, withSound = false) {
   if (withSound) playSound("weather");
 }
 
+let julehusLightIdx = 0;
+const JULEHUS_LIGHTS = [
+  { cls: "lights-gold", pill: "✨ Lys: Varm Guld" },
+  { cls: "lights-ice", pill: "❄️ Lys: Isblå" },
+  { cls: "lights-ruby", pill: "❤️ Lys: Julerød" },
+  { cls: "lights-rainbow", pill: "🌈 Lys: Festfarver" }
+];
+
+function applyJulehusLights(idx, withSound = false) {
+  const sceneEl = document.getElementById("julehusScene");
+  const btn = document.getElementById("houseLightsBtn");
+  if (!sceneEl) return;
+  julehusLightIdx = idx % JULEHUS_LIGHTS.length;
+  JULEHUS_LIGHTS.forEach((l) => sceneEl.classList.remove(l.cls));
+  const active = JULEHUS_LIGHTS[julehusLightIdx];
+  sceneEl.classList.add(active.cls);
+  if (btn) btn.textContent = active.pill;
+  if (withSound) playSound("chime");
+}
+
 function setupJulehusInteractiveProps() {
   const weatherBtn = document.getElementById("houseWeatherBtn");
   if (weatherBtn) {
     weatherBtn.addEventListener("click", () => {
       applyJulehusWeather((julehusWeatherIdx + 1) % JULEHUS_WEATHERS.length, true);
+    });
+  }
+  const lightsBtn = document.getElementById("houseLightsBtn");
+  if (lightsBtn) {
+    lightsBtn.addEventListener("click", () => {
+      applyJulehusLights((julehusLightIdx + 1) % JULEHUS_LIGHTS.length, true);
+    });
+  }
+  const mailboxBtn = document.getElementById("julehusMailboxBtn");
+  if (mailboxBtn) {
+    mailboxBtn.addEventListener("click", () => {
+      playSound("pop");
+      navigateToPage("chat");
+      switchChatTab("santa_chat");
     });
   }
 }
@@ -2796,8 +2921,26 @@ async function incrementShopStockSold(itemId) {
   }
 }
 
+function getEffectiveSantaMarketItemState(item) {
+  const smCfg = shopConfigData.santaMarket || buildDefaultSantaMarketConfig();
+  const ov = (smCfg.items && smCfg.items[item.id]) || {};
+  return {
+    active: ov.active !== false,
+    cost: ov.cost !== undefined ? Math.max(0, Math.floor(Number(ov.cost) || 0)) : (Number(item.cost) || 200),
+    maxStock: ov.maxStock !== undefined ? Math.max(0, Math.floor(Number(ov.maxStock) || 0)) : (Number(item.defaultStock) || 4)
+  };
+}
+
 function getStockInfo(item) {
-  if (!item || !item.maxStock) return { hasLimit: false, remaining: 999, isSoldOut: false, soldCount: 0 };
+  if (!item) return { hasLimit: false, remaining: 999, isSoldOut: false, soldCount: 0 };
+  if (item.santaMarket) {
+    const st = getEffectiveSantaMarketItemState(item);
+    if (!st.maxStock) return { hasLimit: false, remaining: 999, isSoldOut: false, soldCount: 0 };
+    const soldCount = Number(shopStockMap[item.id]) || 0;
+    const remaining = Math.max(0, st.maxStock - soldCount);
+    return { hasLimit: true, maxStock: st.maxStock, soldCount, remaining, isSoldOut: remaining <= 0 };
+  }
+  if (!item.maxStock) return { hasLimit: false, remaining: 999, isSoldOut: false, soldCount: 0 };
   const soldCount = Number(shopStockMap[item.id]) || 0;
   const remaining = Math.max(0, item.maxStock - soldCount);
   return { hasLimit: true, maxStock: item.maxStock, soldCount, remaining, isSoldOut: remaining <= 0 };
@@ -2819,7 +2962,7 @@ function isItemLimited(item) {
 }
 
 function isItemVisibleInShopToday(item) {
-  if (!item || item.starter || item.hidden || item.calendarOnly) return false;
+  if (!item || item.starter || item.hidden || item.calendarOnly || item.santaMarket) return false;
   if (item.limitedDate) {
     return getEffectiveMonthDay() === item.limitedDate;
   }
@@ -2827,7 +2970,7 @@ function isItemVisibleInShopToday(item) {
 }
 
 function getCategoryFigureLabel(catId) {
-  if (catId === "limited_aura" || catId === "relic") return "Alle figurer";
+  if (catId === "limited_aura" || catId === "relic" || catId === "santa_special") return "Alle figurer";
   if (catId.startsWith("bauble_")) return "Julekugle";
   if (catId.startsWith("angel_")) return "Jule-Engel";
   if (catId.startsWith("god_")) return "GUD";
@@ -2836,7 +2979,7 @@ function getCategoryFigureLabel(catId) {
 }
 
 function getPreviewAvatarForCategory(catId, currentAvatarType) {
-  if (catId === "limited_aura" || catId === "relic") return currentAvatarType;
+  if (catId === "limited_aura" || catId === "relic" || catId === "santa_special") return currentAvatarType;
   if (catId.startsWith("bauble_")) return "bauble";
   if (catId.startsWith("angel_")) return "angel";
   if (catId.startsWith("god_")) return "god";
@@ -3088,8 +3231,8 @@ function renderShopCatalog() {
       .join("");
   }
 
-  // Exclude limited_aura & calendar-only relics from standard shop catalog!
-  const figCats = getCategoriesForAvatarType(activeShopFigure).filter((c) => c.id !== "limited_aura" && c.id !== "relic");
+  // Exclude limited_aura, calendar-only relics & Santa Market items from standard shop catalog!
+  const figCats = getCategoriesForAvatarType(activeShopFigure).filter((c) => c.id !== "limited_aura" && c.id !== "relic" && c.id !== "santa_special");
   if (activeShopCategory !== "all" && !figCats.some((c) => c.id === activeShopCategory)) {
     activeShopCategory = "all";
   }
@@ -3200,10 +3343,17 @@ function openShopPreviewModal(target) {
     const owned = sm.unlockedItems.includes(item.id);
     const stock = getStockInfo(item);
     const dateInfo = getLimitedDateStatus(item);
+    const santaSt = item.santaMarket ? getEffectiveSantaMarketItemState(item) : null;
+    const santaOpen = !item.santaMarket || (shopConfigData.santaMarket?.isOpen !== false && santaSt?.active !== false);
+    const effectiveCost = item.santaMarket ? santaSt.cost : item.cost;
     const previewFig = getPreviewAvatarForCategory(target.catId, sm.avatarType);
     const previewSm = { ...sm, avatarType: previewFig, [target.catId]: item.id };
 
-    badgeEl.textContent = item.limitedTag ? `Prøverum • ${item.limitedTag}` : "Prøverum • Se den på din figur";
+    badgeEl.textContent = item.santaMarket
+      ? `🎅 Julemandens Bod • ${item.itemType || "Skat"}`
+      : item.limitedTag
+      ? `Prøverum • ${item.limitedTag}`
+      : "Prøverum • Se den på din figur";
     titleEl.textContent = item.name;
     stageEl.innerHTML = renderSnowmanSvg(previewSm, 185, { initials });
     descEl.textContent = item.desc || `Sådan ser ${item.name} ud på din figur.`;
@@ -3213,23 +3363,30 @@ function openShopPreviewModal(target) {
       qEl.textContent = `Vil du tage ${item.name} på nu?`;
       buyBtn.disabled = false;
       buyBtn.textContent = "Tag på i Garderoben";
+    } else if (!santaOpen) {
+      stockEl.textContent = "Julemanden har ikke denne vare på hylden lige nu.";
+      qEl.textContent = `${item.name} er midlertidigt pakket væk af Julemanden.`;
+      buyBtn.disabled = true;
+      buyBtn.textContent = "Ikke på hylden";
     } else if (stock.isSoldOut) {
       stockEl.textContent = `UDSOLGT (0 af ${stock.maxStock} tilbage i klassen)`;
       qEl.textContent = `${item.name} er desværre udsolgt! Hold øje med Nisse-Vinted genbrug.`;
       buyBtn.disabled = true;
       buyBtn.textContent = "Udsolgt";
     } else if (!dateInfo.available) {
-      stockEl.textContent = `${dateInfo.label} • Pris: ${item.cost} Sne ${stock.hasLimit ? `• Kun ${stock.maxStock} stk.` : ""}`;
+      stockEl.textContent = `${dateInfo.label} • Pris: ${effectiveCost} Sne ${stock.hasLimit ? `• Kun ${stock.maxStock} stk.` : ""}`;
       qEl.textContent = dateInfo.status === "upcoming"
         ? `Denne Limited Edition åbner ${dateInfo.label}!`
         : "Denne Limited Edition er desværre udløbet.";
       buyBtn.disabled = true;
       buyBtn.textContent = dateInfo.label;
     } else {
-      stockEl.textContent = `Pris: ${item.cost} Sne • Du har ${sm.points} Sne${stock.hasLimit ? ` • Kun ${stock.remaining} af ${stock.maxStock} tilbage` : ""}`;
-      qEl.textContent = `Vil du købe ${item.name} for ${item.cost} Sne?`;
-      buyBtn.disabled = sm.points < item.cost;
-      buyBtn.textContent = sm.points < item.cost ? `Mangler ${item.cost - sm.points} Sne` : "Ja, køb nu";
+      stockEl.textContent = `Pris: ${effectiveCost} Sne • Du har ${sm.points} Sne${stock.hasLimit ? ` • Kun ${stock.remaining} af ${stock.maxStock} tilbage` : ""}`;
+      qEl.textContent = item.santaMarket
+        ? `Vil du købe ${item.name} af 🎅 Julemanden for ${effectiveCost} Sne?`
+        : `Vil du købe ${item.name} for ${effectiveCost} Sne?`;
+      buyBtn.disabled = sm.points < effectiveCost;
+      buyBtn.textContent = sm.points < effectiveCost ? `Mangler ${effectiveCost - sm.points} Sne` : "Ja, køb nu";
     }
   }
 
@@ -3289,23 +3446,201 @@ async function handleConfirmShopPreviewPurchase() {
 
   const stock = getStockInfo(item);
   const dateInfo = getLimitedDateStatus(item);
-  if (stock.isSoldOut || !dateInfo.available || sm.points < item.cost) {
+  const santaSt = item.santaMarket ? getEffectiveSantaMarketItemState(item) : null;
+  const santaOpen = !item.santaMarket || (shopConfigData.santaMarket?.isOpen !== false && santaSt?.active !== false);
+  const effectiveCost = item.santaMarket ? santaSt.cost : item.cost;
+  if (!santaOpen || stock.isSoldOut || !dateInfo.available || sm.points < effectiveCost) {
     playSound("quiz_wrong");
     return;
   }
 
-  sm.points -= item.cost;
+  sm.points -= effectiveCost;
   sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, item.id]));
   sm[target.catId] = item.id;
-  if (item.maxStock) {
+  if (stock.hasLimit) {
     await incrementShopStockSold(item.id);
   }
   playSound("unlock");
   triggerConfettiBurst();
   await saveMySnowman(sm);
   closeShopPreviewModal();
-  logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} købte "${item.name}" i Julebutikken for ${item.cost} Sne`);
-  showShopToast(`Købt & gemt i din Garderobe: ${item.name}!`);
+  if (item.santaMarket) {
+    logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} købte "${item.name}" i 🎅 Julemandens Bod for ${effectiveCost} Sne`);
+    showShopToast(`🎅 Købt hos Julemanden & gemt i din Garderobe: ${item.name}!`);
+    renderShopSantaMarketSection();
+  } else {
+    logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} købte "${item.name}" i Julebutikken for ${effectiveCost} Sne`);
+    showShopToast(`Købt & gemt i din Garderobe: ${item.name}!`);
+  }
+}
+
+// ============================================================================
+// 🎅 JULEMANDENS BOD I JULEBUTIKKEN (10 SKATTE + SÆLG TING TIL JULEMANDEN!)
+// ============================================================================
+function renderShopSantaMarketSection() {
+  const section = document.getElementById("shopSantaMarketSection");
+  const grid = document.getElementById("shopSantaMarketGrid");
+  const sellSelect = document.getElementById("playerSellToSantaItemSelect");
+  const myOffersEl = document.getElementById("playerMySantaOffersList");
+  if (!section || !grid || !currentUser) return;
+
+  const sm = getMySnowman();
+  const prof = getPersonProfile(currentUser.name);
+  const initials = getBaubleInitials(prof.displayName);
+  const ownedSet = new Set(sm.unlockedItems);
+  const marketCfg = shopConfigData.santaMarket || buildDefaultSantaMarketConfig();
+  const allSantaItems = getSantaMarketCatalogItems();
+
+  if (marketCfg.isOpen === false) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 18px 12px; color: var(--text-muted); font-size: 0.85rem;">
+        🎅 Julemandens Bod holder en lille kaffepause lige nu — kig forbi senere eller skriv til Julemanden!
+      </div>
+    `;
+  } else {
+    const activeItems = allSantaItems.filter((it) => getEffectiveSantaMarketItemState(it).active);
+    if (!activeItems.length) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 18px 12px; color: var(--text-muted); font-size: 0.85rem;">
+          Julemanden er ved at pakke nye skatte ud på hylden — kom tilbage om lidt!
+        </div>
+      `;
+    } else {
+      grid.innerHTML = activeItems
+        .map((item) => {
+          const st = getEffectiveSantaMarketItemState(item);
+          const stock = getStockInfo(item);
+          const owned = ownedSet.has(item.id);
+          const previewSm = { ...sm, santa_special: item.id };
+          const thumbSvg = renderSnowmanSvg(previewSm, 78, { initials });
+          const badgeHtml = owned
+            ? `<span class="webshop-badge badge-owned">Ejes</span>`
+            : stock.isSoldOut
+            ? `<span class="webshop-badge badge-soldout">Udsolgt</span>`
+            : stock.hasLimit
+            ? `<span class="webshop-badge badge-limited">${stock.remaining}/${stock.maxStock} stk.</span>`
+            : `<span class="webshop-badge badge-limited">🎅 Skat</span>`;
+
+          return `
+            <button
+              type="button"
+              class="webshop-card santa-market-card ${owned ? "is-owned" : ""} ${stock.isSoldOut && !owned ? "is-soldout" : ""}"
+              data-shop-preview-item="${item.id}"
+              data-shop-preview-cat="santa_special"
+            >
+              ${badgeHtml}
+              <div class="webshop-thumb">${thumbSvg}</div>
+              <div>
+                <div style="font-size: 0.82rem; font-weight: 800; line-height: 1.25; margin-bottom: 2px;">${escapeHtml(item.name)}</div>
+                <div style="font-size: 0.68rem; color: var(--gold-light); margin-bottom: 6px;">${escapeHtml(item.itemType || "Julemandens Skat")}</div>
+                <span class="webshop-price-pill">
+                  ${owned ? "Ejes • Tag på" : stock.isSoldOut ? "Udsolgt" : `${st.cost} Sne • Prøv`}
+                </span>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // Populate "Sælg en ting til Julemanden" dropdown with eligible owned items
+  if (sellSelect) {
+    const sellable = [];
+    const seenIds = new Set();
+    for (const [catId, items] of Object.entries(SNOWMAN_CATALOG)) {
+      if (catId === "relic") continue;
+      for (const it of items) {
+        if (!it || it.starter || it.calendarOnly || seenIds.has(it.id)) continue;
+        if (ownedSet.has(it.id)) {
+          seenIds.add(it.id);
+          sellable.push({ ...it, catId });
+        }
+      }
+    }
+    const prevVal = sellSelect.value;
+    sellSelect.innerHTML =
+      `<option value="">-- Vælg en ting du ejer (${sellable.length} mulige) --</option>` +
+      sellable
+        .map((it) => `<option value="${escapeHtml(it.catId)}::${escapeHtml(it.id)}">${escapeHtml(it.emoji || "🎁")} ${escapeHtml(it.name)} (værdi ~${it.cost || 100} Sne)</option>`)
+        .join("");
+    if (prevVal && sellable.some((it) => `${it.catId}::${it.id}` === prevVal)) {
+      sellSelect.value = prevVal;
+    }
+  }
+
+  // Show my active sell offers to Julemanden
+  if (myOffersEl) {
+    const myOffers = (marketCfg.sellOffers || []).filter((o) => o.sellerName === currentUser.name && o.status === "open");
+    if (!myOffers.length) {
+      myOffersEl.innerHTML = "";
+    } else {
+      myOffersEl.innerHTML = myOffers
+        .map(
+          (o) => `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(250,228,168,0.08); border: 1px solid rgba(250,228,168,0.22); margin-top: 6px; font-size: 0.78rem;">
+            <span>⏳ Tilbudt til Julemanden: <strong>${escapeHtml(o.itemName)}</strong> for <strong>${o.askPrice} Sne</strong></span>
+            <button type="button" class="btn btn-outline btn-sm" style="padding: 3px 9px; font-size: 0.72rem;" data-cancel-santa-offer="${escapeHtml(o.id)}">Træk tilbage</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+  }
+}
+
+async function handlePlayerSellToSantaSubmit(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+  const sel = document.getElementById("playerSellToSantaItemSelect");
+  const priceInp = document.getElementById("playerSellToSantaPriceInput");
+  const val = sel?.value || "";
+  if (!val || !val.includes("::")) {
+    showShopToast("Vælg først en af dine ting at tilbyde Julemanden!");
+    return;
+  }
+  const [catId, itemId] = val.split("::");
+  const askPrice = Math.max(5, Math.min(20000, Math.floor(Number(priceInp?.value) || 0)));
+  const sm = getMySnowman();
+  if (!sm.unlockedItems.includes(itemId)) {
+    showShopToast("Du ejer ikke længere den ting!");
+    return;
+  }
+  const itemObj = (SNOWMAN_CATALOG[catId] || []).find((i) => i.id === itemId);
+  if (!itemObj) return;
+
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  const dup = marketCfg.sellOffers.some((o) => o.sellerName === currentUser.name && o.itemId === itemId && o.status === "open");
+  if (dup) {
+    showShopToast("Du har allerede sendt et åbent tilbud på denne ting til Julemanden!");
+    return;
+  }
+
+  const offer = {
+    id: `so_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    sellerName: currentUser.name,
+    catId,
+    itemId,
+    itemName: itemObj.name,
+    askPrice,
+    status: "open",
+    createdAt: new Date().toISOString()
+  };
+
+  marketCfg.sellOffers = [offer, ...marketCfg.sellOffers].slice(0, 60);
+  await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+  playSound("pop");
+  logServerActivity("shop", currentUser.name, `${getDisplayName(currentUser.name)} tilbød "${itemObj.name}" til 🎅 Julemanden for ${askPrice} Sne`);
+  showShopToast(`🎅 Dit salgstilbud på "${itemObj.name}" (${askPrice} Sne) er sendt til Julemanden!`);
+}
+
+async function handlePlayerCancelSantaOffer(offerId) {
+  if (!currentUser) return;
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  marketCfg.sellOffers = marketCfg.sellOffers.filter((o) => !(o.id === offerId && o.sellerName === currentUser.name));
+  await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+  playSound("pop");
+  showShopToast("Salgstilbud trukket tilbage.");
 }
 
 // ---------- PARTNER-FIRST 1-TIL-1 BYTTEHANDEL ----------
@@ -4023,6 +4358,18 @@ function setupShopAndTradeInteractions() {
     });
   };
   document.getElementById("shopLimitedGrid")?.addEventListener("click", onPreviewGridClick);
+  document.getElementById("shopSantaMarketGrid")?.addEventListener("click", onPreviewGridClick);
+  document.getElementById("shopSantaChatJumpBtn")?.addEventListener("click", () => {
+    playSound("pop");
+    navigateToPage("chat");
+    switchChatTab("santa_chat");
+  });
+  document.getElementById("playerSellToSantaForm")?.addEventListener("submit", handlePlayerSellToSantaSubmit);
+  document.getElementById("playerMySantaOffersList")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cancel-santa-offer]");
+    if (!btn) return;
+    handlePlayerCancelSantaOffer(btn.getAttribute("data-cancel-santa-offer"));
+  });
   document.getElementById("shopItemsGrid")?.addEventListener("click", onPreviewGridClick);
 
   // Try-On & Confirm Purchase Modal
@@ -5045,12 +5392,14 @@ function renderMySavedNotesList() {
 async function refreshFullAdminControlCenter() {
   await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays(), loadShopConfig()]);
   subscribeToShopStock();
+  subscribeToShopConfig();
   subscribeToAdminActivityLog();
   subscribeToAdminSecrets();
   initAdminCalendarDaySelector();
   renderAdminCalendarPublishedList();
   populateAdminNewItemStyleOptions();
   renderAdminShopManager();
+  renderAdminSantaHub();
   if (!document.getElementById("sheetPasteInput").value.trim()) loadDemoRowsIntoAdmin();
   await Promise.all([
     renderAdminRegistrationsDashboard(),
@@ -5411,7 +5760,7 @@ function renderAdminShopManager() {
   const q = adminShopSearchQuery.trim().toLowerCase();
   const rows = [];
   for (const [catId, items] of Object.entries(SNOWMAN_CATALOG)) {
-    if (catId === "relic") continue;
+    if (catId === "relic" || catId === "santa_special") continue;
     for (const item of items) {
       if (item.starter || item.calendarOnly) continue;
       if (q && !item.name.toLowerCase().includes(q) && !catId.toLowerCase().includes(q)) continue;
@@ -5817,12 +6166,17 @@ function getMessagesForTab(tabId) {
   if (!currentUser) return [];
   if (tabId === "to_target") {
     return privateMessages
-      .filter((m) => m.roomOwner === currentUser.targetName)
+      .filter((m) => m.roomOwner === currentUser.targetName && (m.senderRole === "nisse" || m.senderRole === "modtager"))
       .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
   }
   if (tabId === "from_nisse") {
     return privateMessages
-      .filter((m) => m.roomOwner === currentUser.name)
+      .filter((m) => m.roomOwner === currentUser.name && (m.senderRole === "nisse" || m.senderRole === "modtager"))
+      .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+  }
+  if (tabId === "santa_chat") {
+    return privateMessages
+      .filter((m) => m.roomOwner === currentUser.name && (m.senderRole === "santa" || m.senderRole === "to_santa"))
       .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
   }
   return [...classChatMessages].sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
@@ -5832,6 +6186,7 @@ function isMessageMine(msg, tabId) {
   if (!currentUser || !msg) return false;
   if (tabId === "to_target") return msg.senderRole === "nisse";
   if (tabId === "from_nisse") return msg.senderRole === "modtager";
+  if (tabId === "santa_chat") return msg.senderRole === "to_santa";
   return msg.sender === currentUser.name;
 }
 
@@ -5840,7 +6195,7 @@ function applyChatObserverUI() {
   document.getElementById("chatTabTargetBtn")?.classList.toggle("hidden", obs);
   document.getElementById("chatTabSecretBtn")?.classList.toggle("hidden", obs);
   document.getElementById("chatOpenGiftModalBtn")?.classList.toggle("hidden", obs);
-  if (obs && activeChatTab !== "class_chat") {
+  if (obs && activeChatTab !== "class_chat" && activeChatTab !== "santa_chat") {
     activeChatTab = "class_chat";
   }
   document.querySelectorAll("[data-chat-tab]").forEach((btn) => {
@@ -5857,8 +6212,9 @@ function updateChatUnreadBadges() {
   };
   const uTarget = obs ? 0 : countUnreadIn("to_target");
   const uSecret = obs ? 0 : countUnreadIn("from_nisse");
+  const uSanta = countUnreadIn("santa_chat");
   const uClass = countUnreadIn("class_chat");
-  const total = uTarget + uSecret + uClass;
+  const total = uTarget + uSecret + uSanta + uClass;
 
   const badge = document.getElementById("headerChatBadge");
   if (badge) {
@@ -5870,20 +6226,25 @@ function updateChatUnreadBadges() {
 
   const tBtn = document.getElementById("chatTabTargetBtn");
   const sBtn = document.getElementById("chatTabSecretBtn");
+  const santaBtn = document.getElementById("chatTabSantaBtn");
   const cBtn = document.getElementById("chatTabClassBtn");
   if (tBtn) tBtn.textContent = uTarget > 0 ? `Til min Nisseven (${uTarget})` : "Til min Nisseven";
   if (sBtn) sBtn.textContent = uSecret > 0 ? `Min hemmelige Nisse (${uSecret})` : "Min hemmelige Nisse";
+  if (santaBtn) santaBtn.textContent = uSanta > 0 ? `🎅 Julemanden (${uSanta})` : "🎅 Julemanden";
   if (cBtn) cBtn.textContent = uClass > 0 ? `Klasse-Chat (${uClass})` : "Klasse-Chat";
 }
 
 function processIncomingPrivateMessages(nextList) {
-  if (chatInitialPrivateLoaded && currentUser && !isCurrentUserObserver()) {
+  if (chatInitialPrivateLoaded && currentUser) {
+    const obs = isCurrentUserObserver();
     for (const m of nextList) {
       if (notifiedMsgIds.has(m.id)) continue;
       notifiedMsgIds.add(m.id);
-      if (m.roomOwner === currentUser.name && m.senderRole === "nisse") {
+      if (m.roomOwner === currentUser.name && m.senderRole === "santa") {
+        fireIncomingMessageNotification("🎅 Besked fra Julemanden!", m.text.slice(0, 80), "santa_chat");
+      } else if (!obs && m.roomOwner === currentUser.name && m.senderRole === "nisse") {
         fireIncomingMessageNotification("Besked fra din hemmelige Nisse!", m.text.slice(0, 80), "from_nisse");
-      } else if (m.roomOwner === currentUser.targetName && m.senderRole === "modtager") {
+      } else if (!obs && m.roomOwner === currentUser.targetName && m.senderRole === "modtager") {
         fireIncomingMessageNotification(`Svar fra ${getDisplayName(currentUser.targetName)}`, m.text.slice(0, 80), "to_target");
       }
     }
@@ -5892,7 +6253,7 @@ function processIncomingPrivateMessages(nextList) {
     chatInitialPrivateLoaded = true;
   }
   privateMessages = nextList;
-  if (currentMainPage === "chat" && (activeChatTab === "to_target" || activeChatTab === "from_nisse")) {
+  if (currentMainPage === "chat" && (activeChatTab === "to_target" || activeChatTab === "from_nisse" || activeChatTab === "santa_chat")) {
     markChatTabRead(activeChatTab);
     renderChatMessages();
   } else {
@@ -5906,7 +6267,8 @@ function processIncomingClassMessages(nextList) {
       if (notifiedMsgIds.has(m.id)) continue;
       notifiedMsgIds.add(m.id);
       if (m.sender !== currentUser.name) {
-        fireIncomingMessageNotification(`Klasse-Chat • ${getDisplayName(m.sender)}`, m.text.slice(0, 80), "class_chat");
+        const senderTitle = m.sender === SANTA_CLASS_SENDER ? "🎅 Julemanden" : getDisplayName(m.sender);
+        fireIncomingMessageNotification(`Klasse-Chat • ${senderTitle}`, m.text.slice(0, 80), "class_chat");
       }
     }
   } else {
@@ -5959,7 +6321,11 @@ function subscribeToChats() {
 }
 
 function switchChatTab(tabId) {
-  activeChatTab = isCurrentUserObserver() ? "class_chat" : tabId;
+  if (isCurrentUserObserver() && tabId !== "class_chat" && tabId !== "santa_chat") {
+    activeChatTab = "class_chat";
+  } else {
+    activeChatTab = tabId;
+  }
   applyChatObserverUI();
   markChatTabRead(activeChatTab);
   renderChatMessages();
@@ -5983,9 +6349,14 @@ function renderChatMessages() {
       banner.innerHTML = `<strong>Din hemmelige Nisse</strong> — Her modtager du anonyme beskeder fra den person der er nisse for dig, og du kan svare tilbage!`;
     }
     if (input) input.placeholder = "Skriv et svar eller hint til din hemmelige Nisse...";
+  } else if (activeChatTab === "santa_chat") {
+    if (banner) {
+      banner.innerHTML = `<strong>🎅 Direkte linje til Julemanden</strong> — Skriv direkte til Julemanden om ønsker, handel i Julemandens Bod eller spørgsmål!`;
+    }
+    if (input) input.placeholder = "Skriv en besked direkte til 🎅 Julemanden...";
   } else {
     if (banner) {
-      banner.innerHTML = `<strong>Klassens Fælles Chat</strong> — Alle i klassen kan læse og skrive her. Hold en god jule-tone!`;
+      banner.innerHTML = `<strong>Klassens Fælles Chat</strong> — Alle i klassen (og 🎅 Julemanden!) kan læse og skrive her. Hold en god jule-tone!`;
     }
     if (input) input.placeholder = "Skriv en besked til hele klassen...";
   }
@@ -5999,6 +6370,8 @@ function renderChatMessages() {
             ? "Ingen beskeder endnu. Send et sjovt hint eller en sød julehilsen til din nisseven!"
             : activeChatTab === "from_nisse"
             ? "Din hemmelige nisse har ikke skrevet endnu — du kan også selv starte chatten ved at sende et lille hint!"
+            : activeChatTab === "santa_chat"
+            ? "Ingen beskeder med 🎅 Julemanden endnu — send en hilsen, et ønske eller et handelstilbud!"
             : "Ingen beskeder i klasse-chatten endnu. Sig glædelig jul til klassen!"
         }
       </div>
@@ -6010,6 +6383,9 @@ function renderChatMessages() {
   feed.innerHTML = msgs
     .map((m) => {
       const mine = isMessageMine(m, activeChatTab);
+      const isFromSanta =
+        (activeChatTab === "santa_chat" && m.senderRole === "santa") ||
+        (activeChatTab === "class_chat" && m.sender === SANTA_CLASS_SENDER);
       const senderLabel =
         activeChatTab === "to_target"
           ? mine
@@ -6019,12 +6395,18 @@ function renderChatMessages() {
           ? mine
             ? "Dig"
             : "Din hemmelige Nisse"
+          : activeChatTab === "santa_chat"
+          ? mine
+            ? "Dig"
+            : "🎅 Julemanden"
+          : isFromSanta
+          ? "🎅 Julemanden"
           : mine
           ? "Dig"
           : getDisplayName(m.sender);
 
       return `
-        <div class="chat-msg-row ${mine ? "mine" : ""}">
+        <div class="chat-msg-row ${mine ? "mine" : ""} ${isFromSanta ? "from-santa" : ""}">
           <div class="chat-msg-meta">${escapeHtml(senderLabel)} • ${formatChatTime(m.createdAtMs)}</div>
           <div class="chat-msg-bubble">${escapeHtml(m.text)}</div>
         </div>
@@ -6070,6 +6452,30 @@ async function handleChatSendSubmit(e) {
     }
     const snippet = text.length > 70 ? text.slice(0, 70) + "..." : text;
     logServerActivity("chat", currentUser.name, `${getDisplayName(currentUser.name)} skrev i Klasse-Chat: "${snippet}"`);
+  } else if (activeChatTab === "santa_chat") {
+    const entry = {
+      id,
+      roomOwner: currentUser.name,
+      senderRole: "to_santa",
+      text: text.slice(0, 280),
+      createdAt: new Date(nowMs).toISOString(),
+      createdAtMs: nowMs
+    };
+    notifiedMsgIds.add(id);
+    if (isFirebaseConnected && !isSantaTestMode) {
+      try {
+        const { doc, setDoc } = firestoreApi;
+        await setDoc(doc(db, "nisse_messages", id), entry);
+      } catch (err) {
+        console.warn("Kunne ikke sende besked til Julemanden:", err);
+      }
+    } else {
+      privateMessages = [...privateMessages, entry];
+      localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(privateMessages.slice(-200)));
+      renderChatMessages();
+    }
+    const snippet = text.length > 70 ? text.slice(0, 70) + "..." : text;
+    logServerActivity("chat", currentUser.name, `${getDisplayName(currentUser.name)} skrev til 🎅 Julemanden: "${snippet}"`);
   } else {
     // ZERO-LEAK: Only recipient's name ("roomOwner") + anonymous senderRole is stored!
     const entry = {
@@ -6101,6 +6507,27 @@ async function handleChatSendSubmit(e) {
 }
 
 // ============================================================================
+// ✨ NY OPDATERING BANNER (v30)
+// ============================================================================
+function refreshUpdateVersionBanner() {
+  const banner = document.getElementById("updateVersionBanner");
+  if (!banner) return;
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem(UPDATE_BANNER_DISMISSED_KEY) === "true";
+  } catch (_) {}
+  banner.classList.toggle("hidden", dismissed || isAdminControlMode);
+}
+
+function dismissUpdateVersionBanner() {
+  playSound("pop");
+  try {
+    localStorage.setItem(UPDATE_BANNER_DISMISSED_KEY, "true");
+  } catch (_) {}
+  document.getElementById("updateVersionBanner")?.classList.add("hidden");
+}
+
+// ============================================================================
 // ENGANGS "NYE FUNKTIONER" POPUP + DAGLIG LIMITED EDITION POPUP
 // ============================================================================
 function triggerWelcomePopupsSequence() {
@@ -6121,6 +6548,7 @@ function closeWhatsNewAndContinue() {
     localStorage.setItem(WHATS_NEW_SEEN_KEY, "true");
   } catch (_) {}
   document.getElementById("whatsNewModal")?.classList.add("hidden");
+  document.getElementById("updateVersionBanner")?.classList.add("hidden");
   setTimeout(() => maybeShowDailyLimitedPopup(), 260);
 }
 
@@ -6382,6 +6810,7 @@ function subscribeToAdminSecrets() {
         snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
         adminSecretMessages = list.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
         renderAdminSecretsDashboard();
+        renderSantaDirectThread();
       });
     } catch (e) {
       console.warn("Kunne ikke hente hemmelige beskeder til admin:", e);
@@ -6394,6 +6823,7 @@ function subscribeToAdminSecrets() {
       adminSecretMessages = [];
     }
     renderAdminSecretsDashboard();
+    renderSantaDirectThread();
   }
 }
 
@@ -6402,8 +6832,9 @@ function renderAdminSecretsDashboard() {
   const badge = document.getElementById("adminSecretsCountBadge");
   if (!container) return;
 
+  const secretOnly = adminSecretMessages.filter((m) => m.senderRole === "nisse" || m.senderRole === "modtager");
   const q = adminSecretsSearchQuery.trim().toLowerCase();
-  const filtered = adminSecretMessages.filter((m) => {
+  const filtered = secretOnly.filter((m) => {
     if (!q) return true;
     const ownerDisp = getDisplayName(m.roomOwner || "");
     return (
@@ -6415,15 +6846,15 @@ function renderAdminSecretsDashboard() {
 
   if (badge) {
     badge.textContent =
-      filtered.length === adminSecretMessages.length
-        ? `${adminSecretMessages.length} beskeder`
-        : `${filtered.length} af ${adminSecretMessages.length} beskeder`;
+      filtered.length === secretOnly.length
+        ? `${secretOnly.length} beskeder`
+        : `${filtered.length} af ${secretOnly.length} beskeder`;
   }
 
   if (!filtered.length) {
     container.innerHTML = `
       <div style="text-align: center; padding: 26px 12px; color: var(--text-muted); font-size: 0.86rem;">
-        ${adminSecretMessages.length ? "Ingen hemmelige beskeder matcher din søgning." : "Ingen hemmelige nisse-beskeder sendt i klassen endnu."}
+        ${secretOnly.length ? "Ingen hemmelige beskeder matcher din søgning." : "Ingen hemmelige nisse-beskeder sendt i klassen endnu."}
       </div>
     `;
     return;
@@ -6478,6 +6909,473 @@ function renderAdminSecretsDashboard() {
       `;
     })
     .join("");
+}
+
+// ============================================================================
+// 🎅 JULEMANDENS BOD, POST & DIREKTE HANDEL MED SPILLERNE!
+// ============================================================================
+function showAdminSantaHubToast(msg, isErr = false) {
+  const el = document.getElementById("adminSantaHubToast");
+  if (!el) return;
+  el.className = `alert ${isErr ? "alert-error" : "alert-success"}`;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 4800);
+}
+
+async function sendDirectMessageFromSanta(studentName, text) {
+  const nowMs = Date.now();
+  const id = `santa_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
+  const entry = {
+    id,
+    roomOwner: studentName,
+    senderRole: "santa",
+    text: String(text || "").slice(0, 280),
+    createdAt: new Date(nowMs).toISOString(),
+    createdAtMs: nowMs
+  };
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_messages", id), entry);
+  } else {
+    const raw = localStorage.getItem(LOCAL_MESSAGES_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.push(entry);
+    localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(list.slice(-240)));
+    adminSecretMessages = list.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+    renderSantaDirectThread();
+  }
+}
+
+function renderAdminSantaHub() {
+  const msgTargetSel = document.getElementById("santaMsgTargetSelect");
+  const tradeStudentSel = document.getElementById("santaTradeStudentSelect");
+
+  if (msgTargetSel) {
+    const prev = msgTargetSel.value || "__CLASS_CHAT__";
+    msgTargetSel.innerHTML =
+      `<option value="__CLASS_CHAT__">📢 Hele klassen (Klasse-Chat som 🎅 Julemanden)</option>` +
+      `<option value="__ALL_INBOX__">🎁 Send til ALLE elevers Julemands-indbakke</option>` +
+      classRoster
+        .map((name) => `<option value="${escapeHtml(name)}">👤 ${escapeHtml(getDisplayName(name))}</option>`)
+        .join("");
+    if (prev === "__CLASS_CHAT__" || prev === "__ALL_INBOX__" || classRoster.includes(prev)) {
+      msgTargetSel.value = prev;
+    }
+  }
+
+  if (tradeStudentSel) {
+    const prev = tradeStudentSel.value || "";
+    tradeStudentSel.innerHTML =
+      `<option value="">-- Vælg en elev --</option>` +
+      classRoster
+        .map((name) => {
+          const sm = normalizeSnowmanProfile(getPersonProfile(name).snowman);
+          return `<option value="${escapeHtml(name)}">${escapeHtml(getDisplayName(name))} (${sm.points} Sne)</option>`;
+        })
+        .join("");
+    if (prev && classRoster.includes(prev)) {
+      tradeStudentSel.value = prev;
+    }
+  }
+
+  renderSantaDirectThread();
+  renderAdminSantaMarketItems();
+  renderAdminSantaDirectTradePanel();
+  renderAdminSantaSellOffers();
+}
+
+function renderSantaDirectThread() {
+  const container = document.getElementById("santaDirectThreadList");
+  const badge = document.getElementById("santaUnreadRepliesBadge");
+  const targetVal = document.getElementById("santaMsgTargetSelect")?.value || "__CLASS_CHAT__";
+  if (!container) return;
+
+  const santaMsgs = adminSecretMessages.filter((m) => m.senderRole === "santa" || m.senderRole === "to_santa");
+  const shown =
+    targetVal !== "__CLASS_CHAT__" && targetVal !== "__ALL_INBOX__"
+      ? santaMsgs.filter((m) => m.roomOwner === targetVal)
+      : santaMsgs.slice(-30);
+
+  if (badge) {
+    badge.textContent = `${shown.length} besked${shown.length === 1 ? "" : "er"}`;
+  }
+
+  if (!shown.length) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 18px 10px; color: var(--text-muted); font-size: 0.8rem;">
+        ${targetVal === "__CLASS_CHAT__" || targetVal === "__ALL_INBOX__" ? "Ingen direkte Julemands-samtaler endnu. Skriv til en elev eller hele klassen!" : `Ingen beskeder med ${escapeHtml(getDisplayName(targetVal))} endnu.`}
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = shown
+    .slice(-40)
+    .map((m) => {
+      const fromSanta = m.senderRole === "santa";
+      const ownerDisp = getDisplayName(m.roomOwner || "Elev");
+      const timeStr = m.createdAt ? formatDanishTimestamp(m.createdAt) : formatChatTime(m.createdAtMs);
+      return `
+        <div style="padding: 7px 10px; border-radius: 10px; background: ${fromSanta ? "rgba(245, 207, 123, 0.1)" : "rgba(56, 189, 248, 0.1)"}; border: 1px solid ${fromSanta ? "rgba(245, 207, 123, 0.28)" : "rgba(56, 189, 248, 0.25)"};">
+          <div style="display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; margin-bottom: 2px;">
+            <strong style="color: ${fromSanta ? "var(--gold-light)" : "var(--ice-light)"};">
+              ${fromSanta ? `🎅 Julemanden → ${escapeHtml(ownerDisp)}` : `💬 ${escapeHtml(ownerDisp)} → Julemanden`}
+            </strong>
+            <span style="color: var(--text-dim);">${escapeHtml(timeStr)}</span>
+          </div>
+          <div style="font-size: 0.82rem; color: #fff; line-height: 1.4;">${escapeHtml(m.text)}</div>
+        </div>
+      `;
+    })
+    .join("");
+  container.scrollTop = container.scrollHeight;
+}
+
+async function handleSantaSendMessage(e) {
+  e.preventDefault();
+  const targetVal = document.getElementById("santaMsgTargetSelect")?.value || "__CLASS_CHAT__";
+  const input = document.getElementById("santaMsgTextInput");
+  const text = (input?.value || "").trim();
+  if (!text) return;
+
+  input.value = "";
+  const nowMs = Date.now();
+
+  try {
+    if (targetVal === "__CLASS_CHAT__") {
+      const id = `santa_cls_${nowMs}_${Math.random().toString(36).slice(2, 6)}`;
+      const entry = {
+        id,
+        sender: SANTA_CLASS_SENDER,
+        text: text.slice(0, 280),
+        createdAt: new Date(nowMs).toISOString(),
+        createdAtMs: nowMs
+      };
+      if (isFirebaseConnected) {
+        const { doc, setDoc } = firestoreApi;
+        await setDoc(doc(db, "nisse_class_chat", id), entry);
+      } else {
+        const raw = localStorage.getItem(LOCAL_CLASS_CHAT_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        list.push(entry);
+        localStorage.setItem(LOCAL_CLASS_CHAT_KEY, JSON.stringify(list.slice(-150)));
+      }
+      logServerActivity("admin", "Julemanden", `🎅 Julemanden skrev i Klasse-Chat: "${text.slice(0, 70)}"`);
+      showAdminSantaHubToast("📢 Din besked som 🎅 Julemanden er nu sendt ud i Klasse-Chatten!");
+    } else if (targetVal === "__ALL_INBOX__") {
+      for (const name of classRoster) {
+        await sendDirectMessageFromSanta(name, text);
+      }
+      logServerActivity("admin", "Julemanden", `🎅 Julemanden sendte en fælles Julemands-besked til alle ${classRoster.length} elever`);
+      showAdminSantaHubToast(`🎁 Besked sendt til alle ${classRoster.length} elevers 🎅 Julemanden-indbakke!`);
+    } else {
+      await sendDirectMessageFromSanta(targetVal, text);
+      logServerActivity("admin", "Julemanden", `🎅 Julemanden skrev direkte til ${getDisplayName(targetVal)}`);
+      showAdminSantaHubToast(`💌 Besked sendt direkte til ${getDisplayName(targetVal)}!`);
+    }
+    playSound("chime");
+  } catch (err) {
+    console.warn("Fejl ved afsendelse af Julemandens besked:", err);
+    showAdminSantaHubToast("Kunne ikke sende beskeden — prøv igen!", true);
+  }
+}
+
+function renderAdminSantaMarketItems() {
+  const listEl = document.getElementById("adminSantaMarketItemsList");
+  const toggleOpenBtn = document.getElementById("santaToggleMarketOpenBtn");
+  if (!listEl) return;
+
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  if (toggleOpenBtn) {
+    toggleOpenBtn.textContent = marketCfg.isOpen ? "🟢 Boden er ÅBEN (klik for at lukke)" : "🔴 Boden er LUKKET (klik for at åbne)";
+    toggleOpenBtn.className = `btn ${marketCfg.isOpen ? "btn-gold" : "btn-outline"} btn-sm`;
+  }
+
+  const santaItems = getSantaMarketCatalogItems();
+  listEl.innerHTML = santaItems
+    .map((item) => {
+      const st = getEffectiveSantaMarketItemState(item);
+      const stock = getStockInfo(item);
+      return `
+        <div class="hairline-row santa-admin-item-row" data-santa-item-row="${escapeHtml(item.id)}" style="gap: 10px; opacity: ${st.active ? "1" : "0.58"};">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-size: 0.9rem; font-weight: 800; color: #fff;">
+              ${escapeHtml(item.emoji)} ${escapeHtml(item.name)}
+              <span style="font-size: 0.68rem; font-weight: 800; color: ${st.active ? "var(--emerald-light)" : "#fda4af"}; margin-left: 6px;">
+                ${st.active ? "PÅ HYLDEN" : "SKJULT"}
+              </span>
+            </div>
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(item.desc)}</div>
+            <div style="font-size: 0.7rem; color: var(--gold-light); margin-top: 2px;">
+              Solgt: ${stock.soldCount} stk.${stock.hasLimit ? ` • Tilbage: ${stock.remaining}/${stock.maxStock}` : " • Ubegrænset lager"}
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <label style="font-size: 0.68rem; color: var(--text-muted);">Pris:
+              <input type="number" min="0" max="50000" step="10" value="${st.cost}" data-santa-item-cost="${escapeHtml(item.id)}" class="text-input" style="width: 78px; padding: 5px 7px; font-size: 0.8rem; text-align: center;" />
+            </label>
+            <label style="font-size: 0.68rem; color: var(--text-muted);">Lager:
+              <input type="number" min="0" max="99" value="${st.maxStock}" data-santa-item-stock="${escapeHtml(item.id)}" class="text-input" style="width: 60px; padding: 5px 7px; font-size: 0.8rem; text-align: center;" title="0 = ubegrænset" />
+            </label>
+            <button type="button" class="btn btn-gold btn-sm" data-santa-save-item="${escapeHtml(item.id)}">Gem</button>
+            <button type="button" class="btn btn-outline btn-sm" data-santa-toggle-item="${escapeHtml(item.id)}">${st.active ? "Skjul" : "Sæt frem"}</button>
+            ${stock.soldCount > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-santa-reset-stock="${escapeHtml(item.id)}" title="Nulstil antal solgte">🔄</button>` : ""}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderAdminSantaDirectTradePanel() {
+  const studentName = document.getElementById("santaTradeStudentSelect")?.value || "";
+  const workspace = document.getElementById("santaDirectTradeWorkspace");
+  const summaryEl = document.getElementById("santaTradeStudentSummary");
+  const sellSel = document.getElementById("santaDirectSellItemSelect");
+  const buySel = document.getElementById("santaDirectBuyItemSelect");
+  if (!workspace) return;
+
+  if (!studentName || !classRoster.includes(studentName)) {
+    workspace.classList.add("hidden");
+    return;
+  }
+
+  workspace.classList.remove("hidden");
+  const prof = getPersonProfile(studentName);
+  const sm = normalizeSnowmanProfile(prof.snowman);
+  const ownedSet = new Set(sm.unlockedItems);
+
+  if (summaryEl) {
+    summaryEl.textContent = `👤 ${getDisplayName(studentName)} har ${sm.points.toLocaleString("da-DK")} Sne og ${sm.unlockedItems.length} ejede ting.`;
+  }
+
+  if (sellSel) {
+    const santaItems = getSantaMarketCatalogItems();
+    const otherItems = [];
+    for (const [catId, items] of Object.entries(SNOWMAN_CATALOG)) {
+      if (catId === "santa_special" || catId === "relic") continue;
+      for (const it of items) {
+        if (!it.starter && !it.hidden && !it.calendarOnly) {
+          otherItems.push({ ...it, catId });
+        }
+      }
+    }
+    sellSel.innerHTML =
+      `<optgroup label="🎅 Julemandens 10 Skatte">` +
+      santaItems
+        .map((it) => `<option value="santa_special::${escapeHtml(it.id)}">${escapeHtml(it.emoji)} ${escapeHtml(it.name)}${ownedSet.has(it.id) ? " (ejer allerede)" : ""}</option>`)
+        .join("") +
+      `</optgroup><optgroup label="🛍️ Øvrige Shop- & Limited-ting">` +
+      otherItems
+        .slice(0, 80)
+        .map((it) => `<option value="${escapeHtml(it.catId)}::${escapeHtml(it.id)}">${escapeHtml(it.emoji || "🎁")} ${escapeHtml(it.name)}${ownedSet.has(it.id) ? " (ejer allerede)" : ""}</option>`)
+        .join("") +
+      `</optgroup>`;
+  }
+
+  if (buySel) {
+    const buyable = [];
+    const seen = new Set();
+    for (const [catId, items] of Object.entries(SNOWMAN_CATALOG)) {
+      if (catId === "relic") continue;
+      for (const it of items) {
+        if (!it || it.starter || it.calendarOnly || seen.has(it.id)) continue;
+        if (ownedSet.has(it.id)) {
+          seen.add(it.id);
+          buyable.push({ ...it, catId });
+        }
+      }
+    }
+    if (!buyable.length) {
+      buySel.innerHTML = `<option value="">-- Spilleren ejer ingen ikke-starter ting endnu --</option>`;
+    } else {
+      buySel.innerHTML = buyable
+        .map((it) => `<option value="${escapeHtml(it.catId)}::${escapeHtml(it.id)}">${escapeHtml(it.emoji || "🎁")} ${escapeHtml(it.name)} (normalpris ${it.cost || 0} Sne)</option>`)
+        .join("");
+    }
+  }
+}
+
+async function handleSantaDirectSell(e) {
+  e.preventDefault();
+  const studentName = document.getElementById("santaTradeStudentSelect")?.value || "";
+  const val = document.getElementById("santaDirectSellItemSelect")?.value || "";
+  const price = Math.max(0, Math.floor(Number(document.getElementById("santaDirectSellPriceInput")?.value) || 0));
+  if (!studentName || !val.includes("::")) return;
+
+  const [catId, itemId] = val.split("::");
+  const itemObj = (SNOWMAN_CATALOG[catId] || []).find((i) => i.id === itemId);
+  if (!itemObj) return;
+
+  const prof = { ...getPersonProfile(studentName) };
+  const sm = normalizeSnowmanProfile(prof.snowman);
+  if (price > 0 && sm.points < price) {
+    showAdminSantaHubToast(`${getDisplayName(studentName)} har kun ${sm.points} Sne (mangler ${price - sm.points} Sne)!`, true);
+    return;
+  }
+
+  sm.points = Math.max(0, sm.points - price);
+  sm.unlockedItems = Array.from(new Set([...sm.unlockedItems, itemId]));
+  if (catId === "santa_special") sm.santa_special = itemId;
+  prof.snowman = sm;
+  classProfiles[studentName] = prof;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [studentName]: prof } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  const msg = price > 0
+    ? `🎅 Ho ho ho! Du har købt "${itemObj.name}" direkte af Julemanden for ${price} Sne — den ligger nu klar i din garderobe!`
+    : `🎅 Ho ho ho! Julemanden har givet dig "${itemObj.name}" i særlig gave — tjek din garderobe!`;
+  await sendDirectMessageFromSanta(studentName, msg);
+  logServerActivity("admin", "Julemanden", `🎅 Julemanden ${price > 0 ? `solgte "${itemObj.name}" for ${price} Sne` : `gav "${itemObj.name}" gratis`} til ${getDisplayName(studentName)}`);
+  playSound("unlock");
+  renderAdminSantaHub();
+  showAdminSantaHubToast(`✅ "${itemObj.name}" er overført til ${getDisplayName(studentName)}${price > 0 ? ` for ${price} Sne` : " (gratis gave)"}!`);
+}
+
+async function handleSantaDirectBuy(e) {
+  e.preventDefault();
+  const studentName = document.getElementById("santaTradeStudentSelect")?.value || "";
+  const val = document.getElementById("santaDirectBuyItemSelect")?.value || "";
+  const paySne = Math.max(0, Math.floor(Number(document.getElementById("santaDirectBuyPriceInput")?.value) || 0));
+  if (!studentName || !val.includes("::")) return;
+
+  const [catId, itemId] = val.split("::");
+  const itemObj = (SNOWMAN_CATALOG[catId] || []).find((i) => i.id === itemId);
+  if (!itemObj) return;
+
+  const prof = { ...getPersonProfile(studentName) };
+  const sm = normalizeSnowmanProfile(prof.snowman);
+  if (!sm.unlockedItems.includes(itemId)) {
+    showAdminSantaHubToast("Spilleren ejer ikke denne ting længere.", true);
+    return;
+  }
+
+  sm.unlockedItems = sm.unlockedItems.filter((id) => id !== itemId);
+  if (sm[catId] === itemId) {
+    const defProf = normalizeSnowmanProfile(null);
+    sm[catId] = defProf[catId] || (catId === "santa_special" ? "santa_none" : catId === "limited_aura" ? "lim_none" : "none");
+  }
+  sm.points += paySne;
+  prof.snowman = sm;
+  classProfiles[studentName] = prof;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [studentName]: prof } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  await sendDirectMessageFromSanta(
+    studentName,
+    `💰 Ho ho ho! Julemanden har købt "${itemObj.name}" af dig og indsat +${paySne} Sne på din konto!`
+  );
+  logServerActivity("admin", "Julemanden", `🎅 Julemanden købte "${itemObj.name}" af ${getDisplayName(studentName)} for ${paySne} Sne`);
+  playSound("coin");
+  renderAdminSantaHub();
+  showAdminSantaHubToast(`💰 Du købte "${itemObj.name}" af ${getDisplayName(studentName)} og betalte dem ${paySne} Sne!`);
+}
+
+function renderAdminSantaSellOffers() {
+  const listEl = document.getElementById("adminSantaSellOffersList");
+  const badge = document.getElementById("santaSellOffersCountBadge");
+  if (!listEl) return;
+
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  const openOffers = (marketCfg.sellOffers || []).filter((o) => o.status === "open");
+  if (badge) badge.textContent = `${openOffers.length} åbne`;
+
+  if (!openOffers.length) {
+    listEl.innerHTML = `
+      <div style="text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 0.8rem;">
+        Ingen salgstilbud fra spillere lige nu.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = openOffers
+    .map(
+      (o) => `
+      <div style="padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(250,228,168,0.25);">
+        <div style="font-size: 0.84rem; font-weight: 800; color: #fff;">
+          👤 ${escapeHtml(getDisplayName(o.sellerName))} vil sælge <strong>${escapeHtml(o.itemName)}</strong>
+        </div>
+        <div style="font-size: 0.76rem; color: var(--gold-light); margin: 3px 0 8px;">
+          Ønsket pris: <strong>${o.askPrice} Sne</strong> • ${escapeHtml(formatDanishTimestamp(o.createdAt))}
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-gold btn-sm" data-santa-accept-offer="${escapeHtml(o.id)}">✅ Køb for ${o.askPrice} Sne</button>
+          <button type="button" class="btn btn-outline btn-sm" data-santa-reject-offer="${escapeHtml(o.id)}" style="border-color: rgba(244,63,94,0.45); color: #fda4af;">❌ Afvis</button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+async function handleSantaAcceptSellOffer(offerId) {
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  const offer = marketCfg.sellOffers.find((o) => o.id === offerId && o.status === "open");
+  if (!offer) return;
+
+  const prof = { ...getPersonProfile(offer.sellerName) };
+  const sm = normalizeSnowmanProfile(prof.snowman);
+  if (!sm.unlockedItems.includes(offer.itemId)) {
+    marketCfg.sellOffers = marketCfg.sellOffers.filter((o) => o.id !== offerId);
+    await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+    renderAdminSantaHub();
+    showAdminSantaHubToast("Spilleren ejer ikke tingen længere — tilbuddet blev fjernet.", true);
+    return;
+  }
+
+  sm.unlockedItems = sm.unlockedItems.filter((id) => id !== offer.itemId);
+  if (sm[offer.catId] === offer.itemId) {
+    sm[offer.catId] = offer.catId === "santa_special" ? "santa_none" : offer.catId === "limited_aura" ? "lim_none" : "none";
+  }
+  sm.points += Number(offer.askPrice) || 0;
+  prof.snowman = sm;
+  classProfiles[offer.sellerName] = prof;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [offer.sellerName]: prof } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  marketCfg.sellOffers = marketCfg.sellOffers.filter((o) => o.id !== offerId);
+  await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+  await sendDirectMessageFromSanta(
+    offer.sellerName,
+    `✅ Ho ho ho! Julemanden tog imod dit tilbud og købte "${offer.itemName}" for +${offer.askPrice} Sne! Tak for handlen!`
+  );
+  logServerActivity("admin", "Julemanden", `🎅 Julemanden accepterede salgstilbud og købte "${offer.itemName}" af ${getDisplayName(offer.sellerName)} for ${offer.askPrice} Sne`);
+  playSound("coin");
+  renderAdminSantaHub();
+  showAdminSantaHubToast(`✅ Du købte "${offer.itemName}" af ${getDisplayName(offer.sellerName)} for ${offer.askPrice} Sne!`);
+}
+
+async function handleSantaRejectSellOffer(offerId) {
+  const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+  const offer = marketCfg.sellOffers.find((o) => o.id === offerId && o.status === "open");
+  if (!offer) return;
+  marketCfg.sellOffers = marketCfg.sellOffers.filter((o) => o.id !== offerId);
+  await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+  await sendDirectMessageFromSanta(
+    offer.sellerName,
+    `🎅 Ho ho ho! Julemanden takkede nej til dit tilbud på "${offer.itemName}" (${offer.askPrice} Sne) i denne omgang — du har stadig tingen i din garderobe!`
+  );
+  playSound("pop");
+  renderAdminSantaHub();
+  showAdminSantaHubToast(`Afviste tilbuddet fra ${getDisplayName(offer.sellerName)}.`);
 }
 
 // ============================================================================
@@ -6760,6 +7658,7 @@ function attachEventListeners() {
     playSound("slide");
     const list = [
       { btn: "adminTabRegistrationsBtn", panel: "adminRegistrationsPanel", id: "reg" },
+      { btn: "adminTabSantaHubBtn", panel: "adminSantaHubPanel", id: "santa_hub" },
       { btn: "adminTabLogBtn", panel: "adminLogPanel", id: "log" },
       { btn: "adminTabSecretsBtn", panel: "adminSecretsPanel", id: "secrets" },
       { btn: "adminTabShopBtn", panel: "adminShopPanel", id: "shop" },
@@ -6773,6 +7672,7 @@ function attachEventListeners() {
       document.getElementById(t.panel)?.classList.toggle("hidden", t.id !== id);
     });
     if (id === "reg") renderAdminRegistrationsDashboard();
+    if (id === "santa_hub") { subscribeToAdminSecrets(); renderAdminSantaHub(); }
     if (id === "log") { subscribeToAdminActivityLog(); renderAdminActivityLog(); }
     if (id === "secrets") { subscribeToAdminSecrets(); renderAdminSecretsDashboard(); }
     if (id === "shop") { populateAdminNewItemStyleOptions(); renderAdminShopManager(); }
@@ -6782,6 +7682,7 @@ function attachEventListeners() {
   };
 
   document.getElementById("adminTabRegistrationsBtn").addEventListener("click", () => switchAdminTab("reg"));
+  document.getElementById("adminTabSantaHubBtn")?.addEventListener("click", () => switchAdminTab("santa_hub"));
   document.getElementById("adminTabLogBtn")?.addEventListener("click", () => switchAdminTab("log"));
   document.getElementById("adminTabSecretsBtn")?.addEventListener("click", () => switchAdminTab("secrets"));
   document.getElementById("adminTabShopBtn")?.addEventListener("click", () => switchAdminTab("shop"));
@@ -6789,6 +7690,86 @@ function attachEventListeners() {
   document.getElementById("adminTabRevealBtn").addEventListener("click", () => switchAdminTab("reveal"));
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
   document.getElementById("adminTabGamesBtn")?.addEventListener("click", () => switchAdminTab("games"));
+
+  // Update Banner & Bottom Version Footer Listeners
+  document.getElementById("dismissUpdateBannerBtn")?.addEventListener("click", dismissUpdateVersionBanner);
+  const openWhatsNewManually = () => {
+    playSound("pop");
+    document.getElementById("whatsNewModal")?.classList.remove("hidden");
+    pushOverlayHistoryGuard("whatsNewModal");
+  };
+  document.getElementById("updateBannerDetailsBtn")?.addEventListener("click", openWhatsNewManually);
+  document.getElementById("footerOpenWhatsNewBtn")?.addEventListener("click", openWhatsNewManually);
+
+  // Julemandens Bod, Post & Direkte Handel Listeners
+  document.getElementById("refreshSantaHubBtn")?.addEventListener("click", async () => {
+    playSound("pop");
+    await Promise.all([loadClassRosterAndProfiles(), loadShopConfig()]);
+    renderAdminSantaHub();
+  });
+  document.getElementById("santaMsgTargetSelect")?.addEventListener("change", renderSantaDirectThread);
+  document.getElementById("santaSendMessageForm")?.addEventListener("submit", handleSantaSendMessage);
+  document.getElementById("santaTradeStudentSelect")?.addEventListener("change", renderAdminSantaDirectTradePanel);
+  document.getElementById("santaDirectSellForm")?.addEventListener("submit", handleSantaDirectSell);
+  document.getElementById("santaDirectBuyForm")?.addEventListener("submit", handleSantaDirectBuy);
+  document.getElementById("santaToggleMarketOpenBtn")?.addEventListener("click", async () => {
+    const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+    marketCfg.isOpen = !marketCfg.isOpen;
+    await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+    playSound("pop");
+    renderAdminSantaMarketItems();
+    showAdminSantaHubToast(marketCfg.isOpen ? "🟢 Julemandens Bod er nu ÅBEN for hele klassen!" : "🔴 Julemandens Bod er nu lukket midlertidigt.");
+  });
+  document.getElementById("adminSantaMarketItemsList")?.addEventListener("click", async (e) => {
+    const saveBtn = e.target.closest("[data-santa-save-item]");
+    if (saveBtn) {
+      const itemId = saveBtn.getAttribute("data-santa-save-item");
+      const costInp = document.querySelector(`[data-santa-item-cost="${itemId}"]`);
+      const stockInp = document.querySelector(`[data-santa-item-stock="${itemId}"]`);
+      const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+      marketCfg.items[itemId] = {
+        ...(marketCfg.items[itemId] || { active: true }),
+        cost: Math.max(0, Math.floor(Number(costInp?.value) || 0)),
+        maxStock: Math.max(0, Math.floor(Number(stockInp?.value) || 0))
+      };
+      await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+      playSound("unlock");
+      renderAdminSantaMarketItems();
+      showAdminSantaHubToast("💾 Pris og lager i Julemandens Bod er opdateret!");
+      return;
+    }
+    const togBtn = e.target.closest("[data-santa-toggle-item]");
+    if (togBtn) {
+      const itemId = togBtn.getAttribute("data-santa-toggle-item");
+      const marketCfg = normalizeSantaMarketConfig(shopConfigData.santaMarket);
+      const cur = marketCfg.items[itemId] || { active: true, cost: 200, maxStock: 4 };
+      marketCfg.items[itemId] = { ...cur, active: !cur.active };
+      await saveShopConfig({ ...shopConfigData, santaMarket: marketCfg });
+      playSound("pop");
+      renderAdminSantaMarketItems();
+      showAdminSantaHubToast(marketCfg.items[itemId].active ? "✅ Varen står nu fremme i Julemandens Bod!" : "Varen er skjult fra hylden.");
+      return;
+    }
+    const resetBtn = e.target.closest("[data-santa-reset-stock]");
+    if (resetBtn) {
+      const itemId = resetBtn.getAttribute("data-santa-reset-stock");
+      await adminResetItemSoldCount(itemId);
+      playSound("pop");
+      renderAdminSantaMarketItems();
+      showAdminSantaHubToast("🔄 Antal solgte nulstillet for denne skat!");
+    }
+  });
+  document.getElementById("adminSantaSellOffersList")?.addEventListener("click", (e) => {
+    const acc = e.target.closest("[data-santa-accept-offer]");
+    if (acc) {
+      handleSantaAcceptSellOffer(acc.getAttribute("data-santa-accept-offer"));
+      return;
+    }
+    const rej = e.target.closest("[data-santa-reject-offer]");
+    if (rej) {
+      handleSantaRejectSellOffer(rej.getAttribute("data-santa-reject-offer"));
+    }
+  });
 
   // Admin Secret Messages Viewer Listeners
   document.getElementById("adminSecretsSearchInput")?.addEventListener("input", (e) => {
