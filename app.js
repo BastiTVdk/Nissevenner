@@ -1,5 +1,5 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=30";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=31";
 import {
   playSound,
   isSoundMuted,
@@ -40,7 +40,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=30";
+} from "./snowman.js?v=31";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -67,9 +67,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 30;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v30";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v30";
+const APP_VERSION_NUMBER = 31;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v31";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v31";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -606,12 +606,29 @@ function getPersonProfile(originalName) {
   const defaultIdx = Math.abs(hashCode(originalName)) % 5;
   const prof = classProfiles[originalName] || {};
   const isEmil = isEmilPerson(originalName);
-  const lastName = isEmil ? "kabom!" : prof.lastName !== undefined ? prof.lastName : extractInitialLastName(originalName);
-  const displayName = buildLockedDisplayName(originalName, lastName);
+  const customFirst = typeof prof.customFirstName === "string" && prof.customFirstName.trim() ? prof.customFirstName.trim() : "";
+  const hasAdminOverride = Boolean(prof.adminOverrideName || customFirst);
+  const firstName = customFirst || extractFirstName(originalName);
+  const lastName = hasAdminOverride
+    ? prof.lastName !== undefined
+      ? prof.lastName
+      : ""
+    : isEmil
+    ? "kabom!"
+    : prof.lastName !== undefined
+    ? prof.lastName
+    : extractInitialLastName(originalName);
+  const displayName = hasAdminOverride
+    ? lastName
+      ? `${firstName} ${lastName}`.trim()
+      : firstName
+    : buildLockedDisplayName(originalName, lastName);
 
   return {
-    firstName: extractFirstName(originalName),
+    firstName,
     lastName,
+    customFirstName: customFirst,
+    adminOverrideName: Boolean(prof.adminOverrideName),
     displayName,
     nickname: prof.nickname || "",
     colorIdx: prof.colorIdx !== undefined ? Number(prof.colorIdx) : defaultIdx,
@@ -1395,10 +1412,14 @@ function startSantaTestMode() {
   isAdminControlMode = false;
   isSantaTestMode = true;
 
-  // Sandboxed test profile for Julemanden (never overwrites real student accounts!)
+  // Sandboxed test profile for Julemanden (always owns & wears Julemanden-figuren!)
   const sampleTarget = classRoster[0] || "Freja";
   if (!classProfiles["Julemanden"]) {
-    const startSm = normalizeSnowmanProfile({ points: 600, avatarType: "snowman" });
+    const startSm = normalizeSnowmanProfile({
+      points: 600,
+      avatarType: "santa",
+      unlockedFigures: ["snowman", "bauble", "angel", "nisse", "nissepige", "santa"]
+    });
     classProfiles["Julemanden"] = {
       firstName: "Julemanden",
       lastName: "(Test)",
@@ -1408,6 +1429,12 @@ function startSantaTestMode() {
       onboardingCompleted: true,
       snowman: startSm
     };
+  } else {
+    const existingSm = normalizeSnowmanProfile(classProfiles["Julemanden"].snowman);
+    if (!existingSm.unlockedFigures.includes("santa")) {
+      existingSm.unlockedFigures.push("santa");
+    }
+    classProfiles["Julemanden"].snowman = existingSm;
   }
   currentUser = {
     docId: "santa_sandbox_test",
@@ -1474,6 +1501,7 @@ function closeTopmostOpenOverlay() {
   }
   // 2) Åbne modal-bokse (øverst først)
   const modalClosers = [
+    ["adminRenameModal", closeAdminRenameModal],
     ["giftTargetModal", closeGiftTargetModal],
     ["dailyLimitedModal", closeDailyLimitedModal],
     ["whatsNewModal", closeWhatsNewAndContinue],
@@ -2405,12 +2433,17 @@ function renderSnowmanStudio() {
   const ballsWrap = document.getElementById("studioBallsSectionWrap");
   if (ballsWrap) ballsWrap.classList.toggle("hidden", sm.avatarType !== "snowman");
 
-  // Avatar Type Selector (Includes unlocked Nissen/Nissepigen OR link to buy for 5.000 Sne!)
+  // Avatar Type Selector (Includes unlocked Nissen/Nissepigen + Julemanden-figuren hvis tildelt!)
   const typeBar = document.getElementById("studioAvatarTypeBar");
   if (typeBar) {
     const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
-    const allowedTypes = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
     const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
+    const canBeSanta = unlockedFigs.has("santa") || isSantaTestMode;
+    const allowedTypes = AVATAR_TYPES.filter((t) => {
+      if (t.onlyForWilliam && !canBeGod) return false;
+      if (t.adminOnlyGrant && !canBeSanta) return false;
+      return true;
+    });
     typeBar.innerHTML = allowedTypes
       .map((t) => {
         const isCurrent = sm.avatarType === t.id;
@@ -2418,18 +2451,18 @@ function renderSnowmanStudio() {
         return `
           <button
             type="button"
-            class="avatar-type-card ${isCurrent ? "active" : ""} ${t.id === "god" ? "god-card" : ""}"
+            class="avatar-type-card ${isCurrent ? "active" : ""} ${t.id === "god" ? "god-card" : ""} ${t.id === "santa" ? "santa-card" : ""}"
             data-select-avatar-type="${t.id}"
           >
-            <strong style="font-size: 0.84rem;">${escapeHtml(t.name)}</strong>
+            <strong style="font-size: 0.84rem;">${t.id === "santa" ? "🎅 " : ""}${escapeHtml(t.name)}</strong>
             <span style="font-size: 0.69rem; font-weight: 700; color: ${isCurrent ? "var(--emerald-light)" : isPurchased ? "var(--gold-light)" : "var(--ice-light)"};">
               ${
                 isCurrent
                   ? "Valgt"
                   : !isPurchased
                   ? `Køb (${t.purchaseCost.toLocaleString("da-DK")} Sne)`
-                  : isSantaTestMode
-                  ? "Skift (Gratis test)"
+                  : isSantaTestMode || t.id === "santa"
+                  ? "Skift (Gratis)"
                   : `Skift (${AVATAR_SWITCH_COST} Sne)`
               }
             </span>
@@ -2689,6 +2722,11 @@ function setupSnowmanStudioInteractions() {
     const typeMeta = AVATAR_TYPES.find((t) => t.id === nextType);
     const unlockedFigs = new Set(currentSm.unlockedFigures || ["snowman", "bauble", "angel"]);
 
+    if (typeMeta && typeMeta.adminOnlyGrant && !unlockedFigs.has(nextType) && !isSantaTestMode) {
+      playSound("quiz_wrong");
+      return;
+    }
+
     // If this is a purchasable figure (Nissen / Nissepigen = 5.000 Sne) not yet owned, open Try-On & Buy Modal!
     if (typeMeta && typeMeta.purchaseCost > 0 && !unlockedFigs.has(nextType)) {
       playSound("pop");
@@ -2696,7 +2734,7 @@ function setupSnowmanStudioInteractions() {
       return;
     }
 
-    const switchCost = isSantaTestMode ? 0 : AVATAR_SWITCH_COST;
+    const switchCost = isSantaTestMode || nextType === "santa" ? 0 : AVATAR_SWITCH_COST;
     if (currentSm.points < switchCost) {
       playSound("quiz_wrong");
       showStudioRewardBanner(
@@ -2984,7 +3022,7 @@ function getPreviewAvatarForCategory(catId, currentAvatarType) {
   if (catId.startsWith("angel_")) return "angel";
   if (catId.startsWith("god_")) return "god";
   if (catId === "outfit") return "snowman";
-  return currentAvatarType === "nisse" || currentAvatarType === "nissepige" ? currentAvatarType : "snowman";
+  return currentAvatarType === "nisse" || currentAvatarType === "nissepige" || currentAvatarType === "santa" ? currentAvatarType : "snowman";
 }
 
 // ---------- HERO REKLAME-KARRUSEL IN WEBSHOP (ALDRIG SPOILERS FOR I MORGEN!) ----------
@@ -3213,7 +3251,9 @@ function renderShopCatalog() {
   const prof = getPersonProfile(currentUser.name);
   const initials = getBaubleInitials(prof.displayName);
   const canBeGod = isWilliamPerson(currentUser.name) || isSantaTestMode;
-  const allowedFigures = AVATAR_TYPES.filter((t) => !t.onlyForWilliam || canBeGod);
+  const unlockedFigs = new Set(sm.unlockedFigures || ["snowman", "bauble", "angel"]);
+  const canBeSanta = unlockedFigs.has("santa") || isSantaTestMode;
+  const allowedFigures = AVATAR_TYPES.filter((t) => (!t.onlyForWilliam || canBeGod) && (!t.adminOnlyGrant || canBeSanta));
   if (!allowedFigures.some((t) => t.id === activeShopFigure)) {
     activeShopFigure = allowedFigures[0].id;
   }
@@ -4650,7 +4690,7 @@ function renderWizardAvatarTypeBar() {
   const bar = document.getElementById("wizAvatarTypeBar");
   if (!bar || !currentUser) return;
   const canBeGod = isWilliamPerson(currentUser.name);
-  const allowed = AVATAR_TYPES.filter((t) => (!t.onlyForWilliam || canBeGod) && !t.purchaseCost);
+  const allowed = AVATAR_TYPES.filter((t) => (!t.onlyForWilliam || canBeGod) && !t.purchaseCost && !t.adminOnlyGrant);
   bar.innerHTML = allowed
     .map(
       (t) => `
@@ -5321,8 +5361,11 @@ function updateProfileSwatchesUI() {
 
 function renderProfileBaublePreview() {
   if (!currentUser) return;
+  const prof = getPersonProfile(currentUser.name);
   const lastName = document.getElementById("profileLastNameInput").value.trim();
-  const disp = buildLockedDisplayName(currentUser.name, lastName);
+  const disp = prof.adminOverrideName || prof.customFirstName
+    ? (lastName ? `${prof.firstName} ${lastName}`.trim() : prof.firstName)
+    : buildLockedDisplayName(currentUser.name, lastName);
   const nick = document.getElementById("profileNicknameInput").value.trim();
 
   const sm = getMySnowman();
@@ -5390,6 +5433,13 @@ function renderMySavedNotesList() {
 // 🔐 DEDIKERET NISSECHEF KONTROLCENTER (4-cifret Admin-Kode -> Fuldt Overblik!)
 // ============================================================================
 async function refreshFullAdminControlCenter() {
+  const santaAvatarEl = document.getElementById("adminHeaderSantaAvatar");
+  if (santaAvatarEl) {
+    santaAvatarEl.innerHTML = renderSnowmanSvg(
+      { avatarType: "santa", colorIdx: 0, hat: "nissehue_red", hand: "lantern", santa_special: "santa_sleigh" },
+      62
+    );
+  }
   await Promise.all([loadClassRosterAndProfiles(), loadCalendarDays(), loadShopConfig()]);
   subscribeToShopStock();
   subscribeToShopConfig();
@@ -5601,9 +5651,12 @@ async function renderAdminRegistrationsDashboard() {
       if (seenInfo.isOnline) onlineNowCount++;
 
       const sm = prof.snowman;
+      const hasSantaFig = Array.isArray(sm.unlockedFigures) && sm.unlockedFigures.includes("santa");
       const figLabel =
         sm.avatarType === "god"
-          ? "GUD"
+          ? "⚡ GUD"
+          : sm.avatarType === "santa"
+          ? "🎅 Julemanden"
           : sm.avatarType === "angel"
           ? "Jule-Engel"
           : sm.avatarType === "bauble"
@@ -5621,13 +5674,16 @@ async function renderAdminRegistrationsDashboard() {
       const obsTag = prof.isObserver
         ? `<span style="display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:0.66rem; font-weight:800; background:rgba(56,189,248,0.2); border:1px solid rgba(56,189,248,0.5); color:#bae6fd; vertical-align:middle;">👀 OBSERVATØR</span>`
         : "";
+      const santaTag = hasSantaFig
+        ? `<span style="display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:0.66rem; font-weight:800; background:rgba(220,38,38,0.26); border:1px solid rgba(250,228,168,0.55); color:var(--gold-light); vertical-align:middle;">🎅 JULEMAND</span>`
+        : "";
 
       return `
         <div class="hairline-row" style="gap: 12px;">
           <div style="display: flex; align-items: center; gap: 12px; min-width: 190px;">
             <div style="flex-shrink: 0;">${renderSnowmanSvg(sm, 44, { initials: getBaubleInitials(prof.displayName) })}</div>
             <div>
-              <strong>${escapeHtml(prof.displayName)}</strong>${obsTag}
+              <strong>${escapeHtml(prof.displayName)}</strong>${obsTag}${santaTag}
               ${prof.displayName !== originalName ? `<span style="font-size:0.76rem; color:var(--text-muted);"> (${escapeHtml(originalName)})</span>` : ""}
               ${prof.nickname ? `<span style="font-size:0.76rem; color:var(--gold);"> • "${escapeHtml(prof.nickname)}"</span>` : ""}
               <div style="font-size:0.75rem; color: var(--ice-light); margin-top: 1px;">${figLabel} • ${sm.points} Sne</div>
@@ -5636,6 +5692,19 @@ async function renderAdminRegistrationsDashboard() {
             </div>
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-admin-rename-student="${escapeHtml(originalName)}"
+              title="Ændr elevens fornavn, efternavn eller kaldenavn"
+            >✏️ Ret navn</button>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              data-admin-toggle-santa-fig="${escapeHtml(originalName)}"
+              style="${hasSantaFig ? "background:rgba(220,38,38,0.25); border-color:var(--gold-light); color:var(--gold-light);" : "border-color:rgba(244,63,94,0.45); color:#fecdd3;"}"
+              title="Giv eller fjern Julemandens eksklusive 🎅 Julemand-figur"
+            >${hasSantaFig ? "🎅 Har Julemand ✓" : "🎅 Giv Julemand"}</button>
             <button
               type="button"
               class="btn btn-outline btn-sm"
@@ -5692,6 +5761,132 @@ async function renderAdminRegistrationsDashboard() {
   }
   const kReg = document.getElementById("adminKpiRegistered");
   if (kReg) kReg.textContent = `${registeredCount} / ${classRoster.length}`;
+}
+
+async function adminToggleSantaFigure(originalName) {
+  const existing = classProfiles[originalName] || {};
+  const sm = normalizeSnowmanProfile(existing.snowman);
+  const hasSanta = sm.unlockedFigures.includes("santa");
+
+  if (hasSanta) {
+    sm.unlockedFigures = sm.unlockedFigures.filter((f) => f !== "santa");
+    if (sm.avatarType === "santa") sm.avatarType = "snowman";
+  } else {
+    sm.unlockedFigures = Array.from(new Set([...sm.unlockedFigures, "santa"]));
+    sm.avatarType = "santa";
+  }
+
+  classProfiles[originalName] = {
+    ...existing,
+    snowman: sm,
+    updatedAt: new Date().toISOString()
+  };
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: classProfiles[originalName] } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  if (!hasSanta) {
+    await sendDirectMessageFromSanta(
+      originalName,
+      "🎅 Ho ho ho! Julemanden har givet dig sin egen eksklusive 🎅 Julemanden-figur! Du har den allerede på — tjek din Garderobe!"
+    );
+  }
+  logServerActivity(
+    "admin",
+    "Julemanden",
+    !hasSanta
+      ? `🎅 Julemanden tildelte den eksklusive Julemand-figur til ${getDisplayName(originalName)}`
+      : `Julemanden fjernede Julemand-figuren fra ${getDisplayName(originalName)}`
+  );
+  return !hasSanta;
+}
+
+function openAdminRenameModal(originalName) {
+  const prof = getPersonProfile(originalName);
+  document.getElementById("adminRenameOriginalKey").value = originalName;
+  document.getElementById("adminRenameModalTitle").textContent = `Ret navn for ${prof.displayName}`;
+  document.getElementById("adminRenameFirstInput").value = prof.firstName;
+  document.getElementById("adminRenameLastInput").value = prof.lastName || "";
+  document.getElementById("adminRenameNickInput").value = prof.nickname || "";
+  document.getElementById("adminRenameModal")?.classList.remove("hidden");
+  pushOverlayHistoryGuard("adminRenameModal");
+}
+
+function closeAdminRenameModal() {
+  document.getElementById("adminRenameModal")?.classList.add("hidden");
+}
+
+async function handleAdminRenameSubmit(e) {
+  e.preventDefault();
+  const originalName = document.getElementById("adminRenameOriginalKey")?.value || "";
+  const firstName = (document.getElementById("adminRenameFirstInput")?.value || "").trim();
+  const lastName = (document.getElementById("adminRenameLastInput")?.value || "").trim();
+  const nickname = (document.getElementById("adminRenameNickInput")?.value || "").trim();
+  if (!originalName || !firstName) return;
+
+  const existing = classProfiles[originalName] || {};
+  const nextDisplay = lastName ? `${firstName} ${lastName}`.trim() : firstName;
+  classProfiles[originalName] = {
+    ...existing,
+    customFirstName: firstName,
+    firstName,
+    lastName,
+    nickname,
+    adminOverrideName: true,
+    displayName: nextDisplay,
+    updatedAt: new Date().toISOString()
+  };
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: classProfiles[originalName] } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  logServerActivity("admin", "Julemanden", `✏️ Julemanden ændrede navn på ${originalName} til "${nextDisplay}"`);
+  playSound("unlock");
+  closeAdminRenameModal();
+  renderStudentDropdown();
+  await renderAdminRegistrationsDashboard();
+  renderAdminSantaHub();
+  showAdminObserverToast(`✏️ Navn opdateret til "${nextDisplay}"!`);
+}
+
+async function handleAdminRenameReset() {
+  const originalName = document.getElementById("adminRenameOriginalKey")?.value || "";
+  if (!originalName) return;
+  const existing = { ...(classProfiles[originalName] || {}) };
+  const baseFirst = extractFirstName(originalName);
+  const baseLast = isEmilPerson(originalName) ? "kabom!" : extractInitialLastName(originalName);
+  const baseDisp = buildLockedDisplayName(originalName, baseLast);
+
+  existing.customFirstName = "";
+  existing.adminOverrideName = false;
+  existing.firstName = baseFirst;
+  existing.lastName = baseLast;
+  existing.displayName = baseDisp;
+  existing.updatedAt = new Date().toISOString();
+  classProfiles[originalName] = existing;
+
+  if (isFirebaseConnected) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_meta", "roster"), { profiles: { [originalName]: classProfiles[originalName] } }, { merge: true });
+  } else {
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(classProfiles));
+  }
+
+  logServerActivity("admin", "Julemanden", `↩️ Julemanden nulstillede navnet på ${originalName}`);
+  playSound("pop");
+  closeAdminRenameModal();
+  renderStudentDropdown();
+  await renderAdminRegistrationsDashboard();
+  renderAdminSantaHub();
+  showAdminObserverToast(`↩️ Navnet er nulstillet til "${baseDisp}".`);
 }
 
 // ============================================================================
@@ -7771,6 +7966,12 @@ function attachEventListeners() {
     }
   });
 
+  // Admin Rename Student Modal Listeners
+  document.getElementById("closeAdminRenameModalBtn")?.addEventListener("click", () => { playSound("pop"); closeAdminRenameModal(); });
+  document.getElementById("adminRenameCancelBtn")?.addEventListener("click", () => { playSound("pop"); closeAdminRenameModal(); });
+  document.getElementById("adminRenameResetBtn")?.addEventListener("click", handleAdminRenameReset);
+  document.getElementById("adminRenameForm")?.addEventListener("submit", handleAdminRenameSubmit);
+
   // Admin Secret Messages Viewer Listeners
   document.getElementById("adminSecretsSearchInput")?.addEventListener("input", (e) => {
     adminSecretsSearchQuery = e.target.value;
@@ -7926,6 +8127,29 @@ function attachEventListeners() {
   });
 
   document.getElementById("adminRegistrationsContainer").addEventListener("click", async (e) => {
+    const renameBtn = e.target.closest("[data-admin-rename-student]");
+    if (renameBtn) {
+      playSound("pop");
+      openAdminRenameModal(renameBtn.getAttribute("data-admin-rename-student"));
+      return;
+    }
+
+    const santaFigBtn = e.target.closest("[data-admin-toggle-santa-fig]");
+    if (santaFigBtn) {
+      const person = santaFigBtn.getAttribute("data-admin-toggle-santa-fig");
+      const granted = await adminToggleSantaFigure(person);
+      playSound(granted ? "win" : "pop");
+      if (granted) triggerConfettiBurst();
+      await renderAdminRegistrationsDashboard();
+      renderBaubleArenas();
+      showAdminObserverToast(
+        granted
+          ? `🎅 ${getDisplayName(person)} har nu fået Julemandens egen 🎅 Julemand-figur!`
+          : `Julemand-figuren er fjernet fra ${getDisplayName(person)}.`
+      );
+      return;
+    }
+
     const obsBtn = e.target.closest("[data-admin-toggle-observer]");
     if (obsBtn) {
       const person = obsBtn.getAttribute("data-admin-toggle-observer");
@@ -8044,6 +8268,7 @@ function attachEventListeners() {
 
   // Klik udenfor en hvilken som helst modal-boks lukker den!
   const backdropCloseMap = [
+    ["adminRenameModal", closeAdminRenameModal],
     ["giftTargetModal", closeGiftTargetModal],
     ["calendarReaderModal", closeCalendarReaderModal],
     ["resumeArchiveModal", closeResumeArchiveModal],

@@ -4,7 +4,7 @@
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
 import { playSound } from "./sound.js?v=19";
-import { AVATAR_COLORS, getRelicBuffInfo } from "./snowman.js?v=30";
+import { AVATAR_COLORS, getRelicBuffInfo } from "./snowman.js?v=31";
 
 let cachedThree = null;
 
@@ -278,6 +278,38 @@ function createCustomPlayer3DModel(THREE, avatarProfile, isSittingInSleigh = fal
       crown.position.y = head.position.y + 0.38;
       group.add(crown);
     }
+  } else if (sm.avatarType === "santa") {
+    const baseY = isSittingInSleigh ? 0.55 : 0;
+    if (!isSittingInSleigh) {
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+      legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.78, 0.34), bootMat);
+      legL.position.set(-0.24, 0.4, 0);
+      legR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.78, 0.34), bootMat);
+      legR.position.set(0.24, 0.4, 0);
+      group.add(legL, legR);
+    }
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.66, 12, 10), redMat);
+    belly.scale.set(1.02, 1.05, 0.92);
+    belly.position.y = baseY + 1.38;
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = baseY + 1.24;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.12), goldMat);
+    buckle.position.set(0, baseY + 1.24, isSittingInSleigh ? -0.64 : 0.64);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), skinMat);
+    head.position.y = baseY + 2.28;
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.62, 10), whiteMat);
+    beard.rotation.x = Math.PI;
+    beard.position.set(0, baseY + 1.98, isSittingInSleigh ? -0.24 : 0.24);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.92, 10), redMat);
+    hat.position.set(0, baseY + 2.86, 0.08);
+    hat.rotation.x = 0.22;
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 8, 16), whiteMat);
+    brim.rotation.x = Math.PI / 2;
+    brim.position.y = baseY + 2.48;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), whiteMat);
+    pom.position.set(0, baseY + 3.28, 0.2);
+    group.add(belly, belt, buckle, head, beard, hat, brim, pom);
   } else if (sm.avatarType === "nisse" || sm.avatarType === "nissepige") {
     const isGirl = sm.avatarType === "nissepige";
     const coatMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xbe123c : 0x047857, roughness: 0.45 });

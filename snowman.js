@@ -63,7 +63,7 @@ export const GOD_CATEGORIES = [
 export function getCategoriesForAvatarType(avatarType) {
   if (avatarType === "bauble") return BAUBLE_CATEGORIES;
   if (avatarType === "angel") return ANGEL_CATEGORIES;
-  if (avatarType === "nisse" || avatarType === "nissepige") return NISSE_CATEGORIES;
+  if (avatarType === "nisse" || avatarType === "nissepige" || avatarType === "santa") return NISSE_CATEGORIES;
   if (avatarType === "god") return GOD_CATEGORIES;
   return SNOWMAN_CATEGORIES;
 }
@@ -602,6 +602,7 @@ const BASE_FIGURES_SNAPSHOT = [
   { id: "angel", name: "Jule-Engel", emoji: "👼", desc: "Lysende vinger, glorie & hånd-ting", purchaseCost: 0 },
   { id: "nisse", name: "Nissen", emoji: "🧝", desc: "Eksklusiv jule-nisse med spidse ører", purchaseCost: 5000, limitedTag: "EKSKLUSIV FIGUR" },
   { id: "nissepige", name: "Nissepigen", emoji: "🧝‍♀️", desc: "Eksklusiv nissepige med fletninger", purchaseCost: 5000, limitedTag: "EKSKLUSIV FIGUR" },
+  { id: "santa", name: "Julemanden", emoji: "🎅", desc: "Julemandens egen legendariske figur — gives kun af Julemanden!", adminOnlyGrant: true, purchaseCost: 0 },
   { id: "god", name: "GUD", emoji: "⚡", desc: "Eksklusivt for William!", onlyForWilliam: true, purchaseCost: 0 }
 ];
 
@@ -745,7 +746,7 @@ export function getDefaultSnowmanProfile() {
 export function normalizeSnowmanProfile(raw) {
   const base = getDefaultSnowmanProfile();
   if (!raw || typeof raw !== "object") return base;
-  const validFigures = ["snowman", "bauble", "angel", "nisse", "nissepige", "god"];
+  const validFigures = ["snowman", "bauble", "angel", "nisse", "nissepige", "santa", "god"];
   const pts = Math.max(0, Number(raw.points) || 0);
   const rawXp = raw.xp !== undefined && Number.isFinite(Number(raw.xp)) ? Math.max(0, Number(raw.xp)) : pts;
   const merged = {
@@ -1772,6 +1773,166 @@ function renderGodAvatarSvg(sm, col, uid, sizePx) {
   `;
 }
 
+// ============================================================================
+// 🎅 JULEMANDEN AVATAR RENDERER (Julemandens egen eksklusive figur!)
+// ============================================================================
+function renderSantaAvatarSvg(sm, col, uid, sizePx) {
+  const coatMain = sm.colorIdx === 0 ? "#c81e2b" : col.accent1 || "#c81e2b";
+  const coatDark = sm.colorIdx === 0 ? "#88131d" : col.body2 || "#88131d";
+
+  // Hat (default = royal plush Santa hat; also supports all custom hats!)
+  let hatSvg = `
+    <g transform="translate(100, 62)">
+      <path d="M -30 4 C -24 -32, 6 -44, 30 -24 C 42 -14, 46 -2, 48 6 C 34 0, 26 -6, 22 4 Z" fill="${coatMain}" stroke="${coatDark}" stroke-width="1.5"/>
+      <path d="M -22 -14 Q 2 -28 24 -12" stroke="rgba(255,255,255,0.22)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="-34" y="-4" width="68" height="14" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
+      <circle cx="49" cy="8" r="9" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <polygon points="0,-24 2,-19 7,-19 3,-16 4.5,-11 0,-14 -4.5,-11 -3,-16 -7,-19 -2,-19" fill="#fde047"/>
+    </g>`;
+  if (sm.hat === "crown") {
+    hatSvg = `<polygon points="72,64 70,34 88,49 100,26 112,49 130,34 128,64" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>`;
+  } else if (sm.hat === "tophat") {
+    hatSvg = `<g transform="translate(100, 62)"><rect x="-30" y="-2" width="60" height="6" rx="3" fill="#0f172a"/><rect x="-19" y="-32" width="38" height="30" rx="3" fill="#1e293b"/><rect x="-19" y="-10" width="38" height="6" fill="#dc2626"/></g>`;
+  } else if (sm.hat === "antlers") {
+    hatSvg = `<g transform="translate(100, 62)" stroke="#92400e" stroke-width="4.4" stroke-linecap="round" fill="none"><path d="M -12 2 Q -25 -12 -30 -28 M -20 -12 L -12 -22 M -26 -18 L -35 -18"/><path d="M 12 2 Q 25 -12 30 -28 M 20 -12 L 12 -22 M 26 -18 L 35 -18"/></g>`;
+  } else if (sm.hat === "halo") {
+    hatSvg = `<ellipse cx="100" cy="38" rx="26" ry="7.5" fill="none" stroke="#fde047" stroke-width="4.5"/>`;
+  } else if (sm.hat === "beanie") {
+    hatSvg = `<g transform="translate(100, 62)"><path d="M -28 3 A 28 26 0 0 1 28 3 Z" fill="#0d9488"/><rect x="-30" y="-1" width="60" height="9" rx="4.5" fill="#14b8a6"/><circle cx="0" cy="-26" r="7.5" fill="#fef3c7"/></g>`;
+  } else if (sm.hat === "hat_purple_knit") {
+    hatSvg = `
+      <g transform="translate(100, 68) rotate(-8)">
+        <path d="M -42 10 C -40 -40, 18 -54, 44 -12 C 50 4, 46 16, 38 14 L -40 14 Z" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.6"/>
+        <path d="M -34 -6 L -22 -16 L -10 -6 L 2 -16 L 14 -6 L 26 -16 L 36 -6" stroke="#c084fc" stroke-width="2.6" fill="none" opacity="0.75"/>
+        <rect x="-46" y="4" width="90" height="15" rx="7.5" fill="#9333ea" stroke="#e9d5ff" stroke-width="1.5"/>
+        <circle cx="44" cy="-14" r="10.5" fill="#e9d5ff" stroke="#a855f7" stroke-width="1.3"/>
+      </g>`;
+  } else if (sm.hat === "hat_traffic_cone") {
+    hatSvg = `<g transform="translate(100, 62)"><rect x="-26" y="0" width="52" height="7" rx="3" fill="#ea580c"/><polygon points="-18,0 18,0 6,-40 -6,-40" fill="#f97316" stroke="#fed7aa" stroke-width="1.2"/><polygon points="-12,-14 12,-14 9,-24 -9,-24" fill="#ffffff"/></g>`;
+  } else if (sm.hat === "hat_viking") {
+    hatSvg = `<g transform="translate(100, 64)"><path d="M -28 2 A 28 24 0 0 1 28 2 Z" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/><rect x="-30" y="-3" width="60" height="8" rx="4" fill="#fbbf24"/><path d="M -26 -4 Q -44 -12 -40 -30 Q -34 -18 -22 -14 Z" fill="#f8fafc"/><path d="M 26 -4 Q 44 -12 40 -30 Q 34 -18 22 -14 Z" fill="#f8fafc"/></g>`;
+  } else if (sm.hat === "hat_soda_helm") {
+    hatSvg = `<g transform="translate(100, 62)"><path d="M -28 4 A 28 24 0 0 1 28 4 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1.4"/><rect x="-36" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/><rect x="25" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/><path d="M -30 -22 Q -22 -30 -4 20 M 30 -22 Q 22 -30 4 20" stroke="#86efac" stroke-width="2" fill="none"/></g>`;
+  } else if (sm.hat === "tinka_hat") {
+    hatSvg = `
+      <g transform="translate(100, 62)">
+        <path d="M -28 4 C -24 -28, 4 -44, 24 -24 C 38 -10, 44 12, 52 24 C 36 16, 26 4, 22 4 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.4"/>
+        <path d="M -24 -4 L -16 -12 L -8 -4 L 0 -12 L 8 -4 L 16 -12 L 22 -4" stroke="#f8fafc" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+        <rect x="-30" y="-2" width="58" height="11" rx="5.5" fill="#d6d3d1" stroke="#991b1b" stroke-width="1.5"/>
+        <circle cx="53" cy="25" r="7.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      </g>`;
+  }
+
+  // Hand prop (supports all standard & fun hand items!)
+  let propSvg = "";
+  if (sm.hand === "candycane") {
+    propSvg = `<g transform="translate(152, 128) rotate(12)"><path d="M 0 38 L 0 8 A 8 8 0 0 1 16 8" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M 0 38 L 0 8 A 8 8 0 0 1 16 8" stroke="#e11d48" stroke-width="6" stroke-dasharray="5 5" fill="none" stroke-linecap="round"/></g>`;
+  } else if (sm.hand === "cocoa") {
+    propSvg = `<g transform="translate(144, 140)"><rect x="0" y="0" width="18" height="17" rx="4" fill="#dc2626" stroke="#fde68a" stroke-width="1.5"/><path d="M 18 4 C 24 4, 24 13, 18 13" stroke="#dc2626" stroke-width="2.6" fill="none"/><ellipse cx="9" cy="1" rx="8" ry="3" fill="#fffbeb"/></g>`;
+  } else if (sm.hand === "gift") {
+    propSvg = `<g transform="translate(142, 138) rotate(-6)"><rect x="0" y="4" width="22" height="20" rx="3" fill="#10b981" stroke="#a7f3d0" stroke-width="1.2"/><rect x="9" y="4" width="4" height="20" fill="#fbbf24"/><rect x="0" y="12" width="22" height="4" fill="#fbbf24"/></g>`;
+  } else if (sm.hand === "lantern") {
+    propSvg = `<g transform="translate(144, 140)"><circle cx="9" cy="14" r="18" fill="rgba(251,191,36,0.28)"/><rect x="2" y="2" width="14" height="20" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/><rect x="5" y="6" width="8" height="12" rx="2" fill="#fef08a"/></g>`;
+  } else if (sm.hand === "hand_booster") {
+    propSvg = `<g transform="translate(152, 146) rotate(10)"><rect x="-8" y="-14" width="16" height="28" rx="3" fill="#090d16" stroke="#22c55e" stroke-width="1.8"/><ellipse cx="0" cy="-14" rx="7.5" ry="2.2" fill="#e2e8f0"/><polygon points="1,-9 -4,1 1,1 -2,10 6,-1 0,-1" fill="#4ade80"/><text x="0" y="12" text-anchor="middle" font-size="5" font-weight="900" fill="#86efac">BOOST</text></g>`;
+  } else if (sm.hand === "hand_sausage_roll") {
+    propSvg = `<g transform="translate(152, 146) rotate(-18)"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/><rect x="-17" y="-3" width="34" height="6" rx="3" fill="#b91c1c"/><ellipse cx="0" cy="0" rx="12" ry="7" fill="#f59e0b"/><path d="M -9 -1 Q -4 -5 0 -1 T 9 -1" stroke="#dc2626" stroke-width="2" fill="none"/></g>`;
+  } else if (sm.hand === "hand_rubber_duck") {
+    propSvg = `<g transform="translate(152, 148)"><ellipse cx="0" cy="6" rx="12" ry="8" fill="#facc15" stroke="#eab308" stroke-width="1.2"/><circle cx="-4" cy="-3" r="7" fill="#facc15" stroke="#eab308" stroke-width="1.2"/><polygon points="-10,-3 -16,-1 -10,1" fill="#f97316"/><circle cx="-6" cy="-5" r="1.4" fill="#0f172a"/><path d="M -9 -8 Q -4 -17 3 -9 Z" fill="#dc2626"/><circle cx="3" cy="-10" r="2.2" fill="#ffffff"/></g>`;
+  } else if (sm.hand === "hand_skateboard") {
+    propSvg = `<g transform="translate(152, 148) rotate(24)"><rect x="-6" y="-22" width="12" height="44" rx="6" fill="#0ea5e9" stroke="#fde047" stroke-width="1.6"/><circle cx="-6" cy="-12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="-12" r="3.2" fill="#f43f5e"/><circle cx="-6" cy="12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="12" r="3.2" fill="#f43f5e"/></g>`;
+  } else if (sm.hand === "trophy") {
+    propSvg = `<g transform="translate(142, 132)"><path d="M 3 0 L 19 0 L 16 14 Q 11 19 6 14 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><rect x="9.5" y="16" width="3" height="7" fill="#f59e0b"/><rect x="5" y="22" width="12" height="4" rx="1.5" fill="#b45309"/></g>`;
+  } else {
+    // Classic golden Christmas bell in Santa's hand!
+    propSvg = `
+      <g transform="translate(152, 148) rotate(14)">
+        <path d="M -8 6 Q -9 -8 0 -10 Q 9 -8 8 6 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/>
+        <circle cx="0" cy="7.5" r="2.6" fill="#b45309"/>
+        <rect x="-1.6" y="-15" width="3.2" height="6" rx="1.2" fill="#78350f"/>
+      </g>`;
+  }
+
+  // Face extras (Santa always has twinkling eyes + rosy cheeks + grand snowy beard; glasses layer on top!)
+  let faceExtra = "";
+  if (sm.face === "shades") {
+    faceExtra = `<rect x="80" y="76" width="17" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><rect x="103" y="76" width="17" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><line x1="97" y1="80" x2="103" y2="80" stroke="#38bdf8" stroke-width="1.8"/>`;
+  } else if (sm.face === "gold_glasses") {
+    faceExtra = `<g fill="rgba(254,240,138,0.2)" stroke="#fbbf24" stroke-width="1.9"><circle cx="89" cy="81" r="6.8"/><circle cx="111" cy="81" r="6.8"/><line x1="95.8" y1="81" x2="104.2" y2="81"/></g>`;
+  } else if (sm.face === "face_tape_glasses") {
+    faceExtra = `<g><rect x="80" y="76" width="16" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/><rect x="104" y="76" width="16" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/><rect x="95" y="77" width="10" height="7" rx="1" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/></g>`;
+  } else if (sm.face === "face_monocle") {
+    faceExtra = `<g><circle cx="111" cy="81" r="7" fill="rgba(254,240,138,0.22)" stroke="#fbbf24" stroke-width="2"/><path d="M 118 83 Q 123 100 116 114" stroke="#fbbf24" stroke-width="1.2" fill="none"/></g>`;
+  } else {
+    // Classic warm Santa spectacles!
+    faceExtra = `<g fill="rgba(255,255,255,0.14)" stroke="#fde68a" stroke-width="1.3"><circle cx="89" cy="81" r="6.2"/><circle cx="111" cy="81" r="6.2"/><line x1="95.2" y1="81" x2="104.8" y2="81"/></g>`;
+  }
+
+  return `
+    <svg width="${sizePx}" height="${Math.round(sizePx * 1.18)}" viewBox="0 0 200 236" fill="none" xmlns="http://www.w3.org/2000/svg" class="snowman-svg-art">
+      <defs>
+        <radialGradient id="${uid}_santaAura" cx="50%" cy="46%" r="52%">
+          <stop offset="0%" stop-color="rgba(250, 204, 21, 0.42)"/>
+          <stop offset="55%" stop-color="rgba(220, 38, 38, 0.22)"/>
+          <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+        </radialGradient>
+        <linearGradient id="${uid}_santaCoat" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${coatMain}"/>
+          <stop offset="100%" stop-color="${coatDark}"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="100" cy="224" rx="54" ry="8" fill="rgba(0,0,0,0.38)"/>
+      <circle cx="100" cy="122" r="90" fill="url(#${uid}_santaAura)"/>
+
+      <!-- Gleaming Black Winter Boots -->
+      <path d="M 70 198 L 70 216 Q 54 220 53 209 Q 60 204 70 204 Z" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+      <path d="M 130 198 L 130 216 Q 146 220 147 209 Q 140 204 130 204 Z" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+      <rect x="73" y="186" width="16" height="20" rx="5" fill="${coatDark}"/>
+      <rect x="111" y="186" width="16" height="20" rx="5" fill="${coatDark}"/>
+
+      <!-- Jolly Round Crimson Santa Coat -->
+      <ellipse cx="100" cy="156" rx="48" ry="42" fill="url(#${uid}_santaCoat)" stroke="rgba(254,240,199,0.28)" stroke-width="1.8"/>
+      <!-- Center Plush White Fur Trim & Hem -->
+      <rect x="92" y="114" width="16" height="82" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.9"/>
+      <path d="M 54 186 Q 100 202 146 186 Q 148 198 100 206 Q 52 198 54 186 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <!-- Shiny Leather Belt & Big Gleaming Gold Buckle -->
+      <path d="M 54 156 Q 100 166 146 156 L 146 168 Q 100 178 54 168 Z" fill="#0f172a"/>
+      <rect x="88" y="154" width="24" height="19" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="3.2"/>
+      <rect x="96" y="159" width="8" height="9" rx="1.5" fill="#fde047"/>
+
+      <!-- Cozy Fur-Cuffed Arms & Mittens -->
+      <path d="M 60 128 Q 42 144 48 160" stroke="${coatMain}" stroke-width="14" stroke-linecap="round" fill="none"/>
+      <circle cx="48" cy="158" r="8.5" fill="#ffffff"/>
+      <circle cx="48" cy="164" r="7.2" fill="#dc2626" stroke="#fde68a" stroke-width="1"/>
+      <path d="M 140 128 Q 156 140 152 156" stroke="${coatMain}" stroke-width="14" stroke-linecap="round" fill="none"/>
+      <circle cx="152" cy="154" r="8.5" fill="#ffffff"/>
+      <circle cx="152" cy="160" r="7.2" fill="#dc2626" stroke="#fde68a" stroke-width="1"/>
+
+      <!-- Santa Head, Rosy Cheeks & Jolly Smile -->
+      <circle cx="100" cy="84" r="27" fill="#fde6d2" stroke="#f5c6a5" stroke-width="1.3"/>
+      <circle cx="81" cy="89" r="5.5" fill="#fb7185" opacity="0.5"/>
+      <circle cx="119" cy="89" r="5.5" fill="#fb7185" opacity="0.5"/>
+
+      <!-- Grand Flowing Snow-White Santa Beard & Curly Mustache -->
+      <path d="M 71 92 C 66 118, 78 144, 100 148 C 122 144, 134 118, 129 92 Q 100 104 71 92 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.3"/>
+      <path d="M 80 100 Q 90 130 100 138 Q 110 130 120 100" stroke="#e2e8f0" stroke-width="1.2" fill="none" opacity="0.7"/>
+      <path d="M 80 96 Q 90 88 100 95 Q 110 88 120 96 Q 112 104 100 99 Q 88 104 80 96 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+
+      <!-- Twinkling Eyes, Snowy Eyebrows & Rosy Nose -->
+      <path d="M 82 74 Q 89 70 95 74" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <path d="M 105 74 Q 111 70 118 74" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <circle cx="89" cy="81" r="3" fill="#0f172a"/><circle cx="90" cy="80" r="1.1" fill="#ffffff"/>
+      <circle cx="111" cy="81" r="3" fill="#0f172a"/><circle cx="112" cy="80" r="1.1" fill="#ffffff"/>
+      <ellipse cx="100" cy="89" rx="4.5" ry="3.4" fill="#f43f5e"/>
+
+      ${faceExtra}
+      ${hatSvg}
+      ${propSvg}
+      ${renderLimitedAuraOverlaySvg(sm, uid)}
+    </svg>
+  `;
+}
+
 export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
   const norm = normalizeSnowmanProfile(rawSnowman);
   // Resolve any custom Julemanden-added item IDs to their visual SVG template!
@@ -1783,6 +1944,7 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
   const uid = `sm${++svgInstanceCounter}`;
 
   if (sm.avatarType === "god") return renderGodAvatarSvg(sm, col, uid, sizePx);
+  if (sm.avatarType === "santa") return renderSantaAvatarSvg(sm, col, uid, sizePx);
   if (sm.avatarType === "angel") return renderAngelAvatarSvg(sm, col, uid, sizePx);
   if (sm.avatarType === "bauble") return renderBaubleAvatarSvg(sm, col, uid, sizePx, options.initials || "🎄");
   if (sm.avatarType === "nisse") return renderNisseAvatarSvg(sm, col, uid, sizePx, false);

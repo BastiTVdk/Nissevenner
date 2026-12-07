@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=30" />
+  <link rel="stylesheet" href="./styles.css?v=31" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -264,10 +264,10 @@
       <!-- ✨ NY OPDATERING BANNER (Vises ved ny version & kan lukkes!) -->
       <div id="updateVersionBanner" class="update-version-banner hidden" role="status">
         <div class="update-banner-left">
-          <span class="update-version-pill">NYT • v30</span>
+          <span class="update-version-pill">NYT • v31</span>
           <div class="update-banner-text">
             <strong>Ny opdatering i Nissehuset!</strong>
-            <span>Flottere Julekalender-hus, 🎅 Julemandens Bod med 10 skøre skatte, direkte chat med Julemanden & Stratego-fiks.</span>
+            <span>Flottere Julekalender-hus, 🎅 Julemandens Bod med 10 skøre skatte, ny eksklusiv 🎅 Julemand-figur, direkte chat med Julemanden & Stratego-fiks.</span>
           </div>
         </div>
         <div class="update-banner-actions">
@@ -1500,16 +1500,19 @@
            ==================================================================== -->
       <section id="pageAdminCenter" class="app-page hidden">
         <div class="admin-top-banner">
-          <div>
-            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">Master-Konto • Julemanden</span>
-            <h1 class="page-h1" style="font-size: clamp(1.7rem, 3.2vw, 2.35rem);">Julemandens Kontrolcenter</h1>
-            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;">
-              Redigér elevernes Sne (point), test hele siden live, udgiv Julekalender og styr Afslørings-Showet.
-            </p>
+          <div style="display: flex; align-items: center; gap: 14px; min-width: 240px;">
+            <div id="adminHeaderSantaAvatar" class="admin-santa-avatar-badge" title="Julemandens egen figur"></div>
+            <div>
+              <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">Master-Konto • Julemanden</span>
+              <h1 class="page-h1" style="font-size: clamp(1.55rem, 3vw, 2.2rem);">Julemandens Kontrolcenter</h1>
+              <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">
+                Styr klassens elever, navne, Julemand-figuren, Julemandens Bod, Julekalender & Afslørings-Show.
+              </p>
+            </div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="adminStartTestModeBtn" type="button" class="btn btn-primary btn-sm">Prøv Test-Version af Siden</button>
-            <button id="adminRefreshAllBtn" type="button" class="btn btn-outline btn-sm">Opdatér Alt</button>
+            <button id="adminStartTestModeBtn" type="button" class="btn btn-primary btn-sm">🎅 Prøv Test-Version</button>
+            <button id="adminRefreshAllBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
             <button id="adminExitCenterBtn" type="button" class="btn btn-gold btn-sm">Log ud</button>
           </div>
         </div>
@@ -1547,18 +1550,45 @@
             </div>
           </div>
 
-          <!-- 9 Clean Control Center Navigation Tabs -->
-          <div class="profile-subtabs-bar" style="margin-bottom: 20px;">
-            <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">Elever & Sne</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabSantaHubBtn">🎅 Julemandens Bod & Post</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabLogBtn">Live Log</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabSecretsBtn">Hemmelige Beskeder</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabShopBtn">Julebutik (Priser & Varer)</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">Julekalender</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">Afslørings-Show</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabSheetsBtn">Google Sheets</button>
-            <button type="button" class="profile-subtab-btn" id="adminTabGamesBtn">Spil & Rekorder</button>
-          </div>
+          <!-- Luftig, overskuelig 9-knaps Admin Navigation -->
+          <nav class="admin-nav-grid" aria-label="Kontrolcenter-navigation">
+            <button type="button" class="admin-nav-tile active" id="adminTabRegistrationsBtn">
+              <span class="admin-nav-ico">👥</span>
+              <span class="admin-nav-lbl">Elever & Sne</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabSantaHubBtn">
+              <span class="admin-nav-ico">🎅</span>
+              <span class="admin-nav-lbl">Bod & Post</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabCalendarBtn">
+              <span class="admin-nav-ico">📅</span>
+              <span class="admin-nav-lbl">Julekalender</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabShopBtn">
+              <span class="admin-nav-ico">🛍️</span>
+              <span class="admin-nav-lbl">Julebutik</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabLogBtn">
+              <span class="admin-nav-ico">📜</span>
+              <span class="admin-nav-lbl">Live Log</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabSecretsBtn">
+              <span class="admin-nav-ico">🕵️</span>
+              <span class="admin-nav-lbl">Hemmelige</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabRevealBtn">
+              <span class="admin-nav-ico">🎉</span>
+              <span class="admin-nav-lbl">Afsløring</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabGamesBtn">
+              <span class="admin-nav-ico">🏆</span>
+              <span class="admin-nav-lbl">Rekorder</span>
+            </button>
+            <button type="button" class="admin-nav-tile" id="adminTabSheetsBtn">
+              <span class="admin-nav-ico">📋</span>
+              <span class="admin-nav-lbl">Sheets</span>
+            </button>
+          </nav>
 
           <!-- Admin Panel 1: Elever, Live Figurer, Giv Point & Smid Af -->
           <div id="adminRegistrationsPanel" class="frosted-panel">
@@ -2017,6 +2047,47 @@
     </div>
 
     <!-- ======================================================================
+         ✏️ ADMIN: RET ELEVS NAVN (FORNAVN, EFTERNAVN & KALDENAVN!)
+         ====================================================================== -->
+    <div id="adminRenameModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">✏️ Redigér Navn (Admin)</span>
+            <h3 id="adminRenameModalTitle" style="font-size: 1.32rem; color: #fff;">Ændr elevs navn</h3>
+          </div>
+          <button id="closeAdminRenameModalBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.48;">
+          Her kan du som Julemand ændre både <strong>fornavn</strong>, <strong>efternavn</strong> og <strong>kaldenavn</strong>. Elevens PIN-kode, beskeder og nisseven-fordeling forbliver 100% intakte!
+        </p>
+
+        <form id="adminRenameForm">
+          <input id="adminRenameOriginalKey" type="hidden" value="" />
+          <div class="form-group">
+            <label class="form-label" for="adminRenameFirstInput">Fornavn</label>
+            <input id="adminRenameFirstInput" type="text" maxlength="32" class="text-input" placeholder="F.eks. Anders" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="adminRenameLastInput">Efternavn (valgfrit)</label>
+            <input id="adminRenameLastInput" type="text" maxlength="32" class="text-input" placeholder="F.eks. Hansen" />
+          </div>
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label" for="adminRenameNickInput">Nisse-kaldenavn (valgfrit)</label>
+            <input id="adminRenameNickInput" type="text" maxlength="32" class="text-input" placeholder='F.eks. "Nisse-Chefen"' />
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="adminRenameResetBtn" type="button" class="btn btn-outline btn-sm">↩️ Nulstil navn</button>
+            <button id="adminRenameCancelBtn" type="button" class="btn btn-outline btn-sm">Annuller</button>
+            <button type="submit" class="btn btn-gold btn-sm" style="flex: 1;">💾 Gem nyt navn</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================================================================
          🎁 GIV GAVE TIL DIN NISSEVEN MODAL (TING ELLER SNE — 100% ANONYMT!)
          ====================================================================== -->
     <div id="giftTargetModal" class="modal-backdrop hidden">
@@ -2292,8 +2363,8 @@
          ====================================================================== -->
     <div id="whatsNewModal" class="modal-backdrop hidden">
       <div class="modal-card">
-        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 30</span>
-        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v30!</h2>
+        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 31</span>
+        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v31!</h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
           Nissehuset har fået en stor jule-opgradering med nyt design og masser af nye muligheder:
         </p>
@@ -2396,9 +2467,9 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 30 (v30)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 31 (v31)</span>
       <span class="footer-dot">•</span>
-      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v30</button>
+      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v31</button>
     </footer>
   </main>
 
@@ -2426,6 +2497,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=30"></script>
+  <script type="module" src="./app.js?v=31"></script>
 </body>
 </html>

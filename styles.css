@@ -4575,3 +4575,95 @@ h1, h2 {
     padding: 11px 12px;
   }
 }
+
+/* ============================================================================
+   🎛️ v31: LUFTIG & OVERSKUELIG ADMIN-MENU + JULEMANDENS FIGUR-BADGE
+   ============================================================================ */
+.admin-santa-avatar-badge {
+  width: 70px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.22), rgba(185, 28, 28, 0.25) 68%, rgba(15, 23, 42, 0.85));
+  border: 1.5px solid rgba(250, 228, 168, 0.45);
+  box-shadow: 0 8px 24px rgba(185, 28, 28, 0.28);
+}
+
+.admin-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(12, 18, 30, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(12px);
+}
+
+.admin-nav-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.admin-nav-tile:hover {
+  background: rgba(255, 255, 255, 0.085);
+  color: #fff;
+  border-color: rgba(250, 228, 168, 0.28);
+  transform: translateY(-1px);
+}
+
+.admin-nav-tile.active {
+  background: linear-gradient(135deg, rgba(245, 207, 123, 0.24), rgba(201, 42, 66, 0.22));
+  color: #fff;
+  border-color: rgba(250, 228, 168, 0.65);
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22);
+}
+
+.admin-nav-ico {
+  font-size: 0.98rem;
+  line-height: 1;
+}
+
+.admin-nav-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatar-type-card.santa-card {
+  border-color: rgba(244, 63, 94, 0.55) !important;
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.24), rgba(245, 207, 123, 0.14)) !important;
+}
+
+@media (max-width: 600px) {
+  .admin-nav-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px;
+  }
+  .admin-nav-tile {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 6px;
+    font-size: 0.72rem;
+  }
+  .admin-nav-ico {
+    font-size: 1.05rem;
+  }
+}
