@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=25" />
+  <link rel="stylesheet" href="./styles.css?v=29" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -293,6 +293,9 @@
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="toggleRevealBtn" type="button" class="btn btn-gold" style="padding: 12px 22px; font-size: 0.94rem;">
                   Vis min nisseven
+                </button>
+                <button id="homeOpenGiftTargetBtn" type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem; border-color: rgba(250,228,168,0.45); color: var(--gold-light);">
+                  🎁 Giv gave
                 </button>
                 <button type="button" class="btn btn-outline" style="padding: 12px 18px; font-size: 0.9rem;" data-nav-to="chat">
                   Skriv til din Nisse
@@ -1138,9 +1141,14 @@
             <h1 class="page-h1">Nisse-Beskeder & Klasse-Chat</h1>
             <p class="page-lead">Skriv helt anonymt til din nisseven, svar din egen hemmelige nisse, eller chat med hele klassen.</p>
           </div>
-          <button id="enableNotificationsBtn" type="button" class="btn btn-outline btn-sm">
-            Slå notifikationer til
-          </button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="chatOpenGiftModalBtn" type="button" class="btn btn-gold btn-sm">
+              🎁 Giv gave til Nisseven
+            </button>
+            <button id="enableNotificationsBtn" type="button" class="btn btn-outline btn-sm">
+              Slå notifikationer til
+            </button>
+          </div>
         </div>
 
         <div class="profile-subtabs-bar" style="margin-bottom: 16px;">
@@ -1373,10 +1381,11 @@
             </div>
           </div>
 
-          <!-- 7 Clean Control Center Navigation Tabs -->
+          <!-- 8 Clean Control Center Navigation Tabs -->
           <div class="profile-subtabs-bar" style="margin-bottom: 20px;">
             <button type="button" class="profile-subtab-btn active" id="adminTabRegistrationsBtn">Elever & Sne</button>
             <button type="button" class="profile-subtab-btn" id="adminTabLogBtn">Live Log</button>
+            <button type="button" class="profile-subtab-btn" id="adminTabSecretsBtn">Hemmelige Beskeder</button>
             <button type="button" class="profile-subtab-btn" id="adminTabShopBtn">Julebutik (Priser & Varer)</button>
             <button type="button" class="profile-subtab-btn" id="adminTabCalendarBtn">Julekalender</button>
             <button type="button" class="profile-subtab-btn" id="adminTabRevealBtn">Afslørings-Show</button>
@@ -1564,6 +1573,35 @@
             <div id="adminLogList" style="max-height: 540px; overflow-y: auto; padding-right: 4px;"></div>
           </div>
 
+          <!-- Admin Panel 5c: 🕵️‍♂️ Hemmelige Beskeder (Kun for Julemanden / Nissechefen!) -->
+          <div id="adminSecretsPanel" class="frosted-panel hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">Kun for Julemanden</span>
+                <h2 style="font-size: 1.35rem;">🕵️‍♂️ Hemmelige Nisse-Beskeder i Klassen</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">
+                  Se alle anonyme beskeder og gaver som eleverne sender til hinanden i Nisse-chatten — grupperet pr. modtager.
+                </p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span id="adminSecretsCountBadge" class="points-pill-badge">0 beskeder</span>
+                <button id="refreshAdminSecretsBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <input
+                id="adminSecretsSearchInput"
+                type="search"
+                class="text-input"
+                placeholder="Søg efter modtager eller tekst i beskederne..."
+                style="max-width: 360px; padding: 9px 13px; font-size: 0.86rem;"
+              />
+            </div>
+
+            <div id="adminSecretsList" style="display: flex; flex-direction: column; gap: 12px; max-height: 560px; overflow-y: auto; padding-right: 4px;"></div>
+          </div>
+
           <!-- Admin Panel 6: Julemandens Julebutik-Manager (Priser, Lager, Tilføj & Fjern varer!) -->
           <div id="adminShopPanel" class="frosted-panel hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
@@ -1682,9 +1720,70 @@
 
         <div id="readerBodyText" class="storybook-body-text"></div>
 
+        <!-- SVÆVENDE JULEKALENDER-RELIKVIE BELØNNING FOR DAGEN! -->
+        <div id="readerRelicRewardBox" class="hidden" style="background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(250,228,168,0.08)); border: 1px solid rgba(56,189,248,0.38); border-radius: 16px; padding: 14px; margin: 14px 0;">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div id="readerRelicPreview" style="flex-shrink: 0;"></div>
+            <div style="flex: 1; min-width: 190px;">
+              <div id="readerRelicKicker" style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ice-light);">✨ Lågens Svævende Relikvie</div>
+              <div id="readerRelicName" style="font-size: 1rem; font-weight: 900; color: #fff; margin-top: 2px;">-</div>
+              <div id="readerRelicDesc" style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin-top: 4px;"></div>
+              <div id="readerRelicBuff" style="font-size: 0.78rem; font-weight: 800; color: var(--emerald-light); margin-top: 6px;"></div>
+            </div>
+          </div>
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+            <button id="readerEquipRelicBtn" type="button" class="btn btn-gold btn-sm">✨ Tag relikvie på nu</button>
+          </div>
+        </div>
+
         <div style="display: flex; justify-content: flex-end;">
           <button id="readerDoneBtn" type="button" class="btn btn-gold">🎄 Luk låge-historien</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         🎁 GIV GAVE TIL DIN NISSEVEN MODAL (TING ELLER SNE — 100% ANONYMT!)
+         ====================================================================== -->
+    <div id="giftTargetModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">🎁 Hemmelig Nisse-Gave</span>
+            <h3 id="giftTargetTitle" style="font-size: 1.35rem; color: #fff;">Giv gave til din Nisseven</h3>
+          </div>
+          <button id="closeGiftTargetBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <p style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
+          Send en af dine egne ting fra garderoben og/eller lidt ❄️ Sne i gave! Modtageren ser kun at gaven kommer fra <strong>"Din hemmelige Nisse"</strong>.
+        </p>
+
+        <div id="giftTargetAlert" class="alert hidden"></div>
+
+        <form id="giftTargetForm">
+          <div class="form-group">
+            <label class="form-label" for="giftItemSelect">👕 Vælg en ting at forære væk (valgfrit)</label>
+            <select id="giftItemSelect" class="select-input">
+              <option value="">-- Ingen ting (kun Sne) --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="giftSneInput">❄️ Giv Sne i gave (du har <span id="giftMySneBalance">0</span> Sne)</label>
+            <input id="giftSneInput" type="number" min="0" max="50000" step="5" value="0" class="text-input" />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label" for="giftNoteInput">💌 Lille anonym julehilsen (valgfrit)</label>
+            <input id="giftNoteInput" type="text" maxlength="140" class="text-input" placeholder='F.eks. "Glædelig jul fra din hemmelige nisse!"' />
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button id="giftCancelBtn" type="button" class="btn btn-outline" style="flex: 1;">Annuller</button>
+            <button id="giftSendConfirmBtn" type="submit" class="btn btn-gold" style="flex: 1.4;">🎁 Send anonym gave</button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -2045,6 +2144,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=27"></script>
+  <script type="module" src="./app.js?v=29"></script>
 </body>
 </html>

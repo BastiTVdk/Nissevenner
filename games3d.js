@@ -4,7 +4,7 @@
 // Spil 2: Jule-Surfers 3D (Blødere start, Juleby, Togtage, Powerups & 3 Liv!)
 // ============================================================================
 import { playSound } from "./sound.js?v=19";
-import { AVATAR_COLORS } from "./snowman.js?v=19";
+import { AVATAR_COLORS, getRelicBuffInfo } from "./snowman.js?v=29";
 
 let cachedThree = null;
 
@@ -336,7 +336,14 @@ function createCustomPlayer3DModel(THREE, avatarProfile, isSittingInSleigh = fal
 
   // Limited Edition Aura Ring in 3D if equipped!
   if (sm.limited_aura && sm.limited_aura !== "lim_none") {
-    const ringCol = sm.limited_aura === "lim_dec2_aurora" ? 0x38bdf8 : sm.limited_aura === "lim_gold_storm" ? 0xfde047 : 0xbae6fd;
+    const ringCol =
+      sm.limited_aura === "lim_dec13_lucia_gold" || sm.limited_aura === "lim_gold_storm"
+        ? 0xfde047
+        : sm.limited_aura === "lim_dec13_lucia"
+        ? 0xffffff
+        : sm.limited_aura === "lim_dec2_aurora"
+        ? 0x38bdf8
+        : 0xbae6fd;
     const auraRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.15, 0.06, 8, 24),
       new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.78 })
@@ -344,6 +351,26 @@ function createCustomPlayer3DModel(THREE, avatarProfile, isSittingInSleigh = fal
     auraRing.rotation.x = Math.PI / 2;
     auraRing.position.y = isSittingInSleigh ? 1.8 : 1.45;
     group.add(auraRing);
+  }
+
+  // Floating Calendar Relic Orb hovering beside the player in 3D!
+  const relicMeta = getRelicBuffInfo(sm.relic);
+  if (relicMeta) {
+    const relicGroup = new THREE.Group();
+    const orbCol = relicMeta.orbColor || 0x38bdf8;
+    const orbCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 1),
+      new THREE.MeshStandardMaterial({ color: orbCol, emissive: orbCol, emissiveIntensity: 0.75, roughness: 0.2, metalness: 0.3 })
+    );
+    const orbHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.035, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 })
+    );
+    orbHalo.rotation.x = Math.PI / 2.6;
+    relicGroup.add(orbCore, orbHalo);
+    relicGroup.position.set(-1.35, isSittingInSleigh ? 2.15 : 1.95, 0.05);
+    relicGroup.name = "floatingRelicMesh";
+    group.add(relicGroup);
   }
 
   if (isSittingInSleigh) {
@@ -633,21 +660,25 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
   const { group: sleigh, headlight, shieldBubble } = createSleighMesh(THREE, avatarProfile);
   scene.add(sleigh);
 
+  // Active Floating Calendar Relic Buffs in 3D Sleigh World!
+  const activeRelic = getRelicBuffInfo(avatarProfile?.relic);
+  const rBuff = activeRelic?.buff || {};
+
   let sleighX = 0;
   let sleighZ = 0;
   let sleighY = 0;
   let sleighVy = 0;
   let heading = 0;
-  let speed = 0.28;
+  let speed = 0.28 * (rBuff.speedMult || 1);
   let score = 0;
-  let lives = 3;
+  let lives = 3 + (rBuff.extraLives || 0);
   let timeLeft = 75;
   let elapsedSeconds = 0;
   let invulnTimer = 0;
   let shakeTime = 0;
   let turboTimer = 0;
   let magnetTimer = 0;
-  let shieldTimer = 0;
+  let shieldTimer = rBuff.startBoostSec ? rBuff.startBoostSec * 60 : 0;
   let finished = false;
   let paused = false;
   let animId = null;
@@ -787,14 +818,15 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
   }
 
   function updateHud(dayLabel = "🌙 Nat") {
-    const estSne = score <= 0 ? 0 : Math.max(5, Math.floor(score * 0.55));
-    const estXp = score <= 0 ? 0 : Math.max(10, Math.floor(score * 0.9));
+    const estSne = score <= 0 ? 0 : Math.round(Math.max(5, Math.floor(score * 0.55)) * (rBuff.sneMult || 1));
+    const estXp = score <= 0 ? 0 : Math.round(Math.max(10, Math.floor(score * 0.9)) * (rBuff.xpMult || 1));
     hud.setLeft(`🎁 ${score} pt`);
     hud.setCenter(`${"❤️".repeat(Math.max(0, lives))} • ${dayLabel}${spirits.length ? ` • 👻 ${spirits.length}` : ""}`);
     hud.setRight(`⏱️ ${timeLeft}s`);
     if (typeof hud.setReward === "function") hud.setReward(estSne, estXp);
 
     const activePills = [];
+    if (activeRelic) activePills.push(`<span style="background:rgba(15,23,42,0.75); border:1px solid rgba(250,228,168,0.55); color:#fef08a; padding:4px 11px; border-radius:999px; font-size:0.74rem; font-weight:800;">${activeRelic.emoji} ${activeRelic.name}</span>`);
     if (turboTimer > 0) activePills.push(`<span style="background:rgba(250,204,21,0.28); border:1px solid #facc15; color:#fef08a; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">⚡ TURBO ${Math.ceil(turboTimer / 60)}s</span>`);
     if (magnetTimer > 0) activePills.push(`<span style="background:rgba(56,189,248,0.28); border:1px solid #38bdf8; color:#bae6fd; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🧲 MAGNET ${Math.ceil(magnetTimer / 60)}s</span>`);
     if (shieldTimer > 0) activePills.push(`<span style="background:rgba(16,185,129,0.28); border:1px solid #34d399; color:#a7f3d0; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🛡️ SKJOLD ${Math.ceil(shieldTimer / 60)}s</span>`);
@@ -967,20 +999,21 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
     }
 
     // Update & Chase Evil Spirits!
+    const spiritSlow = rBuff.spiritSlowMult || 1;
     for (let i = spirits.length - 1; i >= 0; i--) {
       const sp = spirits[i];
       const dx = sleighX - sp.x;
       const dz = sleighZ - sp.z;
       const dist = Math.hypot(dx, dz) || 1;
-      sp.x += (dx / dist) * sp.speed;
-      sp.z += (dz / dist) * sp.speed;
+      sp.x += (dx / dist) * sp.speed * spiritSlow;
+      sp.z += (dz / dist) * sp.speed * spiritSlow;
       sp.mesh.position.set(sp.x, 0.6 + Math.sin(clockTime * 4 + sp.phase) * 0.55, sp.z);
       sp.mesh.lookAt(sleighX, 2.0, sleighZ);
 
       if (dist < 2.3 && sleighY < 2.1) {
         if (shieldTimer > 0) {
           // Smash evil spirit with Shield for +15 bonus points!
-          score += 15;
+          score += Math.round(15 * (rBuff.scoreMult || 1));
           playSound("suspect");
           scene.remove(sp.mesh);
           spirits.splice(i, 1);
@@ -988,7 +1021,7 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
           continue;
         } else if (invulnTimer <= 0) {
           lives -= 1;
-          invulnTimer = 75;
+          invulnTimer = Math.round(75 * (rBuff.invulnMult || 1));
           shakeTime = 20;
           playSound("crash");
           // Push spirit away after hitting player
@@ -1013,10 +1046,10 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
 
       if (Math.hypot(pw.x - sleighX, pw.z - sleighZ) < 2.6) {
         playSound("reveal");
-        if (pw.type === "turbo") turboTimer = 360;
+        if (pw.type === "turbo") turboTimer = 360 + (rBuff.turboBonus || 0);
         else if (pw.type === "magnet") magnetTimer = 480;
         else if (pw.type === "shield") shieldTimer = 480;
-        else if (pw.type === "heart") lives = Math.min(4, lives + 1);
+        else if (pw.type === "heart") lives = Math.min(4 + (rBuff.extraLives || 0), lives + 1);
         scene.remove(pw.mesh);
         powerups.splice(i, 1);
         spawnPowerup();
@@ -1024,22 +1057,24 @@ export async function start3DSleighWorldGame(stageEl, hud, onFinish, avatarProfi
       }
     }
 
-    // Presents pickup (with Magnet pull!)
+    // Presents pickup (with Magnet pull + Passive Relic Magnet!)
     for (let i = presents.length - 1; i >= 0; i--) {
       const p = presents[i];
       p.mesh.rotation.y += 0.04;
       p.mesh.position.y = 1.2 + Math.sin(clockTime * 3 + p.phase) * 0.28;
 
       const dist = Math.hypot(p.x - sleighX, p.z - sleighZ);
-      if (magnetTimer > 0 && dist < 24) {
-        p.x += ((sleighX - p.x) / (dist || 1)) * 0.65;
-        p.z += ((sleighZ - p.z) / (dist || 1)) * 0.65;
+      const pullRadius = magnetTimer > 0 ? 24 : rBuff.passiveMagnet ? 13 : 0;
+      if (pullRadius > 0 && dist < pullRadius) {
+        const pullSpd = magnetTimer > 0 ? 0.65 : 0.36;
+        p.x += ((sleighX - p.x) / (dist || 1)) * pullSpd;
+        p.z += ((sleighZ - p.z) / (dist || 1)) * pullSpd;
         p.mesh.position.x = p.x;
         p.mesh.position.z = p.z;
       }
 
       if (dist < 2.6) {
-        score += p.pts;
+        score += Math.round(p.pts * (rBuff.scoreMult || 1));
         playSound(p.isGold ? "suspect" : "coin");
         scene.remove(p.mesh);
         presents.splice(i, 1);
@@ -1349,6 +1384,10 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
     spawnObstacleRow(z);
   }
 
+  // Active Floating Calendar Relic Buffs in Jule-Surfers 3D!
+  const activeRelic = getRelicBuffInfo(avatarProfile?.relic);
+  const rBuff = activeRelic?.buff || {};
+
   // MUCH SLOWER, SUPER SMOOTH START!
   let currentLane = 1;
   let playerX = 0;
@@ -1358,9 +1397,9 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
   let runSpeed = 0.27; // Gentle, fun starting pace!
   let distance = 0;
   let bonusPoints = 0;
-  let lives = 3; // 3 full hearts!
+  let lives = 3 + (rBuff.extraLives || 0); // 3+ hearts with Ferskenbær!
   let invulnFrames = 0;
-  let magnetTimer = 0;
+  let magnetTimer = rBuff.startBoostSec ? rBuff.startBoostSec * 60 : 0;
   let superJumpTimer = 0;
   let finished = false;
   let paused = false;
@@ -1370,14 +1409,15 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
 
   const updateHud = () => {
     const curScore = totalScore();
-    const estSne = curScore <= 0 ? 0 : Math.max(5, Math.floor(curScore * 0.35));
-    const estXp = curScore <= 0 ? 0 : Math.max(10, Math.floor(curScore * 0.6));
+    const estSne = curScore <= 0 ? 0 : Math.round(Math.max(5, Math.floor(curScore * 0.35)) * (rBuff.sneMult || 1));
+    const estXp = curScore <= 0 ? 0 : Math.round(Math.max(10, Math.floor(curScore * 0.6)) * (rBuff.xpMult || 1));
     hud.setLeft(`Score: ${curScore}`);
     hud.setCenter("❤️".repeat(Math.max(0, lives)));
     hud.setRight(`${Math.round(runSpeed * 110)} km/t`);
     if (typeof hud.setReward === "function") hud.setReward(estSne, estXp);
 
     const pills = [];
+    if (activeRelic) pills.push(`<span style="background:rgba(15,23,42,0.75); border:1px solid rgba(250,228,168,0.55); color:#fef08a; padding:4px 11px; border-radius:999px; font-size:0.74rem; font-weight:800;">${activeRelic.emoji} ${activeRelic.name}</span>`);
     if (magnetTimer > 0) pills.push(`<span style="background:rgba(56,189,248,0.28); border:1px solid #38bdf8; color:#bae6fd; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🧲 MØNT-MAGNET ${Math.ceil(magnetTimer / 60)}s</span>`);
     if (superJumpTimer > 0) pills.push(`<span style="background:rgba(250,204,21,0.28); border:1px solid #facc15; color:#fef08a; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:800;">🦘 SUPER-HOP ${Math.ceil(superJumpTimer / 60)}s</span>`);
     powerupBar.innerHTML = pills.join("");
@@ -1574,6 +1614,9 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
       if (magnetTimer > 0 && c.mesh.position.z > -16 && c.mesh.position.z < 3) {
         c.mesh.position.x += (playerX - c.mesh.position.x) * 0.22;
         c.mesh.position.y += (playerY + 1.2 - c.mesh.position.y) * 0.22;
+      } else if (rBuff.passiveMagnet && c.mesh.position.z > -9 && c.mesh.position.z < 2.5) {
+        c.mesh.position.x += (playerX - c.mesh.position.x) * 0.12;
+        c.mesh.position.y += (playerY + 1.2 - c.mesh.position.y) * 0.12;
       }
 
       if (
@@ -1581,7 +1624,7 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
         Math.abs(c.mesh.position.x - playerX) < 1.2 &&
         Math.abs(c.mesh.position.y - (playerY + 1.15)) < 1.7
       ) {
-        bonusPoints += c.pts;
+        bonusPoints += Math.max(1, Math.round(c.pts * (rBuff.scoreMult || 1)));
         playSound(c.pts > 1 ? "suspect" : "coin");
         scene.remove(c.mesh);
         coins.splice(i, 1);
@@ -1620,7 +1663,7 @@ export async function startChristmasSurfersGame(stageEl, hud, onFinish, avatarPr
         if (crashed) {
           playSound("crash");
           lives -= 1;
-          invulnFrames = 70;
+          invulnFrames = Math.round(70 * (rBuff.invulnMult || 1));
           if (ob.type !== "train") {
             scene.remove(ob.mesh);
             surferObstacles.splice(i, 1);

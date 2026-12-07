@@ -7,7 +7,7 @@ const LAKES = new Set(["2,1", "3,4"]); // 180-degree symmetric frozen lakes on 6
 
 export const STRATEGO_PIECES = {
   F: { code: "F", name: "Juletræet", emoji: "🚩", rank: 0, movable: false, desc: "Dit flag! Hvis modstanderen tager det, taber du." },
-  B: { code: "B", name: "Bombe", emoji: "💣", rank: 99, movable: false, desc: "Sprænger alle – undtagen ⛏️ Minerydder (4)." },
+  B: { code: "B", name: "Bombe", emoji: "💣", rank: 99, movable: false, desc: "Sprænger både angriberen og sig selv – kun ⛏️ Minerydder (4) overlever." },
   10: { code: "10", name: "Julemanden", emoji: "🎅", rank: 10, movable: true, desc: "Stærkeste brik! Kun 🕵️‍♂️ Spion (1) kan slå ham." },
   8: { code: "8", name: "Rudolf", emoji: "🦌", rank: 8, movable: true, desc: "Stærk general (8)." },
   6: { code: "6", name: "Snemand", emoji: "⛄", rank: 6, movable: true, desc: "Solid kriger (6)." },
@@ -90,7 +90,7 @@ function resolveCombat(attacker, defender) {
     if (aCode === "4") {
       return { outcome: "attacker_wins", msg: `⛏️ Minerydder (4) desarmerede 💣 Bomben!` };
     }
-    return { outcome: "defender_wins", msg: `💥 ${STRATEGO_PIECES[aCode].emoji} (${aCode}) ramte en 💣 Bombe og røg ud!` };
+    return { outcome: "both_die", msg: `💥 ${STRATEGO_PIECES[aCode].emoji} (${aCode}) ramte en 💣 Bombe — begge sprang i luften!` };
   }
   if (aCode === "1" && dCode === "10") {
     return { outcome: "attacker_wins", msg: `🕵️‍♂️ Spion (1) snigmyrdede 🎅 Julemanden (10)!` };

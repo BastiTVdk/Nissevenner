@@ -18,6 +18,7 @@ export const SNOWMAN_CATEGORIES = [
   { id: "face", label: "Briller & Stil" },
   { id: "outfit", label: "Tøj & Knapper" },
   { id: "hand", label: "I Hånden" },
+  { id: "relic", label: "Svævende Relikvie" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -26,6 +27,7 @@ export const BAUBLE_CATEGORIES = [
   { id: "bauble_top", label: "Top & Ophæng" },
   { id: "bauble_glow", label: "Effekt & Glød" },
   { id: "bauble_ribbon", label: "Bånd & Pynt" },
+  { id: "relic", label: "Svævende Relikvie" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -34,6 +36,7 @@ export const ANGEL_CATEGORIES = [
   { id: "angel_halo", label: "Glorie" },
   { id: "angel_robe", label: "Kjole & Kappe" },
   { id: "angel_prop", label: "I Hånden" },
+  { id: "relic", label: "Svævende Relikvie" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -42,11 +45,13 @@ export const NISSE_CATEGORIES = [
   { id: "scarf", label: "Halstørklæde" },
   { id: "face", label: "Briller & Stil" },
   { id: "hand", label: "I Hånden" },
+  { id: "relic", label: "Svævende Relikvie" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
 export const GOD_CATEGORIES = [
   { id: "god_aura", label: "Himmel-Kraft" },
+  { id: "relic", label: "Svævende Relikvie" },
   { id: "limited_aura", label: "Limited & Aura" }
 ];
 
@@ -83,8 +88,18 @@ export const SNOWMAN_CATALOG = {
     { id: "nissehue_red", name: "Rød Nissehue", emoji: "🎅", cost: 0, starter: true },
     { id: "nissehue_ice", name: "Nordlys-Nissehue", emoji: "❄️", cost: 160 },
     { id: "beanie", name: "Hygge-Strikkehue", emoji: "🧶", cost: 190 },
+    {
+      id: "hat_purple_knit",
+      name: "Hjemmestrikket For Stor Lilla Hue",
+      emoji: "🧶",
+      cost: 240,
+      desc: "Mormors hjemmestrikkede lilla hue — mindst tre numre for stor, men 100% uundværlig!"
+    },
     { id: "antlers", name: "Rudolf Gevir", emoji: "🦌", cost: 260 },
+    { id: "hat_traffic_cone", name: "Orange Trafikkegle", emoji: "🚧", cost: 290, desc: "Stjålet fra vejarbejdet — maksimal respekt i skolegården." },
     { id: "tophat", name: "Gentleman Tophat", emoji: "🎩", cost: 340 },
+    { id: "hat_viking", name: "Jule-Vikingehjelm", emoji: "⚔️", cost: 370, desc: "Klar til at plyndre skolens pebernødde-lager!" },
+    { id: "hat_soda_helm", name: "Booster Drikke-Hjelm", emoji: "🥤", cost: 410, desc: "Håndfri energidrik direkte ind via sugerør." },
     { id: "nissehue_gold", name: "Guld-Nissehue", emoji: "✨", cost: 460 },
     { id: "halo", name: "Jule-Glorie", emoji: "😇", cost: 580 },
     {
@@ -108,8 +123,10 @@ export const SNOWMAN_CATALOG = {
   ],
   face: [
     { id: "classic", name: "Klassisk", emoji: "🥕", cost: 0, starter: true },
+    { id: "face_tape_glasses", name: "Gaffatape-Briller", emoji: "🤓", cost: 210, desc: "Holdt sammen med 100% ægte hvid gaffatape i midten." },
     { id: "shades", name: "Cool Solbriller", emoji: "🕶️", cost: 220 },
     { id: "gold_glasses", name: "Guld-Briller", emoji: "👓", cost: 280 },
+    { id: "face_monocle", name: "Guld-Monokel & Overskæg", emoji: "🧐", cost: 350, desc: "Ekstremt fornem jule-detektiv energi." },
     { id: "ski_goggles", name: "Alpe-Skibriller", emoji: "🥽", cost: 380 },
     { id: "santa_beard", name: "Julemands-Skæg", emoji: "🎅", cost: 440 },
     { id: "star_eyes", name: "Stjerne-Øjne", emoji: "⭐", cost: 520 }
@@ -117,7 +134,10 @@ export const SNOWMAN_CATALOG = {
   outfit: [
     { id: "coal", name: "Klassiske Kulknapper", emoji: "⚫", cost: 0, starter: true },
     { id: "sweater", name: "Strik-Julesweater", emoji: "🧶", cost: 250 },
+    { id: "outfit_bathrobe", name: "Hyggelig Morgenkåbe", emoji: "🛁", cost: 310, desc: "Når man slet ikke gider ud af sengen i december." },
+    { id: "outfit_glitter_undies", name: "Glimmer-Underbukser", emoji: "✨", cost: 330, desc: "Funklende disco-glimmer underbukser med guldstjerner — helt uden skam!" },
     { id: "vest", name: "Nisse-Jakke & Bælte", emoji: "🎄", cost: 360 },
+    { id: "outfit_puffer", name: "Kæmpe Puffer-Jakke", emoji: "🧥", cost: 420, desc: "Ekstra oppustet vinterjakke — umulig at fryse i." },
     { id: "fairy_lights", name: "Glødende Lyskæde", emoji: "💡", cost: 460 },
     { id: "tuxedo", name: "Gallasmoking", emoji: "🤵", cost: 560 },
     { id: "cape", name: "Super-Nisse Kappe", emoji: "🦸", cost: 720, maxStock: 4, limitedTag: "KUN 4 STK." }
@@ -125,19 +145,24 @@ export const SNOWMAN_CATALOG = {
   hand: [
     { id: "twigs", name: "Ingen / Standard", emoji: "🌿", cost: 0, starter: true },
     { id: "candycane", name: "Kæmpe Sukkerstok", emoji: "🍬", cost: 175 },
+    { id: "hand_sausage_roll", name: "Varmt Pølsehorn", emoji: "🥐", cost: 180, desc: "Friskbagt pølsehorn med ketchup-stribe." },
+    { id: "hand_booster", name: "Faxe Kondi Booster", emoji: "⚡", cost: 220, desc: "Iskold Faxe Kondi Booster-dåse i hånden — ren energi til 3.a!" },
     { id: "cocoa", name: "Varm Kakao", emoji: "☕", cost: 230 },
+    { id: "hand_rubber_duck", name: "Gummiand i Nissehue", emoji: "🦆", cost: 250, desc: "En trofast gul gummiand med sin egen lille nissehue." },
     { id: "gift", name: "Hemmelig Julegave", emoji: "🎁", cost: 310 },
+    { id: "hand_skateboard", name: "Vinter-Skateboard", emoji: "🛹", cost: 380, desc: "Gør klar til kickflip i sneen." },
     { id: "lantern", name: "Glødende Lygte", emoji: "🏮", cost: 420 },
     { id: "trophy", name: "Gyldent Trofæ", emoji: "🏆", cost: 950, maxStock: 3, limitedTag: "KUN 3 STK." }
   ],
 
-  // JULEKUGLENS EGNE ACCESSORIES (24 købbare ting — matcher Snemand & Engel!)
+  // JULEKUGLENS EGNE ACCESSORIES
   bauble_pattern: [
     { id: "bp_zigzag", name: "Klassisk Guld-Bånd", emoji: "〰️", cost: 0, starter: true },
     { id: "bp_snowflakes", name: "Snefnug-Krystal", emoji: "❄️", cost: 150 },
     { id: "bp_polka", name: "Glimmer-Prikker", emoji: "⚪", cost: 190 },
     { id: "bp_stars", name: "Stjernehimmel", emoji: "⭐", cost: 250 },
     { id: "bp_stripes", name: "Sukkerstok-Striber", emoji: "🍬", cost: 310 },
+    { id: "bp_disco", name: "Disco-Kugle Spejle", emoji: "🪩", cost: 360, desc: "Forvandler din julekugle til en ægte 70'er discokugle!" },
     { id: "bp_diamonds", name: "Diamant-Ruder", emoji: "💎", cost: 390 },
     { id: "bp_aurora", name: "Nordlys-Bølge", emoji: "🌌", cost: 520, maxStock: 4, limitedTag: "LIMITED" }
   ],
@@ -145,7 +170,9 @@ export const SNOWMAN_CATALOG = {
     { id: "bt_goldcap", name: "Klassisk Guld-Top", emoji: "🔔", cost: 0, starter: true },
     { id: "bt_bow", name: "Rød Fløjlssløjfe", emoji: "🎀", cost: 145 },
     { id: "bt_nissehue", name: "Rød Nissehue", emoji: "🎅", cost: 210 },
+    { id: "bt_purple_knit", name: "For Stor Lilla Strikhue", emoji: "🧶", cost: 240, desc: "Hjemmestrikket lilla hue — alt for stor til kuglen!" },
     { id: "bt_antlers", name: "Rudolf Gevir-Top", emoji: "🦌", cost: 270 },
+    { id: "bt_traffic_cone", name: "Orange Trafikkegle", emoji: "🚧", cost: 290 },
     { id: "bt_star", name: "Krystal-Stjerne", emoji: "🌟", cost: 340 },
     { id: "bt_halo", name: "Gylden Top-Glorie", emoji: "😇", cost: 430 },
     { id: "bt_crown", name: "Kongekrone", emoji: "👑", cost: 620, maxStock: 4, limitedTag: "KUN 4 STK." }
@@ -163,24 +190,27 @@ export const SNOWMAN_CATALOG = {
     { id: "br_holly", name: "Kristtjørn & Bær", emoji: "🌿", cost: 165 },
     { id: "br_scarf", name: "Stribet Halstørklæde", emoji: "🧣", cost: 220 },
     { id: "br_shades", name: "Cool Solbriller", emoji: "🕶️", cost: 280 },
+    { id: "br_glitter_undies", name: "Glimmer-Underbukser", emoji: "✨", cost: 330, desc: "Selv en julekugle fortjener funklende glimmer-underbukser!" },
     { id: "br_lights", name: "Mini Lyskæde", emoji: "💡", cost: 370 },
     { id: "br_wings", name: "Små Englevinger", emoji: "🕊️", cost: 460 },
     { id: "br_bell", name: "Gylden Julebjælde", emoji: "🔔", cost: 540 }
   ],
 
-  // JULE-ENGLENS EGNE ACCESSORIES (24 købbare ting — matcher Snemand & Julekugle!)
+  // JULE-ENGLENS EGNE ACCESSORIES
   angel_wings: [
     { id: "aw_white", name: "Klassiske Hvide Vinger", emoji: "🕊️", cost: 0, starter: true },
     { id: "aw_rose", name: "Rosaguld Vinger", emoji: "🌸", cost: 180 },
     { id: "aw_gold", name: "Gyldne Fjer-Vinger", emoji: "✨", cost: 250 },
     { id: "aw_ice", name: "Krystal-Isvinger", emoji: "❄️", cost: 340 },
     { id: "aw_emerald", name: "Jule-Smaragd Vinger", emoji: "💚", cost: 420 },
+    { id: "aw_neon", name: "Neon-Cyber Vinger", emoji: "⚡", cost: 480, desc: "Lyser som neonskilte på en mørk decemberaften." },
     { id: "aw_starlight", name: "Stjernelys-Vinger", emoji: "🌟", cost: 510 },
     { id: "aw_aurora", name: "Nordlys-Vinger", emoji: "🌌", cost: 680, maxStock: 4, limitedTag: "KUN 4 STK." }
   ],
   angel_halo: [
     { id: "ah_gold", name: "Klassisk Guld-Glorie", emoji: "😇", cost: 0, starter: true },
     { id: "ah_rose", name: "Rosaguld Glorie", emoji: "🌸", cost: 170 },
+    { id: "ah_purple_knit", name: "For Stor Lilla Strikhue", emoji: "🧶", cost: 240, desc: "Hjemmestrikket lilla hue der dækker hele glorien!" },
     { id: "ah_stars", name: "Stjerne-Glorie", emoji: "⭐", cost: 250 },
     { id: "ah_crown", name: "Engle-Diadem", emoji: "👑", cost: 330 },
     { id: "ah_diamond", name: "Diamant-Glorie", emoji: "💎", cost: 410 },
@@ -191,6 +221,7 @@ export const SNOWMAN_CATALOG = {
     { id: "ar_classic", name: "Klassisk Hvid Kjole", emoji: "🤍", cost: 0, starter: true },
     { id: "ar_crimson", name: "Julerød Fløjlskjole", emoji: "❤️", cost: 190 },
     { id: "ar_midnight", name: "Midnatsblå Stjernekjole", emoji: "🌌", cost: 270 },
+    { id: "ar_glitter_undies", name: "Glimmer-Underbukser (Super-Stil)", emoji: "✨", cost: 330, desc: "Glimmer-underbukser udenpå kjolen i ægte superhelte-stil!" },
     { id: "ar_emerald", name: "Smaragdgrøn Festkjole", emoji: "💚", cost: 340 },
     { id: "ar_gold", name: "Champagne-Guld Kjole", emoji: "✨", cost: 440 },
     { id: "ar_royal_cape", name: "Kongelig Engle-Kappe", emoji: "🦸", cost: 550 }
@@ -198,7 +229,9 @@ export const SNOWMAN_CATALOG = {
   angel_prop: [
     { id: "ap_star", name: "Gylden Julestjerne", emoji: "🌟", cost: 0, starter: true },
     { id: "ap_heart", name: "Flettet Julehjerte", emoji: "❤️", cost: 170 },
+    { id: "ap_booster", name: "Faxe Kondi Booster", emoji: "⚡", cost: 220, desc: "Selv engle har brug for en iskold Faxe Kondi Booster!" },
     { id: "ap_harp", name: "Himmelsk Harpe", emoji: "🎵", cost: 240 },
+    { id: "ap_rubber_duck", name: "Gummiand i Nissehue", emoji: "🦆", cost: 250 },
     { id: "ap_candycane", name: "Sukkerstok-Stav", emoji: "🍬", cost: 270 },
     { id: "ap_wand", name: "Stjerne-Tryllestav", emoji: "✨", cost: 320 },
     { id: "ap_gift", name: "Gylden Julegave", emoji: "🎁", cost: 350 },
@@ -212,31 +245,200 @@ export const SNOWMAN_CATALOG = {
     { id: "ga_cosmos", name: "Galakse-Glød", emoji: "🌌", cost: 450 }
   ],
 
-  // LIMITED EDITION UNIVERSAL AURA & EFFEKTER (VIRKER PÅ ALLE FIGURER!)
+  // SVÆVENDE JULEKALENDER-RELIKVIER (Låses op 1 for hver dag i Julekalenderen — svæver ved figuren & giver evner i 3D-spil!)
+  relic: [
+    { id: "relic_none", name: "Intet Relikvie", emoji: "➖", cost: 0, starter: true, calendarOnly: true, desc: "Ingen svævende genstand udstyret." },
+    {
+      id: "relic_day1",
+      calendarDay: 1,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Quest Item",
+      name: "Gulnet julekonkurrence-plakat",
+      emoji: "📜",
+      cost: 0,
+      orbColor: 0xfde047,
+      buffLabel: "+12% ekstra Sne i alle 3D-spil",
+      buff: { sneMult: 1.12 },
+      desc: "Lidt krøllet A3-plakat revet ned fra murstensvæggen i stueetagen. Lover en forårsrejse til Syditalien for vinderklassen, men minder mest om 3.a's knusende nederlag i 1. etape."
+    },
+    {
+      id: "relic_day2",
+      calendarDay: 2,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Common Tool",
+      name: "Tom Faxe Kondi Booster-dåse",
+      emoji: "🥫",
+      cost: 0,
+      orbColor: 0x22c55e,
+      buffLabel: "+12% fart & ekstra turbo-tid i 3D-spil",
+      buff: { speedMult: 1.12, turboBonus: 180 },
+      desc: "Williams uundværlige rytmeinstrument på kældertrappen. Bulet i bunden og egner sig absolut ikke til at smide i magiske kampestensbrønde."
+    },
+    {
+      id: "relic_day3",
+      calendarDay: 3,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Rare Item",
+      name: "Klingende Æthel-glaskugle",
+      emoji: "🔮",
+      cost: 0,
+      orbColor: 0x38bdf8,
+      buffLabel: "Indbygget gave- & mønt-magnet i 3D-spil",
+      buff: { passiveMagnet: true },
+      desc: "Plukket fra de vilde grene i Æthelhavens 24-graders sommervarme. Ringer med en ren, uforstyrret C-dur ved den mindste berøring."
+    },
+    {
+      id: "relic_day4",
+      calendarDay: 4,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Consumable",
+      name: "En håndfuld ferskenbær",
+      emoji: "🫐",
+      cost: 0,
+      orbColor: 0x60a5fa,
+      buffLabel: "+1 ekstra liv (4 ❤️) i 3D-spil",
+      buff: { extraLives: 1 },
+      desc: "Skinnende blå bær fra lysningen under jorden. Smager naturstridigt præcist som den Frisko Fersken-is, der udgik af sortimentet for ti år siden."
+    },
+    {
+      id: "relic_day5",
+      calendarDay: 5,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Quest Item",
+      name: "Pergamentrulle med Munkesegl",
+      emoji: "🗞️",
+      cost: 0,
+      orbColor: 0xd97706,
+      buffLabel: "+18% ekstra XP i alle 3D-spil",
+      buff: { xpMult: 1.18 },
+      desc: "Spyttet ud af brønden efter et sukkerknaldoffer. Bærer et dybrødt laksegl med en knælende munk under en stjerne – samt hemmelige talkoder til skolens sodavandsdepot."
+    },
+    {
+      id: "relic_day6",
+      calendarDay: 6,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Tragisk relikvie",
+      name: "Iturevne Von Quar-billetter",
+      emoji: "🎟️",
+      cost: 0,
+      orbColor: 0xf43f5e,
+      buffLabel: "Onde ånder jager 20% langsommere",
+      buff: { spiritSlowMult: 0.8 },
+      desc: "To ubrugte billetter til Lille VEGA. Udløbet grundet et tre døgn langt tidshul i kælderen. Udstråler en svag aura af Williams dybe Weltschmerz."
+    },
+    {
+      id: "relic_day7",
+      calendarDay: 7,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Junk / Relic",
+      name: "Jonathans deaktiverede nøglekort",
+      emoji: "💳",
+      cost: 0,
+      orbColor: 0xe2e8f0,
+      buffLabel: "+40% længere usårlighed efter sammenstød",
+      buff: { invulnMult: 1.4 },
+      desc: "Hvidt adgangskort mærket Bogindbinder. Giver nul adgang efter NihilTechs udrensning af alle fysiske bøger, men kan i nødstilfælde bruges til at skrabe is af en cykelsadel."
+    },
+    {
+      id: "relic_day8",
+      calendarDay: 8,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Lore Item",
+      name: "Kopi af 1800-tals munkedagbogen",
+      emoji: "📖",
+      cost: 0,
+      orbColor: 0xb45309,
+      buffLabel: "+15% ekstra score fra gaver & mønter",
+      buff: { scoreMult: 1.15 },
+      desc: "Reddet ud af kapellet på Vestre Kirkegård. Indeholder forjagede håndskrevne advarsler om de nedbrændte sommerklostre og de to sidste kilder mod kulden."
+    },
+    {
+      id: "relic_day9",
+      calendarDay: 9,
+      calendarOnly: true,
+      universal: true,
+      itemType: "Tech Gadget / Cursed Item",
+      name: "NihilTech AirPods Pro",
+      emoji: "🎧",
+      cost: 0,
+      orbColor: 0xf8fafc,
+      buffLabel: "Start hvert 3D-spil med 6 sek. Skjold/Magnet!",
+      buff: { startBoostSec: 6 },
+      desc: "Kridhvide in-ear høretelefoner med aktiv støjreduktion, uddelt gratis i forhallen af Henrik Midgård. Lukker effektivt larmen ude i G18, men har en sær tendens til at hakke i lyden og lukke ned, hver gang nogen taler om klostre, kældre eller gamle bøger."
+    },
+    { id: "relic_day10", calendarDay: 10, calendarOnly: true, universal: true, itemType: "Relikvie", name: "Glødende Kælder-Lanternen", emoji: "🏮", cost: 0, orbColor: 0xfbbf24, buffLabel: "+14% ekstra Sne i 3D-spil", buff: { sneMult: 1.14 }, desc: "En lille messinglanterne fundet dybt under G18, som aldrig løber tør for varmt lys." },
+    { id: "relic_day11", calendarDay: 11, calendarOnly: true, universal: true, itemType: "Lore Item", name: "Klosterets Kobbernøgle", emoji: "🗝️", cost: 0, orbColor: 0xf59e0b, buffLabel: "+20% ekstra XP i 3D-spil", buff: { xpMult: 1.2 }, desc: "En tung, irgrøn kobbernøgle med indgraverede runer fra det gamle sommerkloster." },
+    { id: "relic_day12", calendarDay: 12, calendarOnly: true, universal: true, itemType: "Rare Item", name: "Æthel-Solskår", emoji: "☀️", cost: 0, orbColor: 0xfef08a, buffLabel: "+16% score fra gaver & mønter", buff: { scoreMult: 1.16 }, desc: "Et varmt glaskrystal der udstråler 24-graders sommervarme midt i december." },
+    { id: "relic_day13", calendarDay: 13, calendarOnly: true, universal: true, itemType: "Helligt Relikvie", name: "Lucias Levende Vokslys", emoji: "🕯️", cost: 0, orbColor: 0xfef9c3, buffLabel: "Start med 7 sek. Skjold/Magnet + 10% Sne", buff: { startBoostSec: 7, sneMult: 1.1 }, desc: "Et magisk lucialys der aldrig smelter ned — jager mørket og onde ånder på flugt." },
+    { id: "relic_day14", calendarDay: 14, calendarOnly: true, universal: true, itemType: "Tech Gadget", name: "Skolens Kantine-Klippekort", emoji: "🥐", cost: 0, orbColor: 0xfb923c, buffLabel: "+1 ekstra liv (4 ❤️) i 3D-spil", buff: { extraLives: 1 }, desc: "Et legendarisk klippekort med uendelige pølsehorn — giver ekstra udholdenhed!" },
+    { id: "relic_day15", calendarDay: 15, calendarOnly: true, universal: true, itemType: "Rare Item", name: "Frosset Tidshuls-Kompas", emoji: "🧭", cost: 0, orbColor: 0x38bdf8, buffLabel: "Onde ånder jager 25% langsommere", buff: { spiritSlowMult: 0.75 }, desc: "Nålen peger aldrig mod nord — kun mod det næste hemmelige tidshul." },
+    { id: "relic_day16", calendarDay: 16, calendarOnly: true, universal: true, itemType: "Consumable", name: "Sukkerknald fra Brønden", emoji: "🧊", cost: 0, orbColor: 0xffffff, buffLabel: "+14% fart & ekstra turbo-tid", buff: { speedMult: 1.14, turboBonus: 200 }, desc: "Hvidt sukkerknaldoffer med en svag smag af magi og kanel." },
+    { id: "relic_day17", calendarDay: 17, calendarOnly: true, universal: true, itemType: "Lore Item", name: "NihilTech Krypteret USB", emoji: "💾", cost: 0, orbColor: 0x818cf8, buffLabel: "+22% ekstra XP i 3D-spil", buff: { xpMult: 1.22 }, desc: "Fyldt med hemmelige filer som Henrik Midgård helst ville have slettet." },
+    { id: "relic_day18", calendarDay: 18, calendarOnly: true, universal: true, itemType: "Rare Item", name: "Sølv-Julebjælde fra Vestre", emoji: "🔔", cost: 0, orbColor: 0xcbd5e1, buffLabel: "Indbygget magnet + 10% ekstra score", buff: { passiveMagnet: true, scoreMult: 1.1 }, desc: "Ringer helt af sig selv når en hemmelig nisse er i nærheden." },
+    { id: "relic_day19", calendarDay: 19, calendarOnly: true, universal: true, itemType: "Quest Item", name: "3.a's Hemmelige Kridtstykke", emoji: "✏️", cost: 0, orbColor: 0x34d399, buffLabel: "+16% ekstra Sne i alle 3D-spil", buff: { sneMult: 1.16 }, desc: "Kan tegne hemmelige portaler på tavlen når læreren vender ryggen til." },
+    { id: "relic_day20", calendarDay: 20, calendarOnly: true, universal: true, itemType: "Rare Item", name: "Krystalliseret Nordlys-Flaske", emoji: "🧪", cost: 0, orbColor: 0x2dd4bf, buffLabel: "+50% længere usårlighed + 10% XP", buff: { invulnMult: 1.5, xpMult: 1.1 }, desc: "Indeholder ægte flydende nordlys tappet en frostklar decembernat." },
+    { id: "relic_day21", calendarDay: 21, calendarOnly: true, universal: true, itemType: "Epic Relic", name: "Vintersolhvervs-Krystal", emoji: "💎", cost: 0, orbColor: 0xc084fc, buffLabel: "+18% score & +12% Sne i 3D-spil", buff: { scoreMult: 1.18, sneMult: 1.12 }, desc: "Lyser kraftigst på årets korteste dag." },
+    { id: "relic_day22", calendarDay: 22, calendarOnly: true, universal: true, itemType: "Epic Relic", name: "Rudolfs Reserve-Bjælde", emoji: "🦌", cost: 0, orbColor: 0xf43f5e, buffLabel: "+16% fart & indbygget magnet", buff: { speedMult: 1.16, passiveMagnet: true }, desc: "Giver enhver slæde eller løber turbo-ben." },
+    { id: "relic_day23", calendarDay: 23, calendarOnly: true, universal: true, itemType: "Epic Relic", name: "Lillejuleaftens Mandel", emoji: "🌰", cost: 0, orbColor: 0xfbbf24, buffLabel: "+1 ekstra liv & +15% ekstra Sne", buff: { extraLives: 1, sneMult: 1.15 }, desc: "Den legendariske hele mandel fra risalamanden!" },
+    { id: "relic_day24", calendarDay: 24, calendarOnly: true, universal: true, itemType: "Legendarisk Relikvie", name: "Betlehems-Stjernekompasset", emoji: "🌟", cost: 0, orbColor: 0xfde047, buffLabel: "+1 ❤️, +20% Sne, +25% XP & Magnet!", buff: { extraLives: 1, sneMult: 1.2, xpMult: 1.25, passiveMagnet: true }, desc: "Juleaftens ultimative relikvie — forener alle sommerklostrenes varme og magi!" }
+  ],
+
+  // DAGLIGE LIMITED EDITIONS (1 UNIK LIMITED FOR HVER DAG 1.–24. DEC + 2 LUCIAKJOLER D. 13. DEC!)
   limited_aura: [
     { id: "lim_none", name: "Ingen Effekt", emoji: "➖", cost: 0, starter: true },
+    { id: "lim_dec1_frost", name: "1. Dec: Frost-Krystal Glorie", emoji: "❄️", cost: 380, maxStock: 5, limitedDate: "12-01", limitedTag: "1. DEC LIMITED", universal: true, desc: "Eksklusiv 1. december-udgave med svævende iskrystaller til alle figurer!" },
+    { id: "lim_dec2_aurora", name: "2. Dec: Nordlys-Krystal & Stjerne-Ring", emoji: "🌌", cost: 480, maxStock: 5, limitedDate: "12-02", limitedTag: "2. DEC LIMITED", universal: true, desc: "Super sjælden 2. december Limited Edition til ALLE figurer: Glødende nordlys-ring, diamanter og guldstjerner!" },
+    { id: "lim_dec3_candyswirl", name: "3. Dec: Sukkerstok-Hvirvel Aura", emoji: "🍬", cost: 420, maxStock: 5, limitedDate: "12-03", limitedTag: "3. DEC LIMITED", universal: true, desc: "Rød-hvid sukkerstok-hvirvel der danser rundt om din figur!" },
+    { id: "lim_dec4_cocoa_steam", name: "4. Dec: Magisk Skumfidus-Sky", emoji: "☕", cost: 410, maxStock: 5, limitedDate: "12-04", limitedTag: "4. DEC LIMITED", universal: true, desc: "Bløde svævende skumfiduser og varm gylden damp rundt om dig." },
+    { id: "lim_dec5_emerald_crown", name: "5. Dec: Smaragd-Julekrans", emoji: "🎄", cost: 440, maxStock: 5, limitedDate: "12-05", limitedTag: "5. DEC LIMITED", universal: true, desc: "Flettet gran-krans med røde bær og guldsløjfe omkring din figur." },
+    { id: "lim_dec6_nikolaus_cape", name: "6. Dec: Sankt Nikolaus Fløjlskappe", emoji: "🧣", cost: 470, maxStock: 5, limitedDate: "12-06", limitedTag: "6. DEC LIMITED", universal: true, desc: "Dyb rød kongekappe med snehvid pelskant — kun ude 6. december!" },
+    { id: "lim_dec7_glitter_snow", name: "7. Dec: Diamant-Snestorm Aura", emoji: "💎", cost: 450, maxStock: 5, limitedDate: "12-07", limitedTag: "7. DEC LIMITED", universal: true, desc: "Funklende blå diamanter og iskrystal-fnug i kredsløb om din figur!" },
+    { id: "lim_dec8_gingerbread", name: "8. Dec: Peberkage-Krone & Glasur", emoji: "🍪", cost: 430, maxStock: 5, limitedDate: "12-08", limitedTag: "8. DEC LIMITED", universal: true, desc: "Søde svævende peberkagehjerter og glitrende sukker-glasur." },
+    { id: "lim_dec9_cyber_ring", name: "9. Dec: NihilTech Holo-Ring", emoji: "💠", cost: 490, maxStock: 5, limitedDate: "12-09", limitedTag: "9. DEC LIMITED", universal: true, desc: "Futuristisk lysende neon-ring med digitale glitch-gnister!" },
+    { id: "lim_dec10_comet", name: "10. Dec: Jule-Komet Stjernehaler", emoji: "☄️", cost: 460, maxStock: 5, limitedDate: "12-10", limitedTag: "10. DEC LIMITED", universal: true, desc: "To gyldne stjerneskud der suser i kredsløb omkring din figur." },
+    { id: "lim_dec11_velvet_bow", name: "11. Dec: Kæmpe Julegave-Sløjfe", emoji: "🎀", cost: 440, maxStock: 5, limitedDate: "12-11", limitedTag: "11. DEC LIMITED", universal: true, desc: "Pak dig selv ind som klassens flotteste julegave!" },
+    { id: "lim_dec12_ice_wings", name: "12. Dec: Krystal-Frostvinger", emoji: "❄️", cost: 510, maxStock: 4, limitedDate: "12-12", limitedTag: "12. DEC LIMITED", universal: true, desc: "Gennemsigtige, lysende isvinger til enhver figur — kun 12. dec!" },
     {
-      id: "lim_dec1_frost",
-      name: "1. Dec: Frost-Krystal Glorie",
-      emoji: "❄️",
-      cost: 380,
-      maxStock: 5,
-      limitedDate: "12-01",
-      limitedTag: "1. DEC LIMITED",
+      id: "lim_dec13_lucia",
+      name: "13. Dec: Klassisk Luciakjole & Lyskrone",
+      emoji: "🕯️",
+      cost: 420,
+      maxStock: 8,
+      limitedDate: "12-13",
+      limitedTag: "13. DEC LUCIA",
       universal: true,
-      desc: "Eksklusiv 1. december-udgave med svævende iskrystaller til alle figurer!"
+      desc: "Den klassiske hvide Luciakjole med rødt silkebånd og en lysende luciakrone med 5 levende stearinlys — passer på ALLE figurer!"
     },
     {
-      id: "lim_dec2_aurora",
-      name: "2. Dec: Nordlys-Krystal & Stjerne-Ring",
-      emoji: "🌌",
-      cost: 480,
-      maxStock: 5,
-      limitedDate: "12-02",
-      limitedTag: "2. DEC LIMITED",
+      id: "lim_dec13_lucia_gold",
+      name: "13. Dec: Glimmer & Guld Luciakjole",
+      emoji: "✨",
+      cost: 790,
+      maxStock: 3,
+      limitedDate: "12-13",
+      limitedTag: "13. DEC ULTRA LIMITED",
       universal: true,
-      desc: "Super sjælden 2. december Limited Edition til ALLE figurer: Glødende nordlys-ring, diamanter og guldstjerner!"
+      desc: "ULTRA-SJÆLDEN 13. december udgave (kun 3 stk.): Strålende Guld- & Glimmer-Luciakjole med funklende stjernestøv og gylden luciakrone!"
     },
+    { id: "lim_dec14_polar_moon", name: "14. Dec: Arktisk Halvmåne-Glød", emoji: "🌙", cost: 470, maxStock: 5, limitedDate: "12-14", limitedTag: "14. DEC LIMITED", universal: true, desc: "Sølvmåne og funklende nattestjerner bag din figur." },
+    { id: "lim_dec15_jingle_orbit", name: "15. Dec: Gyldne Julebjælder", emoji: "🔔", cost: 480, maxStock: 5, limitedDate: "12-15", limitedTag: "15. DEC LIMITED", universal: true, desc: "Tre gyldne bjælder der klinger i takt omkring dig." },
+    { id: "lim_dec16_fireworks", name: "16. Dec: Vinter-Fyrværkeri Aura", emoji: "🎆", cost: 520, maxStock: 5, limitedDate: "12-16", limitedTag: "16. DEC LIMITED", universal: true, desc: "Farverige stjernegnister der eksploderer omkring din figur." },
+    { id: "lim_dec17_royal_ermine", name: "17. Dec: Kongelig Hermelinskappe", emoji: "👑", cost: 540, maxStock: 4, limitedDate: "12-17", limitedTag: "17. DEC LIMITED", universal: true, desc: "Luksus purpur-kappe med kongekrone-glød!" },
+    { id: "lim_dec18_rainbow_frost", name: "18. Dec: Regnbue-Prisme Aura", emoji: "🌈", cost: 500, maxStock: 5, limitedDate: "12-18", limitedTag: "18. DEC LIMITED", universal: true, desc: "En strålende regnbue-halo i ægte vinterkrystal." },
+    { id: "lim_dec19_golden_sleigh", name: "19. Dec: Flyvende Mini-Slæde", emoji: "🛷", cost: 550, maxStock: 4, limitedDate: "12-19", limitedTag: "19. DEC LIMITED", universal: true, desc: "En magisk gylden minislæde med stjernespor omkring dig." },
+    { id: "lim_dec20_crystal_crown", name: "20. Dec: Isdronningens Krystalkrone", emoji: "🧊", cost: 580, maxStock: 4, limitedDate: "12-20", limitedTag: "20. DEC LIMITED", universal: true, desc: "Høj svævende iskrystal-krone med blå safirer." },
+    { id: "lim_dec21_solstice", name: "21. Dec: Vintersolhverv Sol & Måne", emoji: "☀️", cost: 560, maxStock: 4, limitedDate: "12-21", limitedTag: "21. DEC LIMITED", universal: true, desc: "Fejr årets korteste dag med både gylden sol og sølvmåne!" },
+    { id: "lim_dec22_gift_rain", name: "22. Dec: Svævende Julegave-Regn", emoji: "🎁", cost: 530, maxStock: 5, limitedDate: "12-22", limitedTag: "22. DEC LIMITED", universal: true, desc: "Små funklende julegaver der svæver omkring din figur." },
+    { id: "lim_dec23_lillejuleaften", name: "23. Dec: Lillejuleaftens Juletræs-Glød", emoji: "🎄", cost: 620, maxStock: 4, limitedDate: "12-23", limitedTag: "23. DEC LIMITED", universal: true, desc: "Varm lyskæde-aura og julehjerter til Lillejuleaften!" },
+    { id: "lim_dec24_juleaften", name: "24. Dec: Betlehemsstjerne-Glød", emoji: "🌟", cost: 750, maxStock: 5, limitedDate: "12-24", limitedTag: "24. DEC JULEAFTEN", universal: true, desc: "Juleaftens helt særlige, legendariske Betlehemsstjerne over din figur!" },
     {
       id: "lim_gold_storm",
       name: "Gylden Stjernestorm-Aura",
@@ -249,6 +451,16 @@ export const SNOWMAN_CATALOG = {
     }
   ]
 };
+
+export function getCalendarRelicForDay(dayNum) {
+  const d = Number(dayNum);
+  return (SNOWMAN_CATALOG.relic || []).find((r) => r.calendarDay === d) || null;
+}
+
+export function getRelicBuffInfo(relicId) {
+  if (!relicId || relicId === "relic_none") return null;
+  return (SNOWMAN_CATALOG.relic || []).find((r) => r.id === relicId) || null;
+}
 
 // Keep an immutable baseline snapshot so Julemanden's live shop config can cleanly override/add/remove items!
 const BASE_CATALOG_SNAPSHOT = JSON.parse(JSON.stringify(SNOWMAN_CATALOG));
@@ -382,13 +594,14 @@ export function getDefaultSnowmanProfile() {
     angel_robe: "ar_classic",
     angel_prop: "ap_star",
     god_aura: "ga_sunburst",
+    relic: "relic_none",
     limited_aura: "lim_none",
     unlockedFigures: ["snowman", "bauble", "angel"],
     unlockedItems: [
       "nissehue_red", "none", "classic", "coal", "twigs",
       "bp_zigzag", "bt_goldcap", "bg_soft", "br_none",
       "aw_white", "ah_gold", "ar_classic", "ap_star",
-      "ga_sunburst", "lim_none"
+      "ga_sunburst", "relic_none", "lim_none"
     ],
     selectedBalls: null,
     lastQuizDate: "",
@@ -482,8 +695,8 @@ export function getAllCatalogItemsFlat(avatarType = null) {
 export function pickRandomLockedItem(sm) {
   const norm = normalizeSnowmanProfile(sm);
   const owned = new Set(norm.unlockedItems);
-  // Don't randomly drop date-gated Limited Editions, scarce stock items, or hidden items!
-  const isNormalDrop = (item) => !item.starter && !item.hidden && !item.limitedDate && !item.maxStock && !owned.has(item.id);
+  // Don't randomly drop date-gated Limited Editions, calendar relics, scarce stock items, or hidden items!
+  const isNormalDrop = (item) => !item.starter && !item.hidden && !item.limitedDate && !item.maxStock && !item.calendarOnly && !owned.has(item.id);
   const currentFigLocked = getAllCatalogItemsFlat(norm.avatarType).filter(isNormalDrop);
   if (currentFigLocked.length) {
     return currentFigLocked[Math.floor(Math.random() * currentFigLocked.length)];
@@ -502,38 +715,232 @@ export function getTodayDateKey() {
 }
 
 // ============================================================================
-// UNIVERSAL LIMITED EDITION AURA OVERLAY (Applies to ALL 6 Figures!)
+// FLOATING CALENDAR RELIC OVERLAY (Hovers beside ALL 6 Figures!)
+// ============================================================================
+function renderFloatingRelicSvg(sm, uid) {
+  if (!sm.relic || sm.relic === "relic_none") return "";
+  const relic = getRelicBuffInfo(sm.relic);
+  if (!relic) return "";
+
+  const hexCol = "#" + (relic.orbColor || 0x38bdf8).toString(16).padStart(6, "0");
+  let artSvg = `<text x="0" y="6" text-anchor="middle" font-size="18">${relic.emoji || "✨"}</text>`;
+
+  if (sm.relic === "relic_day1") {
+    // Gulnet julekonkurrence-plakat (krøllet A3-plakat!)
+    artSvg = `
+      <g transform="rotate(-8)">
+        <path d="M -11 -13 L 10 -12 L 12 12 L -9 14 L -12 3 Z" fill="#fef08a" stroke="#b45309" stroke-width="1.3"/>
+        <line x1="-7" y1="-6" x2="6" y2="-6" stroke="#b91c1c" stroke-width="2.2"/>
+        <line x1="-7" y1="0" x2="7" y2="0" stroke="#78350f" stroke-width="1.4"/>
+        <line x1="-6" y1="5" x2="5" y2="5" stroke="#78350f" stroke-width="1.4"/>
+        <circle cx="5" cy="9" r="2.2" fill="#e11d48"/>
+      </g>`;
+  } else if (sm.relic === "relic_day2") {
+    // Tom bulet Faxe Kondi Booster-dåse
+    artSvg = `
+      <g transform="rotate(12)">
+        <rect x="-8" y="-12" width="16" height="24" rx="3" fill="#0f172a" stroke="#22c55e" stroke-width="1.6"/>
+        <path d="M -8 5 L -5 8 L -8 10" fill="none" stroke="#86efac" stroke-width="1.4"/>
+        <ellipse cx="0" cy="-12" rx="7.5" ry="2.2" fill="#cbd5e1"/>
+        <polygon points="1,-8 -4,1 1,1 -2,9 5,-1 0,-1" fill="#4ade80"/>
+      </g>`;
+  } else if (sm.relic === "relic_day3") {
+    // Klingende Æthel-glaskugle (ren C-dur!)
+    artSvg = `
+      <g>
+        <circle cx="0" cy="1" r="12" fill="url(#${uid}_relGlow)" stroke="#bae6fd" stroke-width="1.6"/>
+        <circle cx="0" cy="1" r="10" fill="rgba(56,189,248,0.45)"/>
+        <ellipse cx="-4" cy="-3" rx="3.5" ry="2" fill="rgba(255,255,255,0.8)" transform="rotate(-30 -4 -3)"/>
+        <text x="10" y="-8" font-size="11" fill="#fde047">♪</text>
+      </g>`;
+  } else if (sm.relic === "relic_day4") {
+    // En håndfuld skinnende blå ferskenbær
+    artSvg = `
+      <g>
+        <circle cx="-5" cy="3" r="5.5" fill="#2563eb" stroke="#93c5fd" stroke-width="1.2"/>
+        <circle cx="5" cy="4" r="5.5" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.2"/>
+        <circle cx="0" cy="-4" r="5.8" fill="#3b82f6" stroke="#bfdbfe" stroke-width="1.2"/>
+        <circle cx="-1.5" cy="-6" r="1.6" fill="#ffffff" opacity="0.85"/>
+        <path d="M -2 -10 Q 3 -15 8 -10 Q 3 -8 -2 -10 Z" fill="#22c55e"/>
+      </g>`;
+  } else if (sm.relic === "relic_day5") {
+    // Pergamentrulle med dybrødt munkesegl
+    artSvg = `
+      <g transform="rotate(-10)">
+        <rect x="-10" y="-12" width="20" height="24" rx="4" fill="#fde68a" stroke="#92400e" stroke-width="1.4"/>
+        <line x1="-6" y1="-5" x2="6" y2="-5" stroke="#78350f" stroke-width="1.2"/>
+        <line x1="-6" y1="0" x2="4" y2="0" stroke="#78350f" stroke-width="1.2"/>
+        <circle cx="2" cy="7" r="4.8" fill="#991b1b" stroke="#fca5a5" stroke-width="1"/>
+        <circle cx="2" cy="7" r="1.5" fill="#fef08a"/>
+      </g>`;
+  } else if (sm.relic === "relic_day6") {
+    // Iturevne Von Quar-billetter (Lille VEGA)
+    artSvg = `
+      <g>
+        <path d="M -13 -8 L -1 -8 L 1 -3 L -2 2 L 1 7 L -13 7 Z" fill="#fda4af" stroke="#be123c" stroke-width="1.2" transform="rotate(-12 -6 0)"/>
+        <path d="M 2 -6 L 13 -6 L 13 9 L 2 9 L 4 4 L 1 -1 Z" fill="#fecdd3" stroke="#be123c" stroke-width="1.2" transform="rotate(14 8 2)"/>
+        <line x1="-10" y1="-1" x2="-4" y2="-1" stroke="#881337" stroke-width="1.5"/>
+        <line x1="5" y1="2" x2="10" y2="2" stroke="#881337" stroke-width="1.5"/>
+      </g>`;
+  } else if (sm.relic === "relic_day7") {
+    // Jonathans deaktiverede nøglekort (Bogindbinder)
+    artSvg = `
+      <g transform="rotate(-6)">
+        <rect x="-13" y="-9" width="26" height="18" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+        <rect x="-13" y="-5" width="26" height="4" fill="#334155"/>
+        <rect x="-9" y="2" width="11" height="2.4" rx="1" fill="#64748b"/>
+        <circle cx="8" cy="4" r="2.6" fill="#ef4444"/>
+      </g>`;
+  } else if (sm.relic === "relic_day8") {
+    // Kopi af 1800-tals munkedagbogen
+    artSvg = `
+      <g transform="rotate(-8)">
+        <rect x="-10" y="-12" width="20" height="24" rx="2.5" fill="#78350f" stroke="#fbbf24" stroke-width="1.4"/>
+        <rect x="-10" y="-12" width="4.5" height="24" fill="#451a03"/>
+        <path d="M 2 -5 L 2 5 M -2 0 L 6 0" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+      </g>`;
+  } else if (sm.relic === "relic_day9") {
+    // NihilTech AirPods Pro (kridhvide in-ear høretelefoner)
+    artSvg = `
+      <g>
+        <path d="M -7 -7 C -12 -7, -12 1, -7 1 L -6 10 L -3 10 L -4 1 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <path d="M 7 -7 C 12 -7, 12 1, 7 1 L 6 10 L 3 10 L 4 1 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+        <circle cx="-8.5" cy="-3" r="1.4" fill="#0f172a"/>
+        <circle cx="8.5" cy="-3" r="1.4" fill="#0f172a"/>
+        <path d="M -2 -11 Q 0 -14 2 -11" stroke="#38bdf8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </g>`;
+  }
+
+  return `
+    <g class="floating-relic-badge" transform="translate(30, 88)">
+      <defs>
+        <radialGradient id="${uid}_relGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${hexCol}" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="${hexCol}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="0" cy="0" r="24" fill="url(#${uid}_relGlow)"/>
+      <circle cx="0" cy="0" r="18" fill="rgba(9, 18, 32, 0.72)" stroke="${hexCol}" stroke-width="1.8"/>
+      ${artSvg}
+      <circle cx="-13" cy="-13" r="2.2" fill="#fef08a"/>
+      <circle cx="14" cy="12" r="1.8" fill="#ffffff"/>
+    </g>
+  `;
+}
+
+// ============================================================================
+// UNIVERSAL LIMITED EDITION AURA & LUCIA DRESS OVERLAY (Applies to ALL 6 Figures!)
 // ============================================================================
 function renderLimitedAuraOverlaySvg(sm, uid) {
-  if (!sm.limited_aura || sm.limited_aura === "lim_none") return "";
+  const relicSvg = renderFloatingRelicSvg(sm, uid);
+  if (!sm.limited_aura || sm.limited_aura === "lim_none") return relicSvg;
 
-  if (sm.limited_aura === "lim_dec2_aurora") {
-    // 2. DECEMBER LIMITED EDITION: Northern Lights Crystal Ring + Floating Ice Diamonds + Gold Stars!
+  const lim = sm.limited_aura;
+
+  // 13. DECEMBER: KLASSISK LUCIAKJOLE & LYSKRONE (Passer på ALLE figurer!)
+  if (lim === "lim_dec13_lucia") {
     return `
+      ${relicSvg}
+      <g>
+        <!-- Hvid Luciakjole nederdel & rødt silkebånd -->
+        <path d="M 68 142 Q 100 134 132 142 L 152 216 Q 100 228 48 216 Z" fill="rgba(255,255,255,0.92)" stroke="#e2e8f0" stroke-width="2"/>
+        <path d="M 64 152 Q 100 162 136 152" stroke="#dc2626" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <path d="M 96 156 L 88 188 M 104 156 L 112 188" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="100" cy="156" r="5" fill="#ef4444"/>
+        <!-- Grøn Luciakrone med 5 levende stearinlys på toppen! -->
+        <g transform="translate(100, 44)">
+          <ellipse cx="0" cy="8" rx="30" ry="7" fill="none" stroke="#15803d" stroke-width="6"/>
+          <ellipse cx="0" cy="8" rx="30" ry="7" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="5 5"/>
+          <rect x="-22" y="-12" width="4.5" height="17" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <rect x="-11" y="-16" width="4.5" height="20" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <rect x="-2.2" y="-19" width="4.5" height="22" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <rect x="6.5" y="-16" width="4.5" height="20" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <rect x="17.5" y="-12" width="4.5" height="17" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <g fill="#fde047">
+            <ellipse cx="-19.8" cy="-16" rx="2.6" ry="4.5"/><ellipse cx="-8.8" cy="-20" rx="2.6" ry="4.5"/>
+            <ellipse cx="0" cy="-23" rx="3" ry="5"/><ellipse cx="8.8" cy="-20" rx="2.6" ry="4.5"/>
+            <ellipse cx="19.8" cy="-16" rx="2.6" ry="4.5"/>
+          </g>
+          <g fill="#f97316">
+            <circle cx="-19.8" cy="-15" r="1.3"/><circle cx="-8.8" cy="-19" r="1.3"/>
+            <circle cx="0" cy="-22" r="1.5"/><circle cx="8.8" cy="-19" r="1.3"/><circle cx="19.8" cy="-15" r="1.3"/>
+          </g>
+        </g>
+      </g>
+    `;
+  }
+
+  // 13. DECEMBER ULTRA LIMITED: GLIMMER & GULD LUCIAKJOLE!
+  if (lim === "lim_dec13_lucia_gold") {
+    return `
+      ${relicSvg}
+      <g>
+        <defs>
+          <linearGradient id="${uid}_lucGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fffbeb"/>
+            <stop offset="40%" stop-color="#fde047"/>
+            <stop offset="80%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#fef08a"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="126" r="88" fill="none" stroke="rgba(253,224,71,0.65)" stroke-width="2.6" stroke-dasharray="8 6"/>
+        <!-- Gylden Glimmer Luciakjole & Champagne-Guld Bånd -->
+        <path d="M 66 140 Q 100 132 134 140 L 156 218 Q 100 230 44 218 Z" fill="url(#${uid}_lucGold)" stroke="#fef9c3" stroke-width="2.2" opacity="0.94"/>
+        <path d="M 62 152 Q 100 163 138 152" stroke="#b45309" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <path d="M 62 152 Q 100 163 138 152" stroke="#fef08a" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" fill="none"/>
+        <path d="M 96 157 L 86 192 M 104 157 L 114 192" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Glimmer-stjerner på kjolen & omkring figuren -->
+        <g fill="#ffffff">
+          <path d="M 76 184 L 78 178 L 80 184 L 86 186 L 80 188 L 78 194 L 76 188 L 70 186 Z"/>
+          <path d="M 120 192 L 122 186 L 124 192 L 130 194 L 124 196 L 122 202 L 120 196 L 114 194 Z"/>
+          <path d="M 98 202 L 100 197 L 102 202 L 107 204 L 102 206 L 100 211 L 98 206 L 93 204 Z"/>
+          <circle cx="62" cy="204" r="2.5" fill="#fef9c3"/><circle cx="136" cy="206" r="2.5" fill="#fef9c3"/>
+          <circle cx="170" cy="84" r="3.2" fill="#fde047"/><circle cx="164" cy="154" r="2.8" fill="#fef9c3"/>
+        </g>
+        <!-- Gylden Glorie-Luciakrone med 5 strålende guldlys -->
+        <g transform="translate(100, 42)">
+          <circle cx="0" cy="-8" r="28" fill="rgba(254,240,138,0.28)"/>
+          <ellipse cx="0" cy="8" rx="31" ry="7.5" fill="none" stroke="#f59e0b" stroke-width="6"/>
+          <ellipse cx="0" cy="8" rx="31" ry="7.5" fill="none" stroke="#fef9c3" stroke-width="2.2"/>
+          <rect x="-22" y="-12" width="4.5" height="17" rx="1.5" fill="#fef08a" stroke="#d97706" stroke-width="0.7"/>
+          <rect x="-11" y="-16" width="4.5" height="20" rx="1.5" fill="#fef08a" stroke="#d97706" stroke-width="0.7"/>
+          <rect x="-2.2" y="-20" width="4.5" height="23" rx="1.5" fill="#fef08a" stroke="#d97706" stroke-width="0.7"/>
+          <rect x="6.5" y="-16" width="4.5" height="20" rx="1.5" fill="#fef08a" stroke="#d97706" stroke-width="0.7"/>
+          <rect x="17.5" y="-12" width="4.5" height="17" rx="1.5" fill="#fef08a" stroke="#d97706" stroke-width="0.7"/>
+          <g fill="#ffffff">
+            <ellipse cx="-19.8" cy="-16" rx="3" ry="5"/><ellipse cx="-8.8" cy="-20" rx="3" ry="5"/>
+            <ellipse cx="0" cy="-24" rx="3.4" ry="5.6"/><ellipse cx="8.8" cy="-20" rx="3" ry="5"/>
+            <ellipse cx="19.8" cy="-16" rx="3" ry="5"/>
+          </g>
+        </g>
+      </g>
+    `;
+  }
+
+  if (lim === "lim_dec2_aurora") {
+    return `
+      ${relicSvg}
       <g>
         <defs>
           <linearGradient id="${uid}_lim2Grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#34d399"/>
-            <stop offset="45%" stop-color="#38bdf8"/>
-            <stop offset="80%" stop-color="#c084fc"/>
-            <stop offset="100%" stop-color="#fde047"/>
+            <stop offset="0%" stop-color="#34d399"/><stop offset="45%" stop-color="#38bdf8"/>
+            <stop offset="80%" stop-color="#c084fc"/><stop offset="100%" stop-color="#fde047"/>
           </linearGradient>
         </defs>
         <ellipse cx="100" cy="126" rx="88" ry="96" fill="none" stroke="url(#${uid}_lim2Grad)" stroke-width="3.2" stroke-dasharray="14 8" opacity="0.88"/>
         <ellipse cx="100" cy="126" rx="80" ry="88" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
-        <!-- Floating Ice Diamonds -->
         <polygon points="24,78 30,66 36,78 30,90" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>
         <polygon points="164,78 170,66 176,78 170,90" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>
         <polygon points="100,14 106,4 112,14 106,24" fill="#fde047" stroke="#ffffff" stroke-width="1"/>
-        <!-- 4-point Sparkle Stars -->
         <path d="M 28 168 L 31 160 L 34 168 L 42 171 L 34 174 L 31 182 L 28 174 L 20 171 Z" fill="#fef08a"/>
         <path d="M 166 164 L 169 156 L 172 164 L 180 167 L 172 170 L 169 178 L 166 170 L 158 167 Z" fill="#34d399"/>
       </g>
     `;
   }
 
-  if (sm.limited_aura === "lim_dec1_frost") {
+  if (lim === "lim_dec1_frost") {
     return `
+      ${relicSvg}
       <g>
         <circle cx="100" cy="124" r="86" fill="none" stroke="rgba(186,230,253,0.7)" stroke-width="2.6" stroke-dasharray="6 9"/>
         <g stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round">
@@ -545,19 +952,61 @@ function renderLimitedAuraOverlaySvg(sm, uid) {
     `;
   }
 
-  if (sm.limited_aura === "lim_gold_storm") {
+  if (lim === "lim_gold_storm") {
     return `
+      ${relicSvg}
       <g>
         <circle cx="100" cy="126" r="88" fill="none" stroke="rgba(253,224,71,0.72)" stroke-width="2.4" stroke-dasharray="10 6"/>
         <path d="M 24 94 L 27 86 L 30 94 L 38 97 L 30 100 L 27 108 L 24 100 L 16 97 Z" fill="#fde047"/>
         <path d="M 170 92 L 173 84 L 176 92 L 184 95 L 176 98 L 173 106 L 170 98 L 162 95 Z" fill="#fde047"/>
         <path d="M 97 16 L 100 8 L 103 16 L 111 19 L 103 22 L 100 30 L 97 22 L 89 19 Z" fill="#fef9c3"/>
-        <circle cx="34" cy="172" r="3.2" fill="#fbbf24"/>
-        <circle cx="168" cy="174" r="3.2" fill="#fbbf24"/>
+        <circle cx="34" cy="172" r="3.2" fill="#fbbf24"/><circle cx="168" cy="174" r="3.2" fill="#fbbf24"/>
       </g>
     `;
   }
-  return "";
+
+  // Unique thematic styles for ALL daily December Limited Editions (Dec 3..24)!
+  const dailyThemeMap = {
+    lim_dec3_candyswirl: { c1: "#f43f5e", c2: "#ffffff", ico: "🍬" },
+    lim_dec4_cocoa_steam: { c1: "#f59e0b", c2: "#fef3c7", ico: "☕" },
+    lim_dec5_emerald_crown: { c1: "#10b981", c2: "#f43f5e", ico: "🎄" },
+    lim_dec6_nikolaus_cape: { c1: "#dc2626", c2: "#fef08a", ico: "👑" },
+    lim_dec7_glitter_snow: { c1: "#38bdf8", c2: "#e0f2fe", ico: "💎" },
+    lim_dec8_gingerbread: { c1: "#d97706", c2: "#fde68a", ico: "🍪" },
+    lim_dec9_cyber_ring: { c1: "#06b6d4", c2: "#c084fc", ico: "💠" },
+    lim_dec10_comet: { c1: "#fde047", c2: "#fb923c", ico: "☄️" },
+    lim_dec11_velvet_bow: { c1: "#e11d48", c2: "#fda4af", ico: "🎀" },
+    lim_dec12_ice_wings: { c1: "#7dd3fc", c2: "#ffffff", ico: "❄️" },
+    lim_dec14_polar_moon: { c1: "#cbd5e1", c2: "#fef08a", ico: "🌙" },
+    lim_dec15_jingle_orbit: { c1: "#fbbf24", c2: "#fef08a", ico: "🔔" },
+    lim_dec16_fireworks: { c1: "#f472b6", c2: "#38bdf8", ico: "🎆" },
+    lim_dec17_royal_ermine: { c1: "#9333ea", c2: "#fde047", ico: "👑" },
+    lim_dec18_rainbow_frost: { c1: "#34d399", c2: "#f472b6", ico: "🌈" },
+    lim_dec19_golden_sleigh: { c1: "#f59e0b", c2: "#ef4444", ico: "🛷" },
+    lim_dec20_crystal_crown: { c1: "#60a5fa", c2: "#ffffff", ico: "🧊" },
+    lim_dec21_solstice: { c1: "#facc15", c2: "#93c5fd", ico: "☀️" },
+    lim_dec22_gift_rain: { c1: "#10b981", c2: "#fbbf24", ico: "🎁" },
+    lim_dec23_lillejuleaften: { c1: "#ef4444", c2: "#34d399", ico: "🎄" },
+    lim_dec24_juleaften: { c1: "#fde047", c2: "#ffffff", ico: "🌟" }
+  };
+
+  const theme = dailyThemeMap[lim];
+  if (theme) {
+    return `
+      ${relicSvg}
+      <g>
+        <ellipse cx="100" cy="126" rx="87" ry="94" fill="none" stroke="${theme.c1}" stroke-width="3" stroke-dasharray="11 7" opacity="0.82"/>
+        <ellipse cx="100" cy="126" rx="79" ry="86" fill="none" stroke="${theme.c2}" stroke-width="1.4" opacity="0.55"/>
+        <text x="100" y="26" text-anchor="middle" font-size="22">${theme.ico}</text>
+        <text x="172" y="102" text-anchor="middle" font-size="17">${theme.ico}</text>
+        <text x="166" y="176" text-anchor="middle" font-size="16">✨</text>
+        <circle cx="30" cy="176" r="3.5" fill="${theme.c1}"/>
+        <circle cx="174" cy="64" r="3" fill="${theme.c2}"/>
+      </g>
+    `;
+  }
+
+  return relicSvg;
 }
 
 // ============================================================================
@@ -578,6 +1027,8 @@ function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
     patternSvg = `<g stroke="rgba(255,255,255,0.42)" stroke-width="6" stroke-linecap="round"><path d="M 48 118 Q 100 132 152 118" fill="none"/><path d="M 40 150 Q 100 164 160 150" fill="none"/><path d="M 52 182 Q 100 194 148 182" fill="none"/></g>`;
   } else if (sm.bauble_pattern === "bp_diamonds") {
     patternSvg = `<g fill="none" stroke="rgba(254,240,199,0.75)" stroke-width="2"><polygon points="68,146 80,130 92,146 80,162"/><polygon points="108,146 120,130 132,146 120,162"/></g>`;
+  } else if (sm.bauble_pattern === "bp_disco") {
+    patternSvg = `<g fill="rgba(255,255,255,0.45)" stroke="rgba(255,255,255,0.35)" stroke-width="1"><rect x="60" y="106" width="16" height="14"/><rect x="76" y="106" width="16" height="14" fill="rgba(56,189,248,0.45)"/><rect x="108" y="106" width="16" height="14" fill="rgba(253,224,71,0.45)"/><rect x="124" y="106" width="16" height="14"/><rect x="52" y="120" width="16" height="14" fill="rgba(244,114,182,0.45)"/><rect x="132" y="120" width="16" height="14" fill="rgba(52,211,153,0.45)"/><rect x="60" y="168" width="16" height="14" fill="rgba(253,224,71,0.45)"/><rect x="124" y="168" width="16" height="14" fill="rgba(56,189,248,0.45)"/></g>`;
   } else if (sm.bauble_pattern === "bp_aurora") {
     patternSvg = `<path d="M 38 158 Q 70 132 100 156 T 162 152" stroke="url(#${uid}_bPrism)" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.78"/>`;
   }
@@ -588,6 +1039,10 @@ function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
     topSvg = `<g transform="translate(100, 74)"><path d="M 0 0 C -26 -20, -34 10, -4 6 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.4"/><path d="M 0 0 C 26 -20, 34 10, 4 6 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.4"/><path d="M -5 4 L -14 24 M 5 4 L 14 24" stroke="#e11d48" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="2" r="5.5" fill="#fbbf24"/></g>`;
   } else if (sm.bauble_top === "bt_nissehue") {
     topSvg = `<g transform="translate(100, 74)"><path d="M -30 2 C -26 -34, 14 -46, 44 -16 C 28 -18, 16 -8, 16 2 Z" fill="#e11d48"/><rect x="-34" y="-4" width="54" height="12" rx="6" fill="#ffffff"/><circle cx="46" cy="-14" r="9" fill="#ffffff"/></g>`;
+  } else if (sm.bauble_top === "bt_purple_knit") {
+    topSvg = `<g transform="translate(100, 82) rotate(-7)"><path d="M -52 10 C -50 -48, 22 -64, 52 -16 C 60 0, 56 16, 46 14 L -48 14 Z" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.8"/><path d="M -42 -8 L -28 -20 L -14 -8 L 0 -20 L 14 -8 L 28 -20 L 42 -8" stroke="#c084fc" stroke-width="3" fill="none" opacity="0.7"/><rect x="-56" y="4" width="110" height="18" rx="9" fill="#9333ea" stroke="#e9d5ff" stroke-width="1.6"/><circle cx="52" cy="-18" r="12" fill="#e9d5ff" stroke="#a855f7" stroke-width="1.4"/></g>`;
+  } else if (sm.bauble_top === "bt_traffic_cone") {
+    topSvg = `<g transform="translate(100, 76)"><rect x="-26" y="0" width="52" height="7" rx="3" fill="#ea580c"/><polygon points="-18,0 18,0 6,-42 -6,-42" fill="#f97316" stroke="#fed7aa" stroke-width="1.2"/><polygon points="-13,-14 13,-14 10,-24 -10,-24" fill="#ffffff"/></g>`;
   } else if (sm.bauble_top === "bt_antlers") {
     topSvg = `<g transform="translate(100, 68)" stroke="#92400e" stroke-width="4.2" stroke-linecap="round" fill="none"><path d="M -14 2 Q -26 -14 -30 -28 M -22 -12 L -14 -24"/><path d="M 14 2 Q 26 -14 30 -28 M 22 -12 L 14 -24"/></g>`;
   } else if (sm.bauble_top === "bt_star") {
@@ -624,6 +1079,8 @@ function renderBaubleAvatarSvg(sm, col, uid, sizePx, initials = "🎄") {
     ribbonSvg = `<g><path d="M 40 130 Q 100 154 160 130" stroke="#334155" stroke-width="2" fill="none"/><circle cx="58" cy="136" r="4.5" fill="#fde047"/><circle cx="86" cy="142" r="4.5" fill="#fb7185"/><circle cx="114" cy="142" r="4.5" fill="#38bdf8"/><circle cx="142" cy="136" r="4.5" fill="#34d399"/></g>`;
   } else if (sm.bauble_ribbon === "br_wings") {
     ribbonSvg = `<path d="M 42 134 C 14 106, 6 134, 24 156 C 34 166, 44 158, 46 150 Z" fill="rgba(255,255,255,0.9)" stroke="#e0f2fe" stroke-width="1.6"/><path d="M 158 134 C 186 106, 194 134, 176 156 C 166 166, 156 158, 154 150 Z" fill="rgba(255,255,255,0.9)" stroke="#e0f2fe" stroke-width="1.6"/>`;
+  } else if (sm.bauble_ribbon === "br_glitter_undies") {
+    ribbonSvg = `<g><path d="M 46 168 L 154 168 L 140 198 L 110 206 L 100 192 L 90 206 L 60 198 Z" fill="#ec4899" stroke="#fde047" stroke-width="2.2"/><rect x="46" y="164" width="108" height="8" rx="4" fill="#fde047"/><circle cx="76" cy="184" r="2.6" fill="#ffffff"/><circle cx="100" cy="180" r="3" fill="#fef08a"/><circle cx="124" cy="184" r="2.6" fill="#38bdf8"/><circle cx="112" cy="192" r="2" fill="#ffffff"/></g>`;
   } else if (sm.bauble_ribbon === "br_bell") {
     ribbonSvg = `<g transform="translate(100, 198)"><path d="M -11 0 C -11 -12, 11 -12, 11 0 L 14 8 L -14 8 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.4"/><circle cx="0" cy="10" r="3.5" fill="#b45309"/></g>`;
   }
@@ -707,6 +1164,26 @@ function renderAngelPropVectorSvg(propId, uid) {
         <path d="M 0 36 L 0 8 A 7.5 7.5 0 0 1 15 8" stroke="#e11d48" stroke-width="5.5" stroke-dasharray="5 5" fill="none" stroke-linecap="round"/>
       </g>`;
   }
+  if (propId === "ap_booster") {
+    return `
+      <g transform="translate(144, 146) rotate(10)">
+        <rect x="-8" y="-14" width="16" height="28" rx="3" fill="#090d16" stroke="#22c55e" stroke-width="1.8"/>
+        <ellipse cx="0" cy="-14" rx="7.5" ry="2.2" fill="#e2e8f0"/>
+        <polygon points="1,-9 -4,1 1,1 -2,10 6,-1 0,-1" fill="#4ade80"/>
+        <text x="0" y="12" text-anchor="middle" font-size="5" font-weight="900" fill="#86efac">BOOST</text>
+      </g>`;
+  }
+  if (propId === "ap_rubber_duck") {
+    return `
+      <g transform="translate(144, 148)">
+        <ellipse cx="0" cy="6" rx="12" ry="8" fill="#facc15" stroke="#eab308" stroke-width="1.2"/>
+        <circle cx="-4" cy="-3" r="7" fill="#facc15" stroke="#eab308" stroke-width="1.2"/>
+        <polygon points="-10,-3 -16,-1 -10,1" fill="#f97316"/>
+        <circle cx="-6" cy="-5" r="1.4" fill="#0f172a"/>
+        <path d="M -9 -8 Q -4 -17 3 -9 Z" fill="#dc2626"/>
+        <circle cx="3" cy="-10" r="2.2" fill="#ffffff"/>
+      </g>`;
+  }
   if (propId === "ap_gift") {
     return `
       <g transform="translate(134, 138) rotate(-6)">
@@ -736,10 +1213,12 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
       ? "#fef08a"
       : sm.angel_wings === "aw_ice"
       ? "rgba(186,230,253,0.9)"
+      : sm.angel_wings === "aw_neon"
+      ? "#06b6d4"
       : sm.angel_wings === "aw_aurora"
       ? `url(#${uid}_angAurora)`
       : "rgba(255,255,255,0.93)";
-  const wingStroke = sm.angel_wings === "aw_gold" || sm.angel_wings === "aw_starlight" ? "#fef08a" : "#e0f2fe";
+  const wingStroke = sm.angel_wings === "aw_neon" ? "#f472b6" : sm.angel_wings === "aw_gold" || sm.angel_wings === "aw_starlight" ? "#fef08a" : "#e0f2fe";
 
   const robeColors = {
     ar_crimson: { top: "#fb7185", mid: "#e11d48", bot: "#881337" },
@@ -753,9 +1232,15 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
     sm.angel_robe === "ar_royal_cape"
       ? `<path d="M 74 116 L 44 214 Q 100 226 156 214 L 126 116 Z" fill="#9f1239" stroke="#fde047" stroke-width="2" opacity="0.9"/>`
       : "";
+  const angelUndiesSvg =
+    sm.angel_robe === "ar_glitter_undies"
+      ? `<g><path d="M 68 156 L 132 156 L 122 184 L 106 190 L 100 179 L 94 190 L 78 184 Z" fill="#ec4899" stroke="#fde047" stroke-width="2"/><rect x="68" y="152" width="64" height="7" rx="3.5" fill="#fde047"/><circle cx="84" cy="168" r="2.2" fill="#ffffff"/><circle cx="100" cy="166" r="2.6" fill="#fef08a"/><circle cx="116" cy="168" r="2.2" fill="#38bdf8"/></g>`
+      : "";
 
   let haloSvg = `<ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.8"/><ellipse cx="100" cy="44" rx="24" ry="7" fill="none" stroke="#ffffff" stroke-width="1.4"/>`;
-  if (sm.angel_halo === "ah_rose") {
+  if (sm.angel_halo === "ah_purple_knit") {
+    haloSvg = `<g transform="translate(100, 62) rotate(-8)"><path d="M -40 10 C -38 -36, 18 -50, 42 -10 C 48 4, 44 16, 36 14 L -38 14 Z" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.6"/><path d="M -32 -4 L -20 -14 L -8 -4 L 4 -14 L 16 -4 L 28 -14" stroke="#c084fc" stroke-width="2.4" fill="none" opacity="0.7"/><rect x="-44" y="4" width="88" height="14" rx="7" fill="#9333ea" stroke="#e9d5ff" stroke-width="1.4"/><circle cx="42" cy="-12" r="10" fill="#e9d5ff" stroke="#a855f7" stroke-width="1.2"/></g>`;
+  } else if (sm.angel_halo === "ah_rose") {
     haloSvg = `<ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#f472b6" stroke-width="4.8"/><ellipse cx="100" cy="44" rx="25" ry="7" fill="none" stroke="#fdf2f8" stroke-width="1.5"/>`;
   } else if (sm.angel_halo === "ah_stars") {
     haloSvg = `<ellipse cx="100" cy="44" rx="26" ry="7" fill="none" stroke="#fde047" stroke-width="3.6"/><polygon points="100,26 102,32 108,32 103,36 105,42 100,38 95,42 97,36 92,32 98,32" fill="#fef08a"/>`;
@@ -796,6 +1281,7 @@ function renderAngelAvatarSvg(sm, col, uid, sizePx) {
       <path d="M 112 122 C 162 80, 188 106, 174 148 C 164 170, 134 164, 112 148 Z" fill="${wingFill}" stroke="${wingStroke}" stroke-width="2"/>
       <!-- Angel Robe -->
       <path d="M 78 118 Q 100 110 122 118 L 144 210 Q 100 222 56 210 Z" fill="url(#${uid}_angRobe)" stroke="rgba(254,240,199,0.75)" stroke-width="2"/>
+      ${angelUndiesSvg}
       <path d="M 76 138 Q 100 148 124 138" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
       <!-- Angel Sleeves & Hands (Holding the prop clearly!) -->
       <path d="M 78 128 Q 58 140 62 154" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
@@ -847,6 +1333,20 @@ function renderNisseAvatarSvg(sm, col, uid, sizePx, isGirl = false) {
     hatSvg = `<ellipse cx="100" cy="40" rx="24" ry="7" fill="none" stroke="#fde047" stroke-width="4.5"/>`;
   } else if (sm.hat === "beanie") {
     hatSvg = `<g transform="translate(100, 62)"><path d="M -26 3 A 26 26 0 0 1 26 3 Z" fill="#0d9488"/><rect x="-28" y="-1" width="56" height="9" rx="4.5" fill="#14b8a6"/><circle cx="0" cy="-25" r="7" fill="#fef3c7"/></g>`;
+  } else if (sm.hat === "hat_purple_knit") {
+    hatSvg = `
+      <g transform="translate(100, 68) rotate(-8)">
+        <path d="M -42 10 C -40 -40, 18 -54, 44 -12 C 50 4, 46 16, 38 14 L -40 14 Z" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.6"/>
+        <path d="M -34 -6 L -22 -16 L -10 -6 L 2 -16 L 14 -6 L 26 -16 L 36 -6" stroke="#c084fc" stroke-width="2.6" fill="none" opacity="0.75"/>
+        <rect x="-46" y="4" width="90" height="15" rx="7.5" fill="#9333ea" stroke="#e9d5ff" stroke-width="1.5"/>
+        <circle cx="44" cy="-14" r="10.5" fill="#e9d5ff" stroke="#a855f7" stroke-width="1.3"/>
+      </g>`;
+  } else if (sm.hat === "hat_traffic_cone") {
+    hatSvg = `<g transform="translate(100, 62)"><rect x="-26" y="0" width="52" height="7" rx="3" fill="#ea580c"/><polygon points="-18,0 18,0 6,-40 -6,-40" fill="#f97316" stroke="#fed7aa" stroke-width="1.2"/><polygon points="-12,-14 12,-14 9,-24 -9,-24" fill="#ffffff"/></g>`;
+  } else if (sm.hat === "hat_viking") {
+    hatSvg = `<g transform="translate(100, 64)"><path d="M -26 2 A 26 24 0 0 1 26 2 Z" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/><rect x="-28" y="-3" width="56" height="8" rx="4" fill="#fbbf24"/><path d="M -24 -4 Q -42 -12 -38 -30 Q -32 -18 -20 -14 Z" fill="#f8fafc"/><path d="M 24 -4 Q 42 -12 38 -30 Q 32 -18 20 -14 Z" fill="#f8fafc"/></g>`;
+  } else if (sm.hat === "hat_soda_helm") {
+    hatSvg = `<g transform="translate(100, 62)"><path d="M -26 4 A 26 24 0 0 1 26 4 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1.4"/><rect x="-34" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/><rect x="23" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/><path d="M -28 -22 Q -22 -30 -4 20 M 28 -22 Q 22 -30 4 20" stroke="#86efac" stroke-width="2" fill="none"/></g>`;
   } else if (sm.hat === "tinka_hat") {
     // Iconic Danish Tinka knitted elf hat with Nordic diamond band & long hanging tail!
     hatSvg = `
@@ -869,6 +1369,14 @@ function renderNisseAvatarSvg(sm, col, uid, sizePx, isGirl = false) {
     propSvg = `<g transform="translate(138, 138) rotate(-6)"><rect x="0" y="4" width="22" height="20" rx="3" fill="#10b981" stroke="#a7f3d0" stroke-width="1.2"/><rect x="9" y="4" width="4" height="20" fill="#fbbf24"/><rect x="0" y="12" width="22" height="4" fill="#fbbf24"/></g>`;
   } else if (sm.hand === "lantern") {
     propSvg = `<g transform="translate(140, 140)"><circle cx="9" cy="14" r="18" fill="rgba(251,191,36,0.28)"/><rect x="2" y="2" width="14" height="20" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/><rect x="5" y="6" width="8" height="12" rx="2" fill="#fef08a"/></g>`;
+  } else if (sm.hand === "hand_booster") {
+    propSvg = `<g transform="translate(148, 146) rotate(10)"><rect x="-8" y="-14" width="16" height="28" rx="3" fill="#090d16" stroke="#22c55e" stroke-width="1.8"/><ellipse cx="0" cy="-14" rx="7.5" ry="2.2" fill="#e2e8f0"/><polygon points="1,-9 -4,1 1,1 -2,10 6,-1 0,-1" fill="#4ade80"/><text x="0" y="12" text-anchor="middle" font-size="5" font-weight="900" fill="#86efac">BOOST</text></g>`;
+  } else if (sm.hand === "hand_sausage_roll") {
+    propSvg = `<g transform="translate(148, 146) rotate(-18)"><ellipse cx="0" cy="0" rx="14" ry="8" fill="#d97706" stroke="#fde68a" stroke-width="1.3"/><rect x="-17" y="-3" width="34" height="6" rx="3" fill="#b91c1c"/><ellipse cx="0" cy="0" rx="12" ry="7" fill="#f59e0b"/><path d="M -9 -1 Q -4 -5 0 -1 T 9 -1" stroke="#dc2626" stroke-width="2" fill="none"/></g>`;
+  } else if (sm.hand === "hand_rubber_duck") {
+    propSvg = `<g transform="translate(148, 148)"><ellipse cx="0" cy="6" rx="12" ry="8" fill="#facc15" stroke="#eab308" stroke-width="1.2"/><circle cx="-4" cy="-3" r="7" fill="#facc15" stroke="#eab308" stroke-width="1.2"/><polygon points="-10,-3 -16,-1 -10,1" fill="#f97316"/><circle cx="-6" cy="-5" r="1.4" fill="#0f172a"/><path d="M -9 -8 Q -4 -17 3 -9 Z" fill="#dc2626"/><circle cx="3" cy="-10" r="2.2" fill="#ffffff"/></g>`;
+  } else if (sm.hand === "hand_skateboard") {
+    propSvg = `<g transform="translate(148, 148) rotate(24)"><rect x="-6" y="-22" width="12" height="44" rx="6" fill="#0ea5e9" stroke="#fde047" stroke-width="1.6"/><circle cx="-6" cy="-12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="-12" r="3.2" fill="#f43f5e"/><circle cx="-6" cy="12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="12" r="3.2" fill="#f43f5e"/></g>`;
   } else if (sm.hand === "trophy") {
     propSvg = `<g transform="translate(138, 132)"><path d="M 3 0 L 19 0 L 16 14 Q 11 19 6 14 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.2"/><rect x="9.5" y="16" width="3" height="7" fill="#f59e0b"/><rect x="5" y="22" width="12" height="4" rx="1.5" fill="#b45309"/></g>`;
   }
@@ -879,6 +1387,10 @@ function renderNisseAvatarSvg(sm, col, uid, sizePx, isGirl = false) {
     faceExtra = `<rect x="81" y="79" width="16" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><rect x="103" y="79" width="16" height="9" rx="3" fill="#090d16" stroke="#38bdf8" stroke-width="1.4"/><line x1="97" y1="83" x2="103" y2="83" stroke="#38bdf8" stroke-width="1.8"/>`;
   } else if (sm.face === "gold_glasses") {
     faceExtra = `<g fill="rgba(254,240,138,0.16)" stroke="#fbbf24" stroke-width="1.8"><circle cx="90" cy="84" r="6.5"/><circle cx="110" cy="84" r="6.5"/><line x1="96.5" y1="84" x2="103.5" y2="84"/></g>`;
+  } else if (sm.face === "face_tape_glasses") {
+    faceExtra = `<g><rect x="81" y="79" width="15" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/><rect x="104" y="79" width="15" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/><rect x="95" y="79.5" width="10" height="7" rx="1" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/></g>`;
+  } else if (sm.face === "face_monocle") {
+    faceExtra = `<g><circle cx="110" cy="84" r="7" fill="rgba(254,240,138,0.2)" stroke="#fbbf24" stroke-width="2"/><path d="M 117 86 Q 122 102 115 114" stroke="#fbbf24" stroke-width="1.2" fill="none"/><path d="M 88 94 Q 94 89 100 94 Q 106 89 112 94 Q 106 99 100 96 Q 94 99 88 94 Z" fill="#78350f"/></g>`;
   } else if (sm.face === "santa_beard") {
     faceExtra = `<path d="M 83 94 Q 84 114 100 118 Q 116 114 117 94 Q 100 101 83 94 Z" fill="#ffffff"/>`;
   }
@@ -1103,6 +1615,38 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
         <rect x="2" y="2" width="14" height="20" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/>
         <rect x="5" y="6" width="8" height="12" rx="2" fill="#fef08a"/>
       </g>`;
+  } else if (sm.hand === "hand_booster") {
+    handPropSvg = `
+      <g transform="translate(${rightEndX - 4}, ${rightEndY - 8}) rotate(12)">
+        <rect x="-8" y="-14" width="16" height="28" rx="3" fill="#090d16" stroke="#22c55e" stroke-width="1.8"/>
+        <ellipse cx="0" cy="-14" rx="7.5" ry="2.2" fill="#e2e8f0"/>
+        <polygon points="1,-9 -4,1 1,1 -2,10 6,-1 0,-1" fill="#4ade80"/>
+        <text x="0" y="12" text-anchor="middle" font-size="5" font-weight="900" fill="#86efac">BOOST</text>
+      </g>`;
+  } else if (sm.hand === "hand_sausage_roll") {
+    handPropSvg = `
+      <g transform="translate(${rightEndX - 2}, ${rightEndY - 6}) rotate(-18)">
+        <rect x="-16" y="-3" width="32" height="6" rx="3" fill="#b91c1c"/>
+        <ellipse cx="0" cy="0" rx="12" ry="7" fill="#f59e0b" stroke="#fde68a" stroke-width="1.2"/>
+        <path d="M -8 -1 Q -4 -5 0 -1 T 8 -1" stroke="#dc2626" stroke-width="2" fill="none"/>
+      </g>`;
+  } else if (sm.hand === "hand_rubber_duck") {
+    handPropSvg = `
+      <g transform="translate(${rightEndX - 2}, ${rightEndY - 6})">
+        <ellipse cx="0" cy="6" rx="12" ry="8" fill="#facc15" stroke="#eab308" stroke-width="1.2"/>
+        <circle cx="-4" cy="-3" r="7" fill="#facc15" stroke="#eab308" stroke-width="1.2"/>
+        <polygon points="-10,-3 -16,-1 -10,1" fill="#f97316"/>
+        <circle cx="-6" cy="-5" r="1.4" fill="#0f172a"/>
+        <path d="M -9 -8 Q -4 -17 3 -9 Z" fill="#dc2626"/>
+        <circle cx="3" cy="-10" r="2.2" fill="#ffffff"/>
+      </g>`;
+  } else if (sm.hand === "hand_skateboard") {
+    handPropSvg = `
+      <g transform="translate(${rightEndX - 2}, ${rightEndY - 6}) rotate(22)">
+        <rect x="-6" y="-22" width="12" height="44" rx="6" fill="#0ea5e9" stroke="#fde047" stroke-width="1.6"/>
+        <circle cx="-6" cy="-12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="-12" r="3.2" fill="#f43f5e"/>
+        <circle cx="-6" cy="12" r="3.2" fill="#f43f5e"/><circle cx="6" cy="12" r="3.2" fill="#f43f5e"/>
+      </g>`;
   } else if (sm.hand === "trophy") {
     handPropSvg = `
       <g transform="translate(${rightEndX - 11}, ${rightEndY - 18})">
@@ -1158,6 +1702,38 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
         <polygon points="${cx - 10},${torso.cy - torso.r * 0.55} ${cx + 10},${torso.cy - torso.r * 0.55} ${cx},${torso.cy + torso.r * 0.45}" fill="#f8fafc"/>
         <circle cx="${cx}" cy="${torso.cy - 3}" r="2.2" fill="#1e293b"/>
         <circle cx="${cx}" cy="${torso.cy + 6}" r="2.2" fill="#1e293b"/>
+      </g>`;
+  } else if (sm.outfit === "outfit_glitter_undies") {
+    // Funklende Glimmer-Underbukser nederst på snemanden!
+    const br = bottom.r;
+    const uy = bottom.cy + br * 0.08;
+    outfitSvg = `
+      <g>
+        <path d="M ${cx - br * 0.92} ${uy} L ${cx + br * 0.92} ${uy} L ${cx + br * 0.68} ${uy + br * 0.62} L ${cx + br * 0.16} ${uy + br * 0.72} L ${cx} ${uy + br * 0.44} L ${cx - br * 0.16} ${uy + br * 0.72} L ${cx - br * 0.68} ${uy + br * 0.62} Z" fill="#ec4899" stroke="#fde047" stroke-width="2.2"/>
+        <rect x="${cx - br * 0.92}" y="${uy - 5}" width="${br * 1.84}" height="8" rx="4" fill="#fde047"/>
+        <circle cx="${cx - br * 0.36}" cy="${uy + br * 0.28}" r="2.6" fill="#ffffff"/>
+        <circle cx="${cx}" cy="${uy + br * 0.2}" r="3.2" fill="#fef08a"/>
+        <circle cx="${cx + br * 0.36}" cy="${uy + br * 0.28}" r="2.6" fill="#38bdf8"/>
+        <circle cx="${cx - br * 0.18}" cy="${uy + br * 0.44}" r="2" fill="#ffffff"/>
+        <circle cx="${cx + br * 0.2}" cy="${uy + br * 0.42}" r="2.2" fill="#fde047"/>
+      </g>`;
+  } else if (sm.outfit === "outfit_puffer") {
+    const r = torso.r * 1.08;
+    outfitSvg = `
+      <g>
+        <rect x="${cx - r}" y="${torso.cy - torso.r * 0.72}" width="${r * 2}" height="${torso.r * 1.5}" rx="18" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+        <line x1="${cx - r + 4}" y1="${torso.cy - torso.r * 0.2}" x2="${cx + r - 4}" y2="${torso.cy - torso.r * 0.2}" stroke="#0369a1" stroke-width="2.4"/>
+        <line x1="${cx - r + 4}" y1="${torso.cy + torso.r * 0.3}" x2="${cx + r - 4}" y2="${torso.cy + torso.r * 0.3}" stroke="#0369a1" stroke-width="2.4"/>
+        <line x1="${cx}" y1="${torso.cy - torso.r * 0.72}" x2="${cx}" y2="${torso.cy + torso.r * 0.78}" stroke="#e0f2fe" stroke-width="2.4"/>
+      </g>`;
+  } else if (sm.outfit === "outfit_bathrobe") {
+    const r = torso.r * 0.96;
+    outfitSvg = `
+      <g>
+        <ellipse cx="${cx}" cy="${torso.cy + 2}" rx="${r}" ry="${torso.r * 0.8}" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+        <path d="M ${cx - 12} ${torso.cy - torso.r * 0.65} L ${cx} ${torso.cy + 8} L ${cx + 12} ${torso.cy - torso.r * 0.65}" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+        <rect x="${cx - r + 2}" y="${torso.cy + torso.r * 0.22}" width="${(r - 2) * 2}" height="7" rx="3.5" fill="#ffffff"/>
+        <path d="M ${cx - 6} ${torso.cy + torso.r * 0.26} L ${cx - 12} ${torso.cy + torso.r * 0.7} M ${cx + 6} ${torso.cy + torso.r * 0.26} L ${cx + 12} ${torso.cy + torso.r * 0.7}" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
       </g>`;
   } else if (sm.outfit === "fairy_lights") {
     const r = torso.r * 0.95;
@@ -1249,6 +1825,20 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
         <rect x="${cx - 18 * hs}" y="${eyeY - 6 * hs}" width="${36 * hs}" height="${11 * hs}" rx="${5 * hs}" fill="url(#${uid}_auroraGrad)" stroke="#f8fafc" stroke-width="1.8"/>
         <path d="M ${cx - 12 * hs} ${eyeY - 3 * hs} L ${cx - 4 * hs} ${eyeY + 2 * hs}" stroke="rgba(255,255,255,0.6)" stroke-width="2"/>
       </g>`;
+  } else if (sm.face === "face_tape_glasses") {
+    faceSvg += `
+      <g>
+        <rect x="${cx - 17 * hs}" y="${eyeY - 5 * hs}" width="${13.5 * hs}" height="${9.5 * hs}" rx="${2.5 * hs}" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/>
+        <rect x="${cx + 3.5 * hs}" y="${eyeY - 5 * hs}" width="${13.5 * hs}" height="${9.5 * hs}" rx="${2.5 * hs}" fill="rgba(255,255,255,0.2)" stroke="#0f172a" stroke-width="2"/>
+        <rect x="${cx - 4.5 * hs}" y="${eyeY - 4 * hs}" width="${9 * hs}" height="${7 * hs}" rx="1" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      </g>`;
+  } else if (sm.face === "face_monocle") {
+    faceSvg += `
+      <g>
+        <circle cx="${cx + eyeX}" cy="${eyeY}" r="${6.8 * hs}" fill="rgba(254,240,138,0.2)" stroke="#fbbf24" stroke-width="2"/>
+        <path d="M ${cx + eyeX + 6.5 * hs} ${eyeY + 2 * hs} Q ${cx + eyeX + 12 * hs} ${eyeY + 18 * hs} ${cx + eyeX + 4 * hs} ${eyeY + 28 * hs}" stroke="#fbbf24" stroke-width="1.2" fill="none"/>
+        <path d="M ${cx - 13 * hs} ${head.cy + 8 * hs} Q ${cx - 6 * hs} ${head.cy + 2 * hs} ${cx} ${head.cy + 8 * hs} Q ${cx + 6 * hs} ${head.cy + 2 * hs} ${cx + 13 * hs} ${head.cy + 8 * hs} Q ${cx + 6 * hs} ${head.cy + 13 * hs} ${cx} ${head.cy + 10 * hs} Q ${cx - 6 * hs} ${head.cy + 13 * hs} ${cx - 13 * hs} ${head.cy + 8 * hs} Z" fill="#78350f"/>
+      </g>`;
   } else if (sm.face === "santa_beard") {
     faceSvg += `
       <path d="M ${cx - 15 * hs} ${head.cy + 6 * hs} Q ${cx - 14 * hs} ${head.cy + 26 * hs} ${cx} ${head.cy + 29 * hs} Q ${cx + 14 * hs} ${head.cy + 26 * hs} ${cx + 15 * hs} ${head.cy + 6 * hs} Q ${cx} ${head.cy + 13 * hs} ${cx - 15 * hs} ${head.cy + 6 * hs} Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
@@ -1305,6 +1895,42 @@ export function renderSnowmanSvg(rawSnowman, sizePx = 180, options = {}) {
       <g transform="translate(${cx}, ${hatY}) scale(${hs})">
         <ellipse cx="0" cy="-16" rx="22" ry="6.5" fill="none" stroke="#fde047" stroke-width="4.5" opacity="0.95"/>
         <ellipse cx="0" cy="-16" rx="22" ry="6.5" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+      </g>`;
+  } else if (sm.hat === "hat_purple_knit") {
+    // Hjemmestrikket for stor lilla hue — alt for stor, skæv og mega hyggelig!
+    hatSvg = `
+      <g transform="translate(${cx}, ${hatY + 4 * hs}) scale(${hs}) rotate(-8)">
+        <path d="M -42 10 C -40 -42, 18 -56, 44 -12 C 50 4, 46 16, 38 14 L -40 14 Z" fill="#7e22ce" stroke="#d8b4fe" stroke-width="1.6"/>
+        <path d="M -34 -6 L -22 -16 L -10 -6 L 2 -16 L 14 -6 L 26 -16 L 36 -6" stroke="#c084fc" stroke-width="2.6" fill="none" opacity="0.75"/>
+        <rect x="-46" y="4" width="90" height="15" rx="7.5" fill="#9333ea" stroke="#e9d5ff" stroke-width="1.5"/>
+        <line x1="-30" y1="5" x2="-30" y2="18" stroke="#7e22ce" stroke-width="1.4" opacity="0.6"/>
+        <line x1="-10" y1="5" x2="-10" y2="18" stroke="#7e22ce" stroke-width="1.4" opacity="0.6"/>
+        <line x1="10" y1="5" x2="10" y2="18" stroke="#7e22ce" stroke-width="1.4" opacity="0.6"/>
+        <line x1="30" y1="5" x2="30" y2="18" stroke="#7e22ce" stroke-width="1.4" opacity="0.6"/>
+        <circle cx="44" cy="-14" r="11" fill="#e9d5ff" stroke="#a855f7" stroke-width="1.3"/>
+      </g>`;
+  } else if (sm.hat === "hat_traffic_cone") {
+    hatSvg = `
+      <g transform="translate(${cx}, ${hatY}) scale(${hs})">
+        <rect x="-26" y="0" width="52" height="7" rx="3" fill="#ea580c"/>
+        <polygon points="-18,0 18,0 6,-42 -6,-42" fill="#f97316" stroke="#fed7aa" stroke-width="1.2"/>
+        <polygon points="-13,-14 13,-14 10,-24 -10,-24" fill="#ffffff"/>
+      </g>`;
+  } else if (sm.hat === "hat_viking") {
+    hatSvg = `
+      <g transform="translate(${cx}, ${hatY + 2 * hs}) scale(${hs})">
+        <path d="M -26 2 A 26 24 0 0 1 26 2 Z" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="-28" y="-3" width="56" height="8" rx="4" fill="#fbbf24"/>
+        <path d="M -24 -4 Q -42 -12 -38 -30 Q -32 -18 -20 -14 Z" fill="#f8fafc"/>
+        <path d="M 24 -4 Q 42 -12 38 -30 Q 32 -18 20 -14 Z" fill="#f8fafc"/>
+      </g>`;
+  } else if (sm.hat === "hat_soda_helm") {
+    hatSvg = `
+      <g transform="translate(${cx}, ${hatY}) scale(${hs})">
+        <path d="M -26 4 A 26 24 0 0 1 26 4 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1.4"/>
+        <rect x="-34" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/>
+        <rect x="23" y="-22" width="11" height="20" rx="2" fill="#090d16" stroke="#22c55e" stroke-width="1.4"/>
+        <path d="M -28 -22 Q -22 -30 -4 20 M 28 -22 Q 22 -30 4 20" stroke="#86efac" stroke-width="2" fill="none"/>
       </g>`;
   } else if (sm.hat === "tinka_hat") {
     // Iconic Danish Tinka knitted elf hat with Nordic knit pattern & long hanging pom-pom!

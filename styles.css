@@ -4081,3 +4081,12 @@ h1, h2 {
     font-size: 0.78rem;
   }
 }
+
+/* v29: Magisk svæve-animation til Julekalender-Relikvier! */
+@keyframes relicFloatBob {
+  0%, 100% { transform: translate(30px, 88px); }
+  50% { transform: translate(30px, 80px); }
+}
+.floating-relic-badge {
+  animation: relicFloatBob 3.2s ease-in-out infinite;
+}
