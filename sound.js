@@ -365,3 +365,339 @@ export function playSound(type) {
     playSubtleOfflineFallback(type);
   }
 }
+
+// ============================================================================
+// 4. 🎬 SPOTIFY WRAPPED AFSLØRINGS-SHOW LYD- & MUSIKMOTOR (PRO WEB AUDIO + DUCKING)
+// ============================================================================
+let showAudioCtx = null;
+let showDuckTimer = null;
+let activeDrumrollNodes = [];
+let showSynthFallbackTimer = null;
+let showSynthPlaying = false;
+
+function getShowAudioCtx() {
+  if (typeof window === "undefined") return null;
+  if (!showAudioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) showAudioCtx = new AC();
+  }
+  if (showAudioCtx && showAudioCtx.state === "suspended") {
+    showAudioCtx.resume().catch(() => {});
+  }
+  return showAudioCtx;
+}
+
+function createNoiseBuffer(ctx, durationSec = 1.0) {
+  const sampleRate = ctx.sampleRate;
+  const len = Math.max(1, Math.floor(sampleRate * durationSec));
+  const buf = ctx.createBuffer(1, len, sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  return buf;
+}
+
+function playSynthTone(ctx, freq, startTime, duration, opts = {}) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = opts.type || "triangle";
+  osc.frequency.setValueAtTime(freq, startTime);
+  if (opts.endFreq) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.endFreq), startTime + duration);
+  }
+
+  const peak = opts.vol ?? 0.16;
+  const attack = Math.min(opts.attack ?? 0.015, duration * 0.4);
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(peak, startTime + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  let dest = ctx.destination;
+  if (opts.filterFreq) {
+    const flt = ctx.createBiquadFilter();
+    flt.type = opts.filterType || "lowpass";
+    flt.frequency.setValueAtTime(opts.filterFreq, startTime);
+    osc.connect(flt);
+    flt.connect(gain);
+  } else {
+    osc.connect(gain);
+  }
+  gain.connect(dest);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.03);
+  return osc;
+}
+
+export function duckChristmasMusic(ducked, restoreAfterMs = 0) {
+  if (showDuckTimer) {
+    clearTimeout(showDuckTimer);
+    showDuckTimer = null;
+  }
+  if (!musicAudioEl || !isMusicPlaying) return;
+  const targetVol = ducked ? Math.max(0.05, musicVolume * 0.18) : musicVolume;
+  const startVol = musicAudioEl.volume;
+  const steps = 10;
+  let step = 0;
+  const iv = setInterval(() => {
+    step++;
+    if (!musicAudioEl) {
+      clearInterval(iv);
+      return;
+    }
+    const t = step / steps;
+    musicAudioEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
+    if (step >= steps) clearInterval(iv);
+  }, 25);
+
+  if (ducked && restoreAfterMs > 0) {
+    showDuckTimer = setTimeout(() => duckChristmasMusic(false), restoreAfterMs);
+  }
+}
+
+export function stopRevealDrumroll() {
+  activeDrumrollNodes.forEach((n) => {
+    try {
+      n.stop();
+    } catch (_) {}
+  });
+  activeDrumrollNodes = [];
+}
+
+export function playRevealDrumroll(durationMs = 2200) {
+  if (isMuted) return;
+  stopRevealDrumroll();
+  duckChristmasMusic(true, durationMs + 1900);
+
+  const ctx = getShowAudioCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime + 0.02;
+  const totalSec = Math.max(0.9, durationMs / 1000);
+  const noiseBuf = createNoiseBuffer(ctx, 0.14);
+
+  // Accelerating crisp snare hits with dynamic crescendo
+  let t = 0;
+  let stepIdx = 0;
+  while (t < totalSec - 0.06) {
+    const progress = t / totalSec; // 0 -> 1
+    const interval = Math.max(0.036, 0.115 - progress * 0.078);
+    const hitTime = now + t;
+    const hitVol = 0.06 + Math.pow(progress, 1.55) * 0.24;
+
+    // Snare wire noise burst
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "bandpass";
+    hp.frequency.setValueAtTime(1600 + progress * 900, hitTime);
+    hp.Q.setValueAtTime(1.4, hitTime);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, hitTime);
+    g.gain.linearRampToValueAtTime(hitVol, hitTime + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, hitTime + 0.075);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(ctx.destination);
+    src.start(hitTime);
+    src.stop(hitTime + 0.085);
+    activeDrumrollNodes.push(src);
+
+    // Subtle drum shell body every alternating hit
+    if (stepIdx % 2 === 0) {
+      const bodyOsc = playSynthTone(ctx, 165 + progress * 35, hitTime, 0.065, {
+        type: "sine",
+        endFreq: 95,
+        vol: hitVol * 0.55,
+        attack: 0.004
+      });
+      activeDrumrollNodes.push(bodyOsc);
+    }
+
+    t += interval;
+    stepIdx++;
+  }
+
+  // Rising cinematic tension shimmer underneath the snare roll
+  const riser = playSynthTone(ctx, 220, now, totalSec, {
+    type: "sawtooth",
+    endFreq: 660,
+    vol: 0.045,
+    attack: totalSec * 0.75,
+    filterFreq: 950
+  });
+  activeDrumrollNodes.push(riser);
+}
+
+export function playShowSfx(kind) {
+  if (isMuted) return;
+  const ctx = getShowAudioCtx();
+  if (!ctx) {
+    playSound("reveal");
+    return;
+  }
+  const now = ctx.currentTime + 0.01;
+
+  if (kind === "whoosh") {
+    // Sleek Spotify-Wrapped card transition swoosh + soft sub pulse
+    const nBuf = createNoiseBuffer(ctx, 0.36);
+    const src = ctx.createBufferSource();
+    src.buffer = nBuf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.frequency.setValueAtTime(320, now);
+    flt.frequency.exponentialRampToValueAtTime(2400, now + 0.16);
+    flt.frequency.exponentialRampToValueAtTime(480, now + 0.34);
+    flt.Q.setValueAtTime(1.8, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.36);
+    playSynthTone(ctx, 150, now, 0.24, { type: "sine", endFreq: 58, vol: 0.16, attack: 0.01 });
+    return;
+  }
+
+  if (kind === "pop_card") {
+    const pitches = [523.25, 659.25, 783.99, 880, 1046.5];
+    const base = pitches[Math.floor(Math.random() * pitches.length)];
+    playSynthTone(ctx, base, now, 0.19, { type: "triangle", endFreq: base * 1.04, vol: 0.13, attack: 0.006 });
+    playSynthTone(ctx, base * 2, now + 0.01, 0.12, { type: "sine", vol: 0.05, attack: 0.004 });
+    return;
+  }
+
+  if (kind === "spotlight") {
+    // Shimmering festive celesta/harp sweep
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      playSynthTone(ctx, f, now + idx * 0.055, 0.55, { type: "sine", vol: 0.11, attack: 0.008 });
+      playSynthTone(ctx, f * 0.5, now + idx * 0.055, 0.45, { type: "triangle", vol: 0.05, attack: 0.01 });
+    });
+    playSynthTone(ctx, 130.81, now, 0.65, { type: "sine", endFreq: 98, vol: 0.14, attack: 0.02 });
+    return;
+  }
+
+  if (kind === "intro_gala") {
+    duckChristmasMusic(true, 1500);
+    playSound("reveal");
+    const chord = [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 1046.5];
+    chord.forEach((f, i) => {
+      playSynthTone(ctx, f, now + i * 0.065, 1.35, { type: i < 2 ? "triangle" : "sine", vol: 0.11, attack: 0.02 });
+    });
+    playSynthTone(ctx, 130.81, now, 0.9, { type: "sine", endFreq: 65.4, vol: 0.2, attack: 0.015 });
+    return;
+  }
+
+  if (kind === "suspense_hit") {
+    duckChristmasMusic(true, 1600);
+    // Dramatic bass boom + eerie sparkling fifth
+    playSynthTone(ctx, 110, now, 1.15, { type: "sine", endFreq: 42, vol: 0.28, attack: 0.008 });
+    playSynthTone(ctx, 220, now + 0.02, 0.9, { type: "sawtooth", vol: 0.05, filterFreq: 420, attack: 0.04 });
+    playSynthTone(ctx, 659.25, now + 0.08, 0.85, { type: "sine", vol: 0.09, attack: 0.02 });
+    playSynthTone(ctx, 987.77, now + 0.16, 0.95, { type: "sine", vol: 0.07, attack: 0.02 });
+    return;
+  }
+
+  if (kind === "reveal_correct") {
+    // MASSIVE celebratory victory fanfare + studio win sample + sparkling chimes!
+    stopRevealDrumroll();
+    duckChristmasMusic(true, 2600);
+    playSound("win");
+    // Triumphant brass-like fanfare melody (C5 -> E5 -> G5 -> C6!)
+    const fanfare = [
+      { f: 523.25, t: 0.0, d: 0.2 },
+      { f: 659.25, t: 0.12, d: 0.2 },
+      { f: 783.99, t: 0.24, d: 0.22 },
+      { f: 1046.5, t: 0.38, d: 1.2 }
+    ];
+    fanfare.forEach((n) => {
+      playSynthTone(ctx, n.f, now + n.t, n.d, { type: "sawtooth", vol: 0.12, filterFreq: 2400, attack: 0.015 });
+      playSynthTone(ctx, n.f * 0.5, now + n.t, n.d, { type: "triangle", vol: 0.14, attack: 0.015 });
+    });
+    // Full joyful C-major9 shimmer chord + sub boom
+    playSynthTone(ctx, 130.81, now, 0.7, { type: "sine", endFreq: 65.4, vol: 0.22 });
+    [523.25, 659.25, 783.99, 1046.5, 1174.66, 1318.5, 1567.98].forEach((f, i) => {
+      playSynthTone(ctx, f, now + 0.38 + i * 0.045, 0.95, { type: "sine", vol: 0.08, attack: 0.01 });
+    });
+    return;
+  }
+
+  if (kind === "reveal_wrong") {
+    // Funny playful "PLOT TWIST!" brass wah-wah + cheerful comedic jingle bounce!
+    stopRevealDrumroll();
+    duckChristmasMusic(true, 2300);
+    const wahNotes = [
+      { f: 466.16, end: 440.0, t: 0.0, d: 0.26 },
+      { f: 440.0, end: 415.3, t: 0.28, d: 0.26 },
+      { f: 415.3, end: 392.0, t: 0.56, d: 0.26 },
+      { f: 392.0, end: 329.63, t: 0.84, d: 0.72 }
+    ];
+    wahNotes.forEach((n) => {
+      playSynthTone(ctx, n.f, now + n.t, n.d, {
+        type: "sawtooth",
+        endFreq: n.end,
+        vol: 0.13,
+        filterFreq: 1350,
+        attack: 0.02
+      });
+      playSynthTone(ctx, n.f * 0.5, now + n.t, n.d, {
+        type: "triangle",
+        endFreq: n.end * 0.5,
+        vol: 0.1,
+        attack: 0.02
+      });
+    });
+    // Playful sparkle bounce at the end so it feels fun & festive!
+    playSynthTone(ctx, 783.99, now + 1.48, 0.22, { type: "triangle", vol: 0.09, attack: 0.008 });
+    playSynthTone(ctx, 1046.5, now + 1.62, 0.34, { type: "sine", vol: 0.1, attack: 0.008 });
+    return;
+  }
+
+  if (kind === "finale") {
+    stopRevealDrumroll();
+    duckChristmasMusic(true, 2800);
+    playSound("win");
+    const prog = [
+      [261.63, 329.63, 392.0, 523.25],
+      [349.23, 440.0, 523.25, 698.46],
+      [392.0, 493.88, 587.33, 783.99],
+      [523.25, 659.25, 783.99, 1046.5, 1318.5]
+    ];
+    prog.forEach((ch, step) => {
+      const t0 = now + step * 0.34;
+      ch.forEach((f) => {
+        playSynthTone(ctx, f, t0, step === 3 ? 1.5 : 0.42, { type: "triangle", vol: 0.095, attack: 0.015 });
+        playSynthTone(ctx, f * 2, t0 + 0.03, step === 3 ? 1.3 : 0.32, { type: "sine", vol: 0.045, attack: 0.01 });
+      });
+    });
+  }
+}
+
+export function startRevealShowMusic() {
+  // Start upbeat festive Christmas playlist automatically for the show!
+  if (!isMusicPlaying) {
+    currentStationId = "mixkit_dance_xmas";
+    startChristmasMusic();
+  }
+  duckChristmasMusic(false);
+  // Ensure we stop any leftover fallback synth
+  stopShowSynthFallback();
+}
+
+export function stopShowSynthFallback() {
+  showSynthPlaying = false;
+  if (showSynthFallbackTimer) {
+    clearInterval(showSynthFallbackTimer);
+    showSynthFallbackTimer = null;
+  }
+}
+
+export function stopRevealShowAudio() {
+  stopRevealDrumroll();
+  stopShowSynthFallback();
+  duckChristmasMusic(false);
+}

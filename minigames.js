@@ -1,9 +1,9 @@
 // ============================================================================
 // 🎮 NISSE-ARKADEN: FULLSCREEN 3D-SPIL & 2-SKÆRMS MULTIPLAYER NISSE-STRATEGO
 // ============================================================================
-import { playSound } from "./sound.js?v=19";
-import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=31";
-import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=31";
+import { playSound } from "./sound.js?v=32";
+import { start3DSleighWorldGame, startChristmasSurfersGame } from "./games3d.js?v=32";
+import { launchStrategoMatch, createStrategoRoom, joinStrategoRoom, closeStrategoRoom } from "./stratego.js?v=32";
 
 const LOCAL_CHALLENGES_KEY = "nisse_local_challenges_v4";
 const LOCAL_LEADERBOARD_KEY = "nisse_local_leaderboard_v4";

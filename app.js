@@ -1,5 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=31";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=32";
+import { launchWrappedRevealShow } from "./revealShow.js?v=32";
 import {
   playSound,
   isSoundMuted,
@@ -12,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=19";
+} from "./sound.js?v=32";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -40,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=31";
+} from "./snowman.js?v=32";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -67,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 31;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v31";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v31";
+const APP_VERSION_NUMBER = 32;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v32";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v32";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -111,13 +112,26 @@ function normalizeSantaMarketConfig(raw) {
   };
 }
 
+function normalizeRevealSettings(raw) {
+  if (!raw || typeof raw !== "object") {
+    return { finalGuessOpen: false, pairingsEnc: "", pairingsCount: 0 };
+  }
+  return {
+    finalGuessOpen: Boolean(raw.finalGuessOpen),
+    pairingsEnc: typeof raw.pairingsEnc === "string" ? raw.pairingsEnc : "",
+    pairingsCount: Math.max(0, Number(raw.pairingsCount) || 0)
+  };
+}
+
 let shopConfigData = {
   itemOverrides: {},
   figureOverrides: {},
   customItems: [],
-  santaMarket: buildDefaultSantaMarketConfig()
+  santaMarket: buildDefaultSantaMarketConfig(),
+  revealSettings: { finalGuessOpen: false, pairingsEnc: "", pairingsCount: 0 }
 };
 let shopConfigUnsub = null;
+let myRevealNoteEntry = null;
 const SESSION_USER_KEY = "nisse_active_session_v1";
 const LOGIN_LOCKOUT_KEY = "nisse_login_lockout_v1";
 const AUTO_SLIDE_ONCE_KEY_PREFIX = "nisse_autoslid_once_";
@@ -432,7 +446,8 @@ function applyLoadedShopConfigDoc(d) {
     itemOverrides: d.itemOverrides || {},
     figureOverrides: d.figureOverrides || {},
     customItems: Array.isArray(d.customItems) ? d.customItems : [],
-    santaMarket: normalizeSantaMarketConfig(d.santaMarket)
+    santaMarket: normalizeSantaMarketConfig(d.santaMarket),
+    revealSettings: normalizeRevealSettings(d.revealSettings)
   };
   applyShopConfigOverrides(shopConfigData);
 }
@@ -464,6 +479,7 @@ function subscribeToShopConfig() {
     shopConfigUnsub = onSnapshot(doc(db, "nisse_meta", "shop_config"), (snap) => {
       if (snap.exists()) {
         applyLoadedShopConfigDoc(snap.data() || {});
+        refreshFinalGuessStudentUI();
         if (currentMainPage === "shop") {
           renderShopSantaMarketSection();
           renderShopCarousel();
@@ -473,6 +489,7 @@ function subscribeToShopConfig() {
         }
         if (isAdminControlMode) {
           renderAdminSantaHub();
+          renderAdminRevealShowDashboard();
         }
       }
     });
@@ -486,7 +503,8 @@ async function saveShopConfig(nextCfg) {
     itemOverrides: nextCfg.itemOverrides || {},
     figureOverrides: nextCfg.figureOverrides || {},
     customItems: Array.isArray(nextCfg.customItems) ? nextCfg.customItems : [],
-    santaMarket: normalizeSantaMarketConfig(nextCfg.santaMarket || shopConfigData.santaMarket)
+    santaMarket: normalizeSantaMarketConfig(nextCfg.santaMarket || shopConfigData.santaMarket),
+    revealSettings: normalizeRevealSettings(nextCfg.revealSettings || shopConfigData.revealSettings)
   };
   applyShopConfigOverrides(shopConfigData);
 
@@ -500,6 +518,7 @@ async function saveShopConfig(nextCfg) {
     localStorage.setItem(LOCAL_SHOP_CONFIG_KEY, JSON.stringify(shopConfigData));
   }
 
+  refreshFinalGuessStudentUI();
   renderShopSantaMarketSection();
   renderShopCarousel();
   renderShopLimitedSection();
@@ -799,9 +818,88 @@ async function syncStudentRevealSummary() {
   } else {
     const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
     const map = raw ? JSON.parse(raw) : {};
-    map[currentUser.name] = revealEntry;
+    map[currentUser.name] = { ...(map[currentUser.name] || {}), ...revealEntry };
     localStorage.setItem(LOCAL_REVEAL_NOTES_KEY, JSON.stringify(map));
   }
+}
+
+async function loadMyRevealNoteEntry() {
+  if (!currentUser) {
+    myRevealNoteEntry = null;
+    return null;
+  }
+  try {
+    if (isFirebaseConnected) {
+      const { doc, getDoc } = firestoreApi;
+      const snap = await getDoc(doc(db, "nisse_reveal_notes", currentUser.name));
+      myRevealNoteEntry = snap.exists() ? snap.data() : null;
+    } else {
+      const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      myRevealNoteEntry = map[currentUser.name] || null;
+    }
+  } catch (_) {
+    myRevealNoteEntry = null;
+  }
+  refreshFinalGuessStudentUI();
+  return myRevealNoteEntry;
+}
+
+async function deriveAdminPairingsKey() {
+  const mat = new TextEncoder().encode(`nisse_reveal_wrapped_${ADMIN_PIN_HASH}`);
+  const hash = await crypto.subtle.digest("SHA-256", mat);
+  return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+async function encryptAdminPairingsMap(recipientToSantaMap) {
+  const key = await deriveAdminPairingsKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify(recipientToSantaMap));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  const packed = new Uint8Array(iv.length + ct.byteLength);
+  packed.set(iv, 0);
+  packed.set(new Uint8Array(ct), iv.length);
+  return "enc1:" + btoa(String.fromCharCode(...packed));
+}
+
+async function decryptAdminPairingsMap(encStr) {
+  if (!encStr || typeof encStr !== "string" || !encStr.startsWith("enc1:")) return {};
+  try {
+    const key = await deriveAdminPairingsKey();
+    const bin = atob(encStr.slice(5));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const iv = bytes.slice(0, 12);
+    const ct = bytes.slice(12);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    const parsed = JSON.parse(new TextDecoder().decode(pt));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function saveAdminPairingsFromRows(rows) {
+  // rows: [{ name: santaName, targetName: recipientName }, ...]
+  const map = {};
+  (rows || []).forEach((r) => {
+    const santa = String(r.name || "").trim();
+    const rec = String(r.targetName || "").trim();
+    if (santa && rec && rec !== "__OBSERVER__") {
+      map[rec] = santa;
+    }
+  });
+  const count = Object.keys(map).length;
+  const pairingsEnc = count > 0 ? await encryptAdminPairingsMap(map) : "";
+  await saveShopConfig({
+    ...shopConfigData,
+    revealSettings: {
+      ...normalizeRevealSettings(shopConfigData.revealSettings),
+      pairingsEnc,
+      pairingsCount: count
+    }
+  });
+  return { map, count };
 }
 
 async function fetchAllRevealNotesForAdmin() {
@@ -1151,6 +1249,11 @@ async function saveRosterAndUsersToStorage(rows) {
     }
     localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(nextMap));
   }
+
+  // Also store encrypted recipient -> realNisse pairing map for the Afslørings-Show!
+  try {
+    await saveAdminPairingsFromRows(rows);
+  } catch (_) {}
 }
 
 // ============================================================================
@@ -1382,6 +1485,7 @@ function enterAuthenticatedApp() {
   startPresenceHeartbeat();
   syncOpenedDoorRelics();
   refreshUpdateVersionBanner();
+  loadMyRevealNoteEntry();
 
   const myProf = getPersonProfile(currentUser.name);
   if (!myProf.onboardingCompleted) {
@@ -1501,6 +1605,7 @@ function closeTopmostOpenOverlay() {
   }
   // 2) Åbne modal-bokse (øverst først)
   const modalClosers = [
+    ["finalGuessModal", closeFinalGuessModal],
     ["adminRenameModal", closeAdminRenameModal],
     ["giftTargetModal", closeGiftTargetModal],
     ["dailyLimitedModal", closeDailyLimitedModal],
@@ -6080,32 +6185,273 @@ async function renderAdminGamesOverview() {
     .join("");
 }
 
-async function renderAdminRevealShowDashboard() {
-  const container = document.getElementById("adminRevealNotesContainer");
-  if (!container) return;
-  const all = await fetchAllRevealNotesForAdmin();
+function showAdminRevealToast(msg, isErr = false) {
+  const el = document.getElementById("adminRevealToast");
+  if (!el) return;
+  el.className = `alert ${isErr ? "alert-error" : "alert-success"}`;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add("hidden"), 5000);
+}
 
-  if (!all.length) {
-    container.innerHTML = `<div style="padding: 14px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen elever har gemt noter eller gæt endnu.</div>`;
+// ============================================================================
+// 🎯 ELEVENS ENDELIGE GÆT & AFSLØRINGS-SKEMA (ÅBNES AF NISSECHEFEN!)
+// ============================================================================
+function refreshFinalGuessStudentUI() {
+  const homeBanner = document.getElementById("homeFinalGuessBanner");
+  const homeStatus = document.getElementById("homeFinalGuessStatusText");
+  const homeBtn = document.getElementById("homeOpenFinalGuessBtn");
+  const detBtn = document.getElementById("detectiveOpenFinalGuessBtn");
+
+  const isOpen = Boolean(shopConfigData.revealSettings?.finalGuessOpen);
+  const canUse = Boolean(currentUser && !isCurrentUserObserver() && !isAdminControlMode && isOpen);
+
+  if (homeBanner) homeBanner.classList.toggle("hidden", !canUse);
+  if (detBtn) detBtn.classList.toggle("hidden", !canUse);
+
+  if (!canUse) return;
+
+  const submitted = Boolean(myRevealNoteEntry?.finalSubmitted);
+  const lockedGuess = myRevealNoteEntry?.finalGuess || currentUser?.topGuess || "";
+  if (homeStatus) {
+    homeStatus.innerHTML = submitted
+      ? `✅ <strong>Dine svar er gemt til Afslørings-Showet!</strong> Du har låst dit endelige gæt på <strong>${escapeHtml(getDisplayName(lockedGuess))}</strong> — du kan stadig rette dine svar, så længe Julemanden holder skemaet åbent.`
+      : `Julemanden har åbnet skemaet! Bekræft dit endelige gæt, skriv hvad du har fået af din nisse, beskriv din nisse med ord og gæt hvad din nisse ønsker sig til jul.`;
+  }
+  if (homeBtn) {
+    homeBtn.textContent = submitted ? "✏️ Ret mit Endelige Gæt" : "🎯 Udfyld Endeligt Gæt →";
+  }
+  if (detBtn) {
+    detBtn.textContent = submitted ? "✅ Ret Endeligt Gæt" : "🎯 Bekræft Endeligt Gæt & Svar";
+  }
+}
+
+function syncFgWordChipsVisual() {
+  const inp = document.getElementById("fgNisseWordsInput");
+  if (!inp) return;
+  const curWords = inp.value
+    .split(/[,;\n]+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean);
+  document.querySelectorAll("#fgWordChips .fg-word-chip").forEach((chip) => {
+    const w = (chip.getAttribute("data-fg-word") || "").toLowerCase();
+    chip.classList.toggle("active", curWords.includes(w));
+  });
+}
+
+async function openFinalGuessModal() {
+  if (!currentUser || isCurrentUserObserver()) return;
+  if (!shopConfigData.revealSettings?.finalGuessOpen && !isSantaTestMode) {
+    return;
+  }
+  await loadMyRevealNoteEntry();
+
+  const sel = document.getElementById("fgTargetSelect");
+  const giftsInp = document.getElementById("fgReceivedGiftsInput");
+  const wordsInp = document.getElementById("fgNisseWordsInput");
+  const wishInp = document.getElementById("fgChristmasWishInput");
+  const alertEl = document.getElementById("finalGuessModalAlert");
+  if (alertEl) alertEl.classList.add("hidden");
+
+  if (sel) {
+    const candidates = classRoster.filter((n) => n !== currentUser.name && !isPersonObserver(n));
+    const currentGuess = myRevealNoteEntry?.finalGuess || currentUser.topGuess || "";
+    sel.innerHTML =
+      `<option value="">-- Vælg hvem du gætter på som din nisse --</option>` +
+      candidates
+        .map(
+          (n) =>
+            `<option value="${escapeHtml(n)}">${escapeHtml(getDisplayName(n))}${n === currentUser.topGuess ? " (Dit nuværende hovedgæt)" : ""}</option>`
+        )
+        .join("");
+    if (currentGuess && candidates.includes(currentGuess)) {
+      sel.value = currentGuess;
+    }
+  }
+  if (giftsInp) giftsInp.value = myRevealNoteEntry?.receivedGifts || "";
+  if (wordsInp) wordsInp.value = myRevealNoteEntry?.nisseWords || "";
+  if (wishInp) wishInp.value = myRevealNoteEntry?.guessedChristmasWish || "";
+  syncFgWordChipsVisual();
+
+  document.getElementById("finalGuessModal")?.classList.remove("hidden");
+  pushOverlayHistoryGuard("finalGuessModal");
+}
+
+function closeFinalGuessModal() {
+  document.getElementById("finalGuessModal")?.classList.add("hidden");
+}
+
+async function handleFinalGuessSubmit(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+
+  const finalGuess = (document.getElementById("fgTargetSelect")?.value || "").trim();
+  const receivedGifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
+  const nisseWords = (document.getElementById("fgNisseWordsInput")?.value || "").trim();
+  const guessedChristmasWish = (document.getElementById("fgChristmasWishInput")?.value || "").trim();
+  const alertEl = document.getElementById("finalGuessModalAlert");
+
+  if (!finalGuess || !receivedGifts || !nisseWords || !guessedChristmasWish) {
+    if (alertEl) {
+      alertEl.className = "alert alert-error";
+      alertEl.textContent = "Udfyld venligst alle 4 felter, så du er 100% klar til Afslørings-Showet!";
+      alertEl.classList.remove("hidden");
+    }
+    playSound("quiz_wrong");
     return;
   }
 
-  container.innerHTML = all
-    .sort((a, b) => (a.studentName || "").localeCompare(b.studentName || "", "da"))
-    .map((entry) => {
+  const nowIso = new Date().toISOString();
+  const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
+  const nonEmptyNotes = {};
+  Object.entries(currentUser.notes || {}).forEach(([p, n]) => {
+    if (n && n.trim()) nonEmptyNotes[p] = n.trim();
+  });
+
+  const revealPayload = {
+    studentName: currentUser.name,
+    topGuess: finalGuess,
+    finalGuess,
+    finalSubmitted: true,
+    finalSubmittedAt: nowIso,
+    receivedGifts: receivedGifts.slice(0, 240),
+    nisseWords: nisseWords.slice(0, 160),
+    guessedChristmasWish: guessedChristmasWish.slice(0, 180),
+    suspects,
+    notes: nonEmptyNotes,
+    updatedAt: nowIso
+  };
+
+  currentUser.topGuess = finalGuess;
+  myRevealNoteEntry = { ...(myRevealNoteEntry || {}), ...revealPayload };
+
+  if (isFirebaseConnected && !isSantaTestMode) {
+    const { doc, setDoc } = firestoreApi;
+    await setDoc(doc(db, "nisse_reveal_notes", currentUser.name), revealPayload, { merge: true });
+    await saveCurrentUserDetectiveState();
+  } else {
+    const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[currentUser.name] = revealPayload;
+    localStorage.setItem(LOCAL_REVEAL_NOTES_KEY, JSON.stringify(map));
+  }
+
+  const detSelect = document.getElementById("finalGuessSelect");
+  if (detSelect) detSelect.value = finalGuess;
+
+  logServerActivity("calendar", currentUser.name, `🎯 ${getDisplayName(currentUser.name)} indsendte sit endelige gæt & svar til Afslørings-Showet!`);
+  playSound("win");
+  triggerConfettiBurst();
+  refreshFinalGuessStudentUI();
+
+  if (alertEl) {
+    alertEl.className = "alert alert-success";
+    alertEl.textContent = `🎉 Sådan! Dit endelige gæt (${getDisplayName(finalGuess)}) og alle dine svar er gemt til Afslørings-Showet!`;
+    alertEl.classList.remove("hidden");
+  }
+  setTimeout(() => closeFinalGuessModal(), 1500);
+}
+
+// ============================================================================
+// 🎉 ADMIN: AFSLØRINGS-SHOW KONTROLPANEL & LAUNCHER
+// ============================================================================
+async function resolveAdminPairingsMapForShow() {
+  const rs = normalizeRevealSettings(shopConfigData.revealSettings);
+  let map = rs.pairingsEnc ? await decryptAdminPairingsMap(rs.pairingsEnc) : {};
+  // In local demo mode without pasted pairings, gracefully fall back to DEMO_ROWS
+  if (!Object.keys(map).length && !isFirebaseConnected) {
+    DEMO_ROWS.forEach((r) => {
+      if (r.name && r.targetName) map[r.targetName] = r.name;
+    });
+  }
+  return map;
+}
+
+async function renderAdminRevealShowDashboard() {
+  const container = document.getElementById("adminRevealNotesContainer");
+  const toggleBtn = document.getElementById("adminToggleFinalGuessOpenBtn");
+  const countLbl = document.getElementById("adminFinalGuessCountLabel");
+  const pairStatusEl = document.getElementById("adminRevealPairingsStatus");
+  if (!container) return;
+
+  const rs = normalizeRevealSettings(shopConfigData.revealSettings);
+  if (toggleBtn) {
+    toggleBtn.textContent = rs.finalGuessOpen
+      ? "🟢 ÅBEN for eleverne (Klik for at lukke)"
+      : "🔒 LUKKET — Klik for at åbne Endeligt Gæt";
+    toggleBtn.className = `btn ${rs.finalGuessOpen ? "btn-gold" : "btn-primary"}`;
+  }
+
+  const all = await fetchAllRevealNotesForAdmin();
+  const byName = new Map(all.map((e) => [e.studentName, e]));
+  const activeStudents = classRoster.filter((n) => !isPersonObserver(n));
+  const submittedCount = activeStudents.filter((n) => Boolean(byName.get(n)?.finalSubmitted)).length;
+
+  if (countLbl) {
+    countLbl.textContent = `✅ ${submittedCount} / ${activeStudents.length} elever har indsendt endeligt svar til showet`;
+  }
+
+  const pairingsMap = await resolveAdminPairingsMapForShow();
+  const pairedActiveCount = activeStudents.filter((n) => Boolean(pairingsMap[n])).length;
+  if (pairStatusEl) {
+    if (pairedActiveCount >= activeStudents.length && activeStudents.length > 0) {
+      pairStatusEl.innerHTML = `<span style="color: var(--emerald-light); font-weight: 800;">✅ Nisse-fordeling klar til alle ${pairedActiveCount} elever!</span> Showet viser automatisk hvem der har gættet rigtigt.`;
+    } else if (pairedActiveCount > 0) {
+      pairStatusEl.innerHTML = `<span style="color: var(--gold-light); font-weight: 800;">⚠️ Nisse-fordeling indlæst for ${pairedActiveCount} af ${activeStudents.length} elever.</span> Indsæt hele listen herunder hvis nogen mangler.`;
+    } else {
+      pairStatusEl.innerHTML = `<span style="color: #fda4af; font-weight: 800;">⚠️ Mangler nisse-fordeling!</span> Åbn boksen herunder og indsæt <code>Navn | Nisse for</code> fra dit Google Sheet, så showet ved hvem der har gættet rigtigt.`;
+      document.getElementById("adminRevealPairingsDetails")?.setAttribute("open", "open");
+    }
+  }
+
+  if (!activeStudents.length) {
+    container.innerHTML = `<div style="padding: 14px 0; color: var(--text-muted); font-size: 0.86rem;">Ingen aktive elever på klasselisten endnu.</div>`;
+    return;
+  }
+
+  container.innerHTML = activeStudents
+    .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b), "da"))
+    .map((name) => {
+      const entry = byName.get(name) || {};
+      const guess = entry.finalGuess || entry.topGuess || "";
+      const realNisse = pairingsMap[name] || "";
+      const hasTruth = Boolean(realNisse);
+      const isRight = hasTruth && guess && guess === realNisse;
       const notesEntries = Object.entries(entry.notes || {});
       return `
-        <div class="hairline-row" style="flex-direction: column; align-items: stretch;">
+        <div class="hairline-row" style="flex-direction: column; align-items: stretch; gap: 6px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <strong style="font-size:1rem;">🎅 ${escapeHtml(getDisplayName(entry.studentName))}</strong>
-            <span style="color:var(--gold-light); font-weight:800; font-size:0.84rem;">
-              🎯 Gætter på: ${entry.topGuess ? escapeHtml(getDisplayName(entry.topGuess)) : "Ingen endnu"}
-            </span>
+            <div>
+              <strong style="font-size:1rem;">🎅 ${escapeHtml(getDisplayName(name))}</strong>
+              ${
+                entry.finalSubmitted
+                  ? `<span style="margin-left:6px; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:800; background:rgba(16,185,129,0.2); border:1px solid rgba(16,185,129,0.45); color:var(--emerald-light);">✅ KLAR TIL SHOW</span>`
+                  : `<span style="margin-left:6px; padding:2px 8px; border-radius:999px; font-size:0.68rem; font-weight:800; background:rgba(255,255,255,0.06); color:var(--text-dim);">⏳ Mangler svar</span>`
+              }
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:0.82rem; font-weight:800;">
+              <span style="color:var(--gold-light);">🎯 Gæt: ${guess ? escapeHtml(getDisplayName(guess)) : "Ingen"}</span>
+              ${
+                hasTruth
+                  ? `<span style="color:${isRight ? "var(--emerald-light)" : "#fda4af"};">${isRight ? "✓ RIGTIGT" : `✗ (Rigtig: ${escapeHtml(getDisplayName(realNisse))})`}</span>`
+                  : ""
+              }
+            </div>
           </div>
           ${
+            entry.receivedGifts || entry.nisseWords || entry.guessedChristmasWish
+              ? `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; font-size: 0.8rem; color: var(--text-muted); padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.03);">
+                   ${entry.receivedGifts ? `<div><strong style="color:#fff;">🎁 Fik:</strong> ${escapeHtml(entry.receivedGifts)}</div>` : ""}
+                   ${entry.nisseWords ? `<div><strong style="color:#fff;">✨ Ord:</strong> ${escapeHtml(entry.nisseWords)}</div>` : ""}
+                   ${entry.guessedChristmasWish ? `<div><strong style="color:#fff;">🎄 Tror nissen ønsker:</strong> ${escapeHtml(entry.guessedChristmasWish)}</div>` : ""}
+                 </div>`
+              : ""
+          }
+          ${
             notesEntries.length
-              ? `<div style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
-                   ${notesEntries.map(([p, n]) => `<div>• Om <strong>${escapeHtml(getDisplayName(p))}</strong>: <em>"${escapeHtml(n)}"</em></div>`).join("")}
+              ? `<div style="font-size:0.78rem; color:var(--text-dim);">
+                   ${notesEntries.map(([p, n]) => `<div>• Note om <strong>${escapeHtml(getDisplayName(p))}</strong>: <em>"${escapeHtml(n)}"</em></div>`).join("")}
                  </div>`
               : ""
           }
@@ -6113,6 +6459,85 @@ async function renderAdminRevealShowDashboard() {
       `;
     })
     .join("");
+}
+
+async function handleToggleFinalGuessOpen() {
+  const cur = normalizeRevealSettings(shopConfigData.revealSettings);
+  const nextOpen = !cur.finalGuessOpen;
+  await saveShopConfig({
+    ...shopConfigData,
+    revealSettings: { ...cur, finalGuessOpen: nextOpen }
+  });
+  playSound(nextOpen ? "unlock" : "pop");
+  logServerActivity(
+    "admin",
+    "Julemanden",
+    nextOpen
+      ? "🔓 Julemanden åbnede for Endeligt Gæt & Afslørings-Skemaet for hele klassen!"
+      : "🔒 Julemanden lukkede for Endeligt Gæt-skemaet."
+  );
+  await renderAdminRevealShowDashboard();
+  showAdminRevealToast(
+    nextOpen
+      ? "🔓 ÅBNET! Alle elever ser nu straks skemaet på deres forside og kan indsende deres endelige gæt & svar!"
+      : "🔒 Skemaet er nu lukket — svarene er låst til Afslørings-Showet!"
+  );
+}
+
+async function handleSaveRevealPairings() {
+  const raw = (document.getElementById("adminRevealPairingsInput")?.value || "").trim();
+  if (!raw) {
+    showAdminRevealToast("Indsæt først klassens fordeling (Navn | Nisse for) i tekstfeltet!", true);
+    return;
+  }
+  const rows = parseGoogleSheetsText(raw);
+  if (!rows.length) {
+    showAdminRevealToast("Kunne ikke læse nogen rækker — brug formatet: Navn [Tab] Nisse for", true);
+    return;
+  }
+  const { count } = await saveAdminPairingsFromRows(rows);
+  playSound("unlock");
+  await renderAdminRevealShowDashboard();
+  showAdminRevealToast(`✅ Nisse-fordeling gemt krypteret for ${count} elever — Showet er 100% klar!`);
+}
+
+async function handleLaunchRevealShow() {
+  playSound("reveal");
+  const allNotes = await fetchAllRevealNotesForAdmin();
+  const byName = new Map(allNotes.map((e) => [e.studentName, e]));
+  const pairingsMap = await resolveAdminPairingsMapForShow();
+  const orderMode = document.getElementById("adminRevealOrderSelect")?.value || "chain";
+
+  const activeStudents = classRoster
+    .filter((n) => !isPersonObserver(n))
+    .map((name) => {
+      const entry = byName.get(name) || {};
+      return {
+        name,
+        displayName: getDisplayName(name),
+        topGuess: entry.topGuess || "",
+        finalGuess: entry.finalGuess || "",
+        finalSubmitted: Boolean(entry.finalSubmitted),
+        receivedGifts: entry.receivedGifts || "",
+        nisseWords: entry.nisseWords || "",
+        guessedChristmasWish: entry.guessedChristmasWish || "",
+        notes: entry.notes || {}
+      };
+    });
+
+  if (!activeStudents.length) {
+    showAdminRevealToast("Ingen elever på klasselisten endnu!", true);
+    return;
+  }
+
+  launchWrappedRevealShow({
+    students: activeStudents,
+    recipientToSantaMap: pairingsMap,
+    getPersonProfile,
+    getDisplayName,
+    getBaubleInitials,
+    orderMode
+  });
 }
 
 function parseGoogleSheetsText(rawText) {
@@ -7966,6 +8391,48 @@ function attachEventListeners() {
     }
   });
 
+  // Final Guess & Wrapped Reveal Show Listeners
+  document.getElementById("homeOpenFinalGuessBtn")?.addEventListener("click", () => { playSound("pop"); openFinalGuessModal(); });
+  document.getElementById("detectiveOpenFinalGuessBtn")?.addEventListener("click", () => { playSound("pop"); openFinalGuessModal(); });
+  document.getElementById("closeFinalGuessModalBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
+  document.getElementById("fgCancelBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
+  document.getElementById("finalGuessModalForm")?.addEventListener("submit", handleFinalGuessSubmit);
+  document.getElementById("fgNisseWordsInput")?.addEventListener("input", syncFgWordChipsVisual);
+  document.getElementById("fgWordChips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-fg-word]");
+    if (!chip) return;
+    playSound("pop");
+    const word = chip.getAttribute("data-fg-word");
+    const inp = document.getElementById("fgNisseWordsInput");
+    if (!inp || !word) return;
+    const parts = inp.value
+      .split(/[,;\n]+/)
+      .map((w) => w.trim())
+      .filter(Boolean);
+    const idx = parts.findIndex((p) => p.toLowerCase() === word.toLowerCase());
+    if (idx >= 0) {
+      parts.splice(idx, 1);
+    } else {
+      parts.push(word);
+    }
+    inp.value = parts.join(", ");
+    syncFgWordChipsVisual();
+  });
+  document.getElementById("adminToggleFinalGuessOpenBtn")?.addEventListener("click", handleToggleFinalGuessOpen);
+  document.getElementById("launchRevealShowBtn")?.addEventListener("click", handleLaunchRevealShow);
+  document.getElementById("saveRevealPairingsBtn")?.addEventListener("click", handleSaveRevealPairings);
+  document.getElementById("copyFromSheetsToRevealBtn")?.addEventListener("click", () => {
+    const sheetVal = (document.getElementById("sheetPasteInput")?.value || "").trim();
+    const target = document.getElementById("adminRevealPairingsInput");
+    if (target && sheetVal) {
+      target.value = sheetVal;
+      playSound("pop");
+      showAdminRevealToast("Tabellen er kopieret ind — klik nu 'Gem fordeling til Showet'!");
+    } else {
+      showAdminRevealToast("Google Sheets-feltet er tomt lige nu — indsæt tabellen direkte her i stedet.", true);
+    }
+  });
+
   // Admin Rename Student Modal Listeners
   document.getElementById("closeAdminRenameModalBtn")?.addEventListener("click", () => { playSound("pop"); closeAdminRenameModal(); });
   document.getElementById("adminRenameCancelBtn")?.addEventListener("click", () => { playSound("pop"); closeAdminRenameModal(); });
@@ -8268,6 +8735,7 @@ function attachEventListeners() {
 
   // Klik udenfor en hvilken som helst modal-boks lukker den!
   const backdropCloseMap = [
+    ["finalGuessModal", closeFinalGuessModal],
     ["adminRenameModal", closeAdminRenameModal],
     ["giftTargetModal", closeGiftTargetModal],
     ["calendarReaderModal", closeCalendarReaderModal],

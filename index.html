@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=31" />
+  <link rel="stylesheet" href="./styles.css?v=32" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -264,10 +264,10 @@
       <!-- ✨ NY OPDATERING BANNER (Vises ved ny version & kan lukkes!) -->
       <div id="updateVersionBanner" class="update-version-banner hidden" role="status">
         <div class="update-banner-left">
-          <span class="update-version-pill">NYT • v31</span>
+          <span class="update-version-pill">NYT • v32</span>
           <div class="update-banner-text">
             <strong>Ny opdatering i Nissehuset!</strong>
-            <span>Flottere Julekalender-hus, 🎅 Julemandens Bod med 10 skøre skatte, ny eksklusiv 🎅 Julemand-figur, direkte chat med Julemanden & Stratego-fiks.</span>
+            <span>🎬 Helt nyt Spotify Wrapped Afslørings-Show med musik & trommehvirvel, 🎯 Endeligt Gæt-skema, flottere Julekalender-hus & 🎅 Julemandens Bod!</span>
           </div>
         </div>
         <div class="update-banner-actions">
@@ -291,6 +291,20 @@
           <div id="homeCountdownChip" class="countdown-glass-chip">
             🎄 Nærmer sig Juleaften
           </div>
+        </div>
+
+        <!-- 🎯 ENDELIGT GÆT & AFSLØRINGS-SKEMA BANNER (Kun synlig når Julemanden åbner for det!) -->
+        <div id="homeFinalGuessBanner" class="final-guess-cta-banner hidden">
+          <div style="flex: 1; min-width: 220px;">
+            <span class="kicker-label" style="color: #fde047; margin-bottom: 2px;">🎬 Klassens Store Afslørings-Show</span>
+            <h2 style="font-size: 1.28rem; color: #fff; margin-bottom: 4px;">Gør dit Endelige Gæt klar til Afsløringen!</h2>
+            <p id="homeFinalGuessStatusText" style="font-size: 0.84rem; color: rgba(255,255,255,0.82); line-height: 1.45;">
+              Julemanden har åbnet skemaet! Bekræft dit endelige gæt, skriv hvad du har fået af din nisse, beskriv din nisse med ord og gæt hvad din nisse ønsker sig til jul.
+            </p>
+          </div>
+          <button id="homeOpenFinalGuessBtn" type="button" class="btn btn-gold" style="padding: 12px 20px; font-size: 0.92rem; white-space: nowrap;">
+            🎯 Udfyld Endeligt Gæt →
+          </button>
         </div>
 
         <!-- #1 HOVEDFOKUS: STOR, REN NISSEVEN-MISSION -->
@@ -754,6 +768,9 @@
             <select id="finalGuessSelect" class="select-input" style="min-width: 225px; padding: 9px 14px; font-weight: 700; border-color: var(--hairline-gold);">
               <option value="">🤔 Stadig i tvivl...</option>
             </select>
+            <button id="detectiveOpenFinalGuessBtn" type="button" class="btn btn-gold btn-sm hidden">
+              🎯 Bekræft Endeligt Gæt & Svar
+            </button>
             <span id="detectiveSyncBadge" style="font-size: 0.78rem; font-weight: 700; color: var(--emerald-light);">
               ☁️ Gemt
             </span>
@@ -1782,14 +1799,89 @@
             </div>
           </div>
 
-          <!-- Admin Panel 3: 🎉 Afslørings-Show -->
+          <!-- Admin Panel 3: 🎉 DET STORE SPOTIFY WRAPPED AFSLØRINGS-SHOW -->
           <div id="adminRevealPanel" class="frosted-panel hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
               <div>
-                <h2 style="font-size: 1.35rem;">🎉 Klassens Gemte Gæt & Detektiv-Noter</h2>
-                <p style="font-size: 0.84rem; color: var(--text-muted);">Perfekt til storskærm ved klassens store nisse-afsløring!</p>
+                <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 2px;">🎬 Storskærm • Spotify Wrapped-Stil</span>
+                <h2 style="font-size: 1.42rem;">Klassens Store Afslørings-Show</h2>
+                <p style="font-size: 0.84rem; color: var(--text-muted);">
+                  Åbn for elevernes endelige gæt og svar, indlæs nissefordelingen, og skyd det fuldskærms musik- & lydeffekt-show i gang på storskærmen!
+                </p>
               </div>
-              <button id="refreshRevealNotesBtn" type="button" class="btn btn-gold btn-sm">🔄 Hent nyeste</button>
+              <button id="refreshRevealNotesBtn" type="button" class="btn btn-outline btn-sm">🔄 Opdatér svar</button>
+            </div>
+
+            <div id="adminRevealToast" class="alert alert-success hidden"></div>
+
+            <!-- TRIN 1: ÅBN / LUK FOR ENDELIGT GÆT & SKEMA FOR ELEVERNE -->
+            <div class="reveal-admin-deck-card" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                  <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-light);">
+                    Trin 1 • Elevernes Afslørings-Skema
+                  </div>
+                  <div style="font-size: 1.02rem; font-weight: 800; color: #fff; margin-top: 2px;">
+                    Endeligt gæt, gaver, beskrivende ord & juleønske-gæt
+                  </div>
+                  <div id="adminFinalGuessCountLabel" style="font-size: 0.8rem; color: var(--ice-light); margin-top: 3px; font-weight: 700;">
+                    0 / 0 elever har indsendt endeligt svar
+                  </div>
+                </div>
+                <button id="adminToggleFinalGuessOpenBtn" type="button" class="btn btn-gold">
+                  🔓 Åbn for Endeligt Gæt
+                </button>
+              </div>
+            </div>
+
+            <!-- TRIN 2: START DET STORE AFSLØRINGS-SHOW (FULD SKÆRM!) -->
+            <div class="reveal-admin-launch-card" style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                <div style="flex: 1; min-width: 240px;">
+                  <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #fde047;">
+                    Trin 2 • Storskærm & Lyd
+                  </div>
+                  <div style="font-size: 1.18rem; font-weight: 900; color: #fff; margin-top: 2px;">
+                    🎬 Start Det Store Afslørings-Show!
+                  </div>
+                  <div id="adminRevealPairingsStatus" style="font-size: 0.8rem; color: rgba(255,255,255,0.82); margin-top: 4px;">
+                    Tjekker nisse-fordeling...
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                  <select id="adminRevealOrderSelect" class="select-input" style="width: auto; padding: 9px 12px; font-size: 0.82rem; font-weight: 700;">
+                    <option value="chain">🔗 Nisse-kæde (afsløret nisse er næste!)</option>
+                    <option value="random">🎲 Tilfældig rækkefølge</option>
+                    <option value="alpha">🔤 Alfabetisk (A–Å)</option>
+                  </select>
+                  <button id="launchRevealShowBtn" type="button" class="btn btn-gold" style="padding: 12px 22px; font-size: 0.96rem;">
+                    🎬 START SHOW (FULD SKÆRM)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sammenklappelig indlæsning af Nisse-Fordeling til Showet (hvis oprettet tidligere i Sheets) -->
+              <details id="adminRevealPairingsDetails" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.14);">
+                <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 800; color: var(--gold-light);">
+                  📋 Indsæt / opdatér klassens Nisse-fordeling til Showet (Navn | Nisse for)
+                </summary>
+                <div style="margin-top: 10px;">
+                  <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+                    Indsæt klassens fordeling fra Google Sheets (<code>Navn | Nisse for</code> eller <code>Navn | PIN | Nisse for</code>) — så ved showet 100% hvem der er nisse for hvem og om man har gættet rigtigt! (Gemmes krypteret kun til dig).
+                  </p>
+                  <textarea id="adminRevealPairingsInput" class="textarea-input" rows="4" placeholder="Anders	Freja&#10;Freja	Emil&#10;Emil	Anders"></textarea>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                    <button id="saveRevealPairingsBtn" type="button" class="btn btn-gold btn-sm">💾 Gem fordeling til Showet</button>
+                    <button id="copyFromSheetsToRevealBtn" type="button" class="btn btn-outline btn-sm">📋 Brug tabel fra Google Sheets-fanen</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- OVERSIGT OVER ALLE ELEVERS INDSENDTE SVAR & NOTER -->
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--ice-light); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">
+              Elev-oversigt (Endelige gæt, gaver, ord & noter)
             </div>
             <div id="adminRevealNotesContainer"></div>
           </div>
@@ -2043,6 +2135,103 @@
         <div style="display: flex; justify-content: flex-end;">
           <button id="readerDoneBtn" type="button" class="btn btn-gold">🎄 Luk låge-historien</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         🎯 ENDELIGT GÆT & AFSLØRINGS-SKEMA MODAL (Åbnes af Nissechefen!)
+         ====================================================================== -->
+    <div id="finalGuessModal" class="modal-backdrop hidden">
+      <div class="modal-card final-guess-modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <span class="kicker-label" style="color: #fde047; margin-bottom: 2px;">🎬 Klassens Store Afslørings-Show</span>
+            <h3 style="font-size: 1.4rem; color: #fff;">Dit Endelige Gæt & Svar</h3>
+          </div>
+          <button id="closeFinalGuessModalBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+        </div>
+
+        <p style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
+          Dine svar bliver vist på storskærmen i klassens store <strong>Afslørings-Show</strong> — lige inden din hemmelige nisse bliver afsløret!
+        </p>
+
+        <div id="finalGuessModalAlert" class="alert hidden"></div>
+
+        <form id="finalGuessModalForm">
+          <div class="form-group">
+            <label class="form-label" for="fgTargetSelect">🎯 1. Hvem er dit ENDELIGE gæt på din nisse? (Bekræft eller vælg)</label>
+            <select id="fgTargetSelect" class="select-input" style="font-weight: 700; border-color: rgba(250, 228, 168, 0.45);" required>
+              <option value="">-- Vælg hvem du gætter på --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fgReceivedGiftsInput">🎁 2. Hvad har du fået af din nisse i december?</label>
+            <textarea id="fgReceivedGiftsInput" class="textarea-input" rows="2" maxlength="240" placeholder="F.eks. Kinder Bueno, pebernødder, et sjovt nissebrev i tasken..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fgNisseWordsInput">✨ 3. Hvilke ord vil du beskrive din nisse med?</label>
+            <div id="fgWordChips" class="fg-word-chips-row">
+              <button type="button" class="fg-word-chip" data-fg-word="Sjov">😂 Sjov</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Gavmild">🎁 Gavmild</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Snedig">🕵️ Snedig</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Sød">💛 Sød</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Mystisk">🌙 Mystisk</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Kreativ">🎨 Kreativ</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Hyggelig">🕯️ Hyggelig</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Fræk">😈 Fræk</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Overraskende">⚡ Overraskende</button>
+              <button type="button" class="fg-word-chip" data-fg-word="Legendarisk">👑 Legendarisk</button>
+            </div>
+            <input id="fgNisseWordsInput" type="text" maxlength="160" class="text-input" placeholder="F.eks. Sjov, gavmild, snedig, lidt hemmelighedsfuld..." required />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label class="form-label" for="fgChristmasWishInput">🎄 4. Hvad tror du din nisse ønsker sig til jul?</label>
+            <input id="fgChristmasWishInput" type="text" maxlength="180" class="text-input" placeholder="F.eks. Nye sneakers, AirPods, tøj, en god bog..." required />
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button id="fgCancelBtn" type="button" class="btn btn-outline" style="flex: 0.8;">Annuller</button>
+            <button id="fgSubmitBtn" type="submit" class="btn btn-gold" style="flex: 1.5;">🔒 Bekræft & Gem til Afsløringen!</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         🎬 FULLSCREEN SPOTIFY WRAPPED AFSLØRINGS-SHOW OVERLAY!
+         ====================================================================== -->
+    <div id="revealShowOverlay" class="reveal-show-overlay hidden" role="dialog" aria-modal="true" aria-label="Klassens Store Afslørings-Show">
+      <canvas id="revealShowFxCanvas" class="reveal-show-fx-canvas" aria-hidden="true"></canvas>
+
+      <!-- Top Wrapped Progress Bars & Show Controls -->
+      <div class="reveal-show-topbar">
+        <div id="revealProgressBars" class="reveal-progress-bars"></div>
+        <div class="reveal-topbar-controls">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span class="reveal-brand-pill">🎄 NISSEVENNER WRAPPED 2026</span>
+            <span id="revealCounterPill" class="reveal-meta-pill">Introduktion</span>
+            <select id="revealJumpStudentSelect" class="reveal-jump-select" title="Hop direkte til en elev"></select>
+          </div>
+          <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+            <button id="revealMusicToggleBtn" type="button" class="reveal-ctrl-btn" title="Musik til/fra">🎶 Musik: Til</button>
+            <button id="revealNextTrackBtn" type="button" class="reveal-ctrl-btn" title="Skift julesang">⏭ Næste sang</button>
+            <button id="revealSfxMuteBtn" type="button" class="reveal-ctrl-btn" title="Lydeffekter til/fra">🔊 Lyd</button>
+            <button id="revealExitShowBtn" type="button" class="reveal-ctrl-btn exit" title="Afslut Afslørings-Show">✕ Luk Show</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Stage Mount -->
+      <div id="revealShowStage" class="reveal-show-stage"></div>
+
+      <!-- Bottom Keyboard & Navigation Bar -->
+      <div class="reveal-show-bottombar">
+        <button id="revealPrevBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
+        <div id="revealHintText" class="reveal-hint-text">Tryk <strong>Mellemrum</strong> eller <strong>→</strong> for næste slide</div>
+        <button id="revealNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
       </div>
     </div>
 
@@ -2363,13 +2552,17 @@
          ====================================================================== -->
     <div id="whatsNewModal" class="modal-backdrop hidden">
       <div class="modal-card">
-        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 31</span>
-        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v31!</h2>
+        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 32</span>
+        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v32!</h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
-          Nissehuset har fået en stor jule-opgradering med nyt design og masser af nye muligheder:
+          Nissehuset er nu 100% klar til klassens store afsløring — her er hvad der er nyt:
         </p>
 
         <div class="whats-new-list">
+          <div class="whats-new-item">
+            <strong>🎬 Det Store Afslørings-Show (Spotify Wrapped-stil!)</strong>
+            <span>Når Julemanden åbner for Endeligt Gæt, kan du bekræfte dit gæt, skrive hvad du har fået af din nisse, vælge beskrivende ord og gætte din nisses juleønske — alt sammen bliver vist på storskærm med musik, trommehvirvel og konfetti!</span>
+          </div>
           <div class="whats-new-item">
             <strong>🏠 Helt nyt, detaljeret Julekalender-Hus</strong>
             <span>Oplev klassens julekalender som et rigtigt nordisk julehus med istapper, julekrans, pejs, lyskæde-skifter, svævende relikvier og postkasse til Julemanden!</span>
@@ -2467,9 +2660,9 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 31 (v31)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 32 (v32)</span>
       <span class="footer-dot">•</span>
-      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v31</button>
+      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v32</button>
     </footer>
   </main>
 
@@ -2497,6 +2690,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=31"></script>
+  <script type="module" src="./app.js?v=32"></script>
 </body>
 </html>
