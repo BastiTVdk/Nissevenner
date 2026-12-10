@@ -5582,3 +5582,103 @@ h1, h2 {
   font-size: 0.74rem;
   color: rgba(255, 255, 255, 0.78);
 }
+
+/* ============================================================================
+   ⚡ v34: "HOV, DER VAR VIST NOGET!" / "DU ER..." SURPRISE INTERRUPTION SLIDE!
+   ============================================================================ */
+.reveal-show-overlay.theme-egg-tease {
+  background:
+    radial-gradient(ellipse 70% 65% at 50% 45%, rgba(168, 85, 247, 0.62), transparent 64%),
+    radial-gradient(ellipse 65% 60% at 50% 95%, rgba(250, 204, 21, 0.36), transparent 64%),
+    linear-gradient(155deg, #120624 0%, #090b18 60%, #1c0820 100%);
+}
+.reveal-show-overlay.theme-egg-reveal {
+  background:
+    radial-gradient(ellipse 78% 68% at 50% 24%, rgba(250, 204, 21, 0.62), transparent 64%),
+    radial-gradient(ellipse 72% 65% at 20% 85%, rgba(236, 72, 153, 0.56), transparent 64%),
+    radial-gradient(ellipse 70% 65% at 85% 82%, rgba(56, 189, 248, 0.45), transparent 64%),
+    linear-gradient(145deg, #210c2e 0%, #151230 52%, #291806 100%);
+}
+
+.egg-mystery-orb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  font-size: 4.4rem;
+  cursor: pointer;
+  margin: 8px auto 18px;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.36) 0%, rgba(168, 85, 247, 0.25) 60%, transparent 78%);
+  border: 2.5px solid rgba(254, 240, 138, 0.72);
+  box-shadow: 0 0 55px rgba(250, 204, 21, 0.55);
+  animation: eggWobble 0.42s ease-in-out infinite alternate;
+}
+@keyframes eggWobble {
+  0% { transform: scale(1) rotate(-9deg); }
+  100% { transform: scale(1.1) rotate(9deg); }
+}
+
+.egg-tease-title {
+  animation: wrappedWordPop 0.42s cubic-bezier(0.2, 0.95, 0.3, 1.15) both;
+}
+
+.egg-lead-in {
+  font-size: clamp(1.35rem, 3.2vw, 2.15rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fef08a;
+  margin-bottom: 14px;
+  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  animation: wrappedWordPop 0.38s ease both;
+}
+
+.egg-hero-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 34px;
+  border-radius: 30px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.48);
+  animation: verdictSlam 0.54s cubic-bezier(0.2, 1.12, 0.3, 1) both;
+}
+.egg-hero-card.tone-gold {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(180, 83, 9, 0.34));
+  border: 2.5px solid #fde047;
+}
+.egg-hero-card.tone-purple {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.34), rgba(76, 29, 149, 0.42));
+  border: 2.5px solid #d8b4fe;
+}
+.egg-hero-card.tone-pink {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.32), rgba(157, 23, 77, 0.4));
+  border: 2.5px solid #fda4af;
+}
+.egg-hero-card.tone-ice {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(14, 116, 144, 0.38));
+  border: 2.5px solid #7dd3fc;
+}
+
+.egg-hero-icon {
+  font-size: 4rem;
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+}
+.egg-hero-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2rem, 4.8vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.08;
+  color: #fff;
+  margin-bottom: 10px;
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.egg-hero-detail {
+  font-size: clamp(1rem, 2.2vw, 1.28rem);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.42;
+}

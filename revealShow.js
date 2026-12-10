@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=33";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems } from "./snowman.js?v=33";
+} from "./sound.js?v=34";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems } from "./snowman.js?v=34";
 
 function esc(str) {
   return String(str ?? "")
@@ -201,75 +201,77 @@ function computeClassWrappedEasterEggs({
 
     // 1) Class #1 Crown Easter Eggs (high priority!)
     if (leaders.topXp?.name === st.name) {
-      spot.push({ icon: "⭐", title: "Klassens XP-Konge!", detail: `Flest XP i hele klassen (${s.xp.toLocaleString("da-DK")} XP)!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "⭐", title: "KLASSENS XP-KONGE!", detail: `Flest XP i hele klassen (${s.xp.toLocaleString("da-DK")} XP)!`, tone: "gold" });
     }
     if (leaders.topSne?.name === st.name) {
-      spot.push({ icon: "💸", title: "Sne-Milliardær!", detail: `Rigest i klassen med ${s.points.toLocaleString("da-DK")} Sne!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "💸", title: "KLASSENS SNE-MILLIARDÆR!", detail: `Rigest i klassen med ${s.points.toLocaleString("da-DK")} Sne på kontoen!`, tone: "gold" });
     }
     if (leaders.topNightOwl?.name === st.name) {
       spot.push({
+        leadIn: "DU ER...",
         icon: "🦉",
-        title: "Klassens Natugle!",
-        detail: `Spottet aktiv kl. ${s.nightSampleClock || "01:30"} om natten (${s.nightCount}×) — sover du aldrig?!`,
+        title: "KLASSENS NATUGLE!",
+        detail: `Spottet aktiv kl. ${s.nightSampleClock || "01:30"} om natten (${s.nightCount}×) — sover du overhovedet i december?!`,
         tone: "purple"
       });
     } else if (s.nightCount >= 1) {
       spot.push({
+        leadIn: "DU ER...",
         icon: "🌙",
-        title: "Natte-Nisse!",
+        title: "EN ÆGTE NATTE-NISSE!",
         detail: `Loggede ind / spillede midt om natten kl. ${s.nightSampleClock || "00:30"}!`,
         tone: "purple"
       });
     }
     if (leaders.topGamer?.name === st.name) {
-      spot.push({ icon: "🎮", title: "Arkade-Legende!", detail: `Flest spillede runder i Nisse-Arkaden (${s.gameCount} spil)!`, tone: "ice" });
+      spot.push({ leadIn: "DU ER...", icon: "🎮", title: "ARKADE-LEGENDEN!", detail: `Flest spillede runder i Nisse-Arkaden (${s.gameCount} spil)!`, tone: "ice" });
     }
     if (leaders.topChatter?.name === st.name) {
-      spot.push({ icon: "💬", title: "Klassens Snakkeøre!", detail: `Sendte hele ${s.chatCount} beskeder i Klasse-Chatten!`, tone: "ice" });
+      spot.push({ leadIn: "DU ER...", icon: "💬", title: "KLASSENS SNAKKEØRE!", detail: `Sendte hele ${s.chatCount} beskeder i Klasse-Chatten!`, tone: "ice" });
     }
     if (leaders.topFashion?.name === st.name) {
-      spot.push({ icon: "🛍️", title: "Klassens Mode-Ikon!", detail: `Største garderobe i klassen (${s.wardrobeCount} ting)!`, tone: "pink" });
+      spot.push({ leadIn: "DU ER...", icon: "🛍️", title: "KLASSENS MODE-IKON!", detail: `Største garderobe i klassen (${s.wardrobeCount} ting)!`, tone: "pink" });
     }
     if (leaders.firstRegistered?.name === st.name) {
-      spot.push({ icon: "⚡", title: "Først i Nissehuset!", detail: `Den allerførste i hele klassen der oprettede sin profil!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "⚡", title: "FØRST I NISSEHUSET!", detail: `Den allerførste i hele klassen der oprettede sin profil!`, tone: "gold" });
     }
     if (leaders.lastRegistered?.name === st.name) {
-      spot.push({ icon: "🐢", title: "Bedre Sent End Aldrig!", detail: `Sidste elev i klassen til at oprette sin profil — stilfuld entré!`, tone: "ice" });
+      spot.push({ leadIn: "DU ER...", icon: "🐢", title: "BEDRE SENT END ALDRIG!", detail: `Sidste elev i klassen til at oprette sin profil — stilfuld entré!`, tone: "ice" });
     }
     if (leaders.topNotes?.name === st.name) {
-      spot.push({ icon: "🕵️‍♂️", title: "Sherlock Holmes!", detail: `Flest detektiv-noter i klassen (${s.notesCount} noter)!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "🕵️‍♂️", title: "KLASSENS SHERLOCK HOLMES!", detail: `Flest detektiv-noter i klassen (${s.notesCount} noter)!`, tone: "gold" });
     }
 
     // 2) Hilarious Character & Item Easter Eggs!
     if (/^emil\b/i.test(st.name.trim())) {
-      spot.push({ icon: "💥", title: "Officiel Emil kabom!", detail: `Eneste elev i portalens historie med permanent tvangs-efternavn!`, tone: "pink" });
+      spot.push({ leadIn: "DU ER...", icon: "💥", title: "OFFICIEL EMIL KABOM!", detail: `Eneste elev i portalens historie med permanent tvangs-efternavn!`, tone: "pink" });
     }
     if (sm.avatarType === "god") {
-      spot.push({ icon: "⚡", title: "Ren GUD-Tilstand!", detail: `Gik gennem hele december som den eksklusive GUD-figur!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "⚡", title: "I REN GUD-TILSTAND!", detail: `Gik gennem hele december som den eksklusive GUD-figur!`, tone: "gold" });
     }
     if (Array.isArray(sm.unlockedFigures) && sm.unlockedFigures.includes("santa")) {
-      spot.push({ icon: "🎅", title: "Julemandens Udvalgte!", detail: `Fik tildelt selveste Julemand-figuren af Nissechefen!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "🎅", title: "JULEMANDENS UDVALGTE!", detail: `Fik tildelt selveste Julemand-figuren af Nissechefen!`, tone: "gold" });
     }
     if (s.ownedSantaTreasures.length > 0) {
       const fav = s.ownedSantaTreasures[0];
-      spot.push({ icon: fav.emoji || "🎅", title: "Skattejæger i Julemandens Bod!", detail: `Ejer bl.a. "${fav.name}"!`, tone: "pink" });
+      spot.push({ leadIn: "HOV — DER VAR VIST NOGET I DIN LOMME...", icon: fav.emoji || "🎅", title: fav.name.toUpperCase(), detail: `Skattejæger i Julemandens Bod — du ejer faktisk "${fav.name}"!`, tone: "pink" });
     }
     if (s.morningCount >= 1 && s.nightCount === 0) {
-      spot.push({ icon: "🌅", title: "Morgenfrisk Nisse!", detail: `Allerede vågen og aktiv kl. ${s.morningSampleClock}!`, tone: "ice" });
+      spot.push({ leadIn: "DU ER...", icon: "🌅", title: "MORGENFRISK NISSE!", detail: `Allerede vågen og aktiv kl. ${s.morningSampleClock}!`, tone: "ice" });
     }
     if (s.chatCount === 0 && (s.xp > 0 || prof.onboardingCompleted)) {
-      spot.push({ icon: "🤫", title: "Den Tavse Skygge!", detail: `0 beskeder i Klasse-Chatten — ren undercover ninja-stil!`, tone: "purple" });
+      spot.push({ leadIn: "DU ER...", icon: "🤫", title: "DEN TAVSE SKYGGE!", detail: `0 beskeder i Klasse-Chatten — ren undercover ninja-stil!`, tone: "purple" });
     }
     if (s.relicsCount >= 5) {
-      spot.push({ icon: "✨", title: "Relikvie-Samler!", detail: `Samlede ${s.relicsCount} magiske julekalender-relikvier!`, tone: "ice" });
+      spot.push({ leadIn: "DU ER...", icon: "✨", title: "RELIKVIE-SAMLEREN!", detail: `Samlede hele ${s.relicsCount} magiske julekalender-relikvier!`, tone: "ice" });
     }
     if (s.quizStreak >= 3) {
-      spot.push({ icon: "🧠", title: "Jule-Quiz Geni!", detail: `${s.quizStreak} dages stime i Dagens Jule-Quiz!`, tone: "gold" });
+      spot.push({ leadIn: "DU ER...", icon: "🧠", title: "JULE-QUIZ GENIET!", detail: `${s.quizStreak} dages stime i Dagens Jule-Quiz!`, tone: "gold" });
     }
 
     spotlightEggsByName.set(st.name, spot.slice(0, 3));
 
-    // 3) Post-Reveal Secret Easter Eggs (shown ONLY on Slide 5 after unmasking!)
+    // 3) Post-Reveal Secret Easter Eggs (shown ONLY on dedicated bonus slide AFTER unmasking!)
     const rev = [];
     const realNisse = recipientToSantaMap[st.name] || "";
     const finalGuess = st.finalGuess || st.topGuess || "";
@@ -282,6 +284,7 @@ function computeClassWrappedEasterEggs({
         const isDec = d.getMonth() === 11;
         if (isDec && dayNum <= 5) {
           rev.push({
+            leadIn: "DU ER...",
             icon: "🔮",
             title: dayNum === 1 ? "1. DECEMBER-PROFETEN!" : `SYNSK FRA ${dayNum}. DECEMBER!`,
             detail: `Allerede d. ${formatDayMonthDK(s.correctGuessIso)} havde du luret at det var ${realDisp}!`,
@@ -289,6 +292,7 @@ function computeClassWrappedEasterEggs({
           });
         } else if (leaders.earliestCorrect?.name === st.name) {
           rev.push({
+            leadIn: "DU ER...",
             icon: "🔮",
             title: "KLASSENS HURTIGSTE GÆTTER!",
             detail: `Du låste dit rigtige gæt på ${realDisp} hurtigere end nogen anden (${formatDayMonthDK(s.correctGuessIso)})!`,
@@ -301,6 +305,7 @@ function computeClassWrappedEasterEggs({
       if (st.previousTopGuess && st.finalSubmitted) {
         if (st.previousTopGuess !== realNisse && finalGuess === realNisse) {
           rev.push({
+            leadIn: "HOV — DER VAR VIST NOGET VILDT!",
             icon: "⚡",
             title: "CLUTCH I SIDSTE SEKUND!",
             detail: `Du skiftede gæt fra ${getDisplayName(st.previousTopGuess)} til ${realDisp} i sidste øjeblik — og RAMTE PLET!`,
@@ -308,6 +313,7 @@ function computeClassWrappedEasterEggs({
           });
         } else if (st.previousTopGuess === realNisse && finalGuess !== realNisse) {
           rev.push({
+            leadIn: "HOV — VENT LIGE LIDT...",
             icon: "💔",
             title: "ÅH NEJ — DU SKIFTEDE VÆK!",
             detail: `Du HAVDE faktisk gættet på ${realDisp} før, men skiftede mening til sidst!`,
@@ -319,8 +325,9 @@ function computeClassWrappedEasterEggs({
       // Excluded their REAL Secret Santa!
       if (Array.isArray(st.excluded) && st.excluded.includes(realNisse)) {
         rev.push({
+          leadIn: "HOV — DER VAR VIST NOGET PINLIGT...",
           icon: "❄️",
-          title: "ISKOLD PLOT-TWIST!",
+          title: "DU UDELUKKEDE DIN RIGTIGE NISSE!",
           detail: `Du havde faktisk sat ${realDisp} som UDELUKKET på din detektiv-tavle! 😱`,
           tone: "purple"
         });
@@ -330,9 +337,10 @@ function computeClassWrappedEasterEggs({
       const noteAboutReal = st.notes && st.notes[realNisse] ? String(st.notes[realNisse]).trim() : "";
       if (noteAboutReal) {
         rev.push({
+          leadIn: `HOV — HUSKER DU HVAD DU SKREV OM ${realDisp.toUpperCase()}?`,
           icon: "📝",
-          title: `DIN HEMMELIGE NOTE OM ${realDisp.toUpperCase()}:`,
-          detail: `"${noteAboutReal.slice(0, 140)}"`,
+          title: `"${noteAboutReal.slice(0, 110)}"`,
+          detail: `Direkte fra din egen hemmelige detektiv-bog om din rigtige nisse! 😄`,
           tone: "ice"
         });
       }
@@ -593,6 +601,8 @@ export function launchWrappedRevealShow({
     const allThemes = [
       "theme-intro",
       "theme-spotlight",
+      "theme-egg-tease",
+      "theme-egg-reveal",
       "theme-gifts",
       "theme-words",
       "theme-wish",
@@ -604,6 +614,82 @@ export function launchWrappedRevealShow({
     ];
     allThemes.forEach((c) => overlay.classList.remove(c));
     overlay.classList.add(themeCls);
+  }
+
+  function getSlidesForStudent(st) {
+    const list = ["spotlight"];
+    if ((spotlightEggsByName.get(st.name) || []).length > 0) {
+      list.push("egg_spotlight");
+    }
+    list.push("gifts", "words", "wish", "guess", "reveal");
+    if ((revealEggsByName.get(st.name) || []).length > 0) {
+      list.push("egg_reveal");
+    }
+    return list;
+  }
+
+  function renderSurpriseEasterEggSlide({ eggs, teaseHeader, nextLabel, stepNum, totalSteps, studentFirstName }) {
+    const mainEgg = eggs[0];
+    const extraEggs = eggs.slice(1);
+    let revealedNow = false;
+
+    setOverlayTheme("theme-egg-tease");
+    playShowSfx("suspense_hit");
+    if (nextBtn) nextBtn.textContent = "Afslør nu →";
+    if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Hemmeligt Easter Egg opdaget hos <strong>${esc(studentFirstName)}</strong>!`;
+
+    const showRevealedState = () => {
+      if (revealedNow || !active) return;
+      revealedNow = true;
+      setOverlayTheme("theme-egg-reveal");
+      playShowSfx("easter_egg");
+      fireShowConfetti("gold", 95);
+      if (nextBtn) nextBtn.textContent = nextLabel;
+
+      stage.innerHTML = `
+        <div class="wrapped-slide-card egg-surprise-revealed">
+          <div class="wrapped-kicker">🥚 HEMMELIGT EASTER EGG OPDAGET!</div>
+          <div class="egg-lead-in">${esc(mainEgg.leadIn || "DU ER...")}</div>
+          <div class="egg-hero-card tone-${mainEgg.tone || "gold"}">
+            <div class="egg-hero-icon">${mainEgg.icon}</div>
+            <div class="egg-hero-title">${esc(mainEgg.title)}</div>
+            <div class="egg-hero-detail">${esc(mainEgg.detail)}</div>
+          </div>
+          ${
+            extraEggs.length
+              ? `<div class="wrapped-easter-eggs-row" style="margin-top: 16px;">
+                   ${extraEggs
+                     .map(
+                       (eg, idx) => `
+                       <div class="wrapped-egg-pill tone-${eg.tone || "gold"}" style="--pop-delay: ${260 + idx * 140}ms;">
+                         <span class="egg-ico">${eg.icon}</span>
+                         <div class="egg-copy">
+                           <strong>${esc(eg.leadIn || "OGSÅ")} ${esc(eg.title)}</strong>
+                           <span>${esc(eg.detail)}</span>
+                         </div>
+                       </div>
+                     `
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
+        </div>
+      `;
+    };
+
+    stage.innerHTML = `
+      <div class="wrapped-slide-card egg-tease-slide">
+        <div class="wrapped-kicker">⚡ AFBRYDELSE I SHOWET!</div>
+        <div class="egg-mystery-orb" id="wrappedMysteryEggBtn" title="Klik for at åbne!">🥚</div>
+        <h2 class="wrapped-slide-heading egg-tease-title">${esc(teaseHeader)}</h2>
+        <p class="wrapped-lead-line">Vi har fundet noget helt særligt i <strong>${esc(studentFirstName)}s</strong> december-statistik...</p>
+      </div>
+    `;
+
+    document.getElementById("wrappedMysteryEggBtn")?.addEventListener("click", showRevealedState);
+    const autoRevealTimer = setTimeout(showRevealedState, 1250);
+    wordTimers.push(autoRevealTimer);
   }
 
   function renderProgressSegments(totalSegs, currentSeg) {
@@ -807,8 +893,14 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // 3) PER-STUDENT 6-SLIDE WRAPPED STORY
+    // 3) PER-STUDENT DYNAMIC WRAPPED STORY (6 base slides + automatic "Hov, der var vist noget / DU ER!" Easter Egg interruption slides!)
     const st = ordered[studentIdx];
+    const slides = getSlidesForStudent(st);
+    if (slideIdx >= slides.length) slideIdx = slides.length - 1;
+    const slideType = slides[slideIdx];
+    const totalSteps = slides.length;
+    const stepNum = slideIdx + 1;
+
     const prof = getPersonProfile(st.name);
     const initials = getBaubleInitials(prof.displayName);
     const lvl = getXpLevelInfo(prof.snowman.xp);
@@ -816,28 +908,23 @@ export function launchWrappedRevealShow({
     const finalGuess = st.finalGuess || st.topGuess || "";
     const isCorrect = Boolean(realNisse && finalGuess && finalGuess === realNisse);
 
-    renderProgressSegments(6, slideIdx);
+    renderProgressSegments(totalSteps, slideIdx);
     if (counterEl) counterEl.textContent = `Elev ${studentIdx + 1} af ${ordered.length} • ${prof.displayName}`;
     if (prevBtn) prevBtn.disabled = false;
 
-    // SLIDE 0: SPOTLIGHT — NÆSTE PERSON PÅ SCENEN (+ PERSONLIGE EASTER EGGS!)
-    if (slideIdx === 0) {
+    // SLIDE: SPOTLIGHT — NÆSTE PERSON PÅ SCENEN!
+    if (slideType === "spotlight") {
       setOverlayTheme("theme-spotlight");
       playShowSfx("spotlight");
-      if (nextBtn) nextBtn.textContent = "Se gaverne →";
-      if (hintEl) hintEl.innerHTML = `Trin 1 af 6 • <strong>${esc(prof.displayName)}</strong> er i rampelyset!`;
-
-      const spotEggs = spotlightEggsByName.get(st.name) || [];
-      if (spotEggs.length) {
-        const tm = setTimeout(() => playShowSfx("easter_egg"), 520);
-        wordTimers.push(tm);
-      }
+      const hasSpotEgg = slides[slideIdx + 1] === "egg_spotlight";
+      if (nextBtn) nextBtn.textContent = hasSpotEgg ? "Næste →" : "Se gaverne →";
+      if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • <strong>${esc(prof.displayName)}</strong> er i rampelyset!`;
 
       stage.innerHTML = `
         <div class="wrapped-slide-card spotlight-slide">
           <div class="wrapped-kicker">✨ I RAMPELYSET • ELEV ${studentIdx + 1} AF ${ordered.length}</div>
           <div class="wrapped-avatar-halo">
-            ${renderSnowmanSvg(prof.snowman, 196, { initials })}
+            ${renderSnowmanSvg(prof.snowman, 204, { initials })}
           </div>
           <h1 class="wrapped-person-name">${esc(prof.displayName)}</h1>
           ${prof.nickname ? `<div class="wrapped-person-nick">"${esc(prof.nickname)}"</div>` : ""}
@@ -846,38 +933,34 @@ export function launchWrappedRevealShow({
             <span>•</span>
             <span>⭐ Level ${lvl.level} (${prof.snowman.xp.toLocaleString("da-DK")} XP)</span>
           </div>
-          ${
-            spotEggs.length
-              ? `<div class="wrapped-easter-eggs-row">
-                   ${spotEggs
-                     .map(
-                       (egg, idx) => `
-                       <div class="wrapped-egg-pill tone-${egg.tone || "gold"}" style="--pop-delay: ${320 + idx * 140}ms;">
-                         <span class="egg-ico">${egg.icon}</span>
-                         <div class="egg-copy">
-                           <strong>${esc(egg.title)}</strong>
-                           <span>${esc(egg.detail)}</span>
-                         </div>
-                       </div>
-                     `
-                     )
-                     .join("")}
-                 </div>`
-              : `<p class="wrapped-lead-line">
-                   Lad os se hvad <strong>${esc(prof.firstName)}</strong> har fået af sin hemmelige nisse i december...
-                 </p>`
-          }
+          <p class="wrapped-lead-line">
+            Lad os se hvad <strong>${esc(prof.firstName)}</strong> har oplevet i december...
+          </p>
         </div>
       `;
       return;
     }
 
-    // SLIDE 1: 🎁 HVAD HAR DU FÅET AF DIN NISSE?
-    if (slideIdx === 1) {
+    // SURPRISE INTERRUPTION SLIDE 1: 👀 "HOV... DER VAR VIST NOGET!" -> "DU ER..."
+    if (slideType === "egg_spotlight") {
+      const spotEggs = spotlightEggsByName.get(st.name) || [];
+      renderSurpriseEasterEggSlide({
+        eggs: spotEggs,
+        teaseHeader: "Hov... der var vist noget!",
+        nextLabel: "Se gaverne →",
+        stepNum,
+        totalSteps,
+        studentFirstName: prof.firstName
+      });
+      return;
+    }
+
+    // SLIDE: 🎁 HVAD HAR DU FÅET AF DIN NISSE?
+    if (slideType === "gifts") {
       setOverlayTheme("theme-gifts");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Ord om nissen →";
-      if (hintEl) hintEl.innerHTML = `Trin 2 af 6 • Gaver & drillerier fra den hemmelige nisse`;
+      if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Gaver & drillerier fra den hemmelige nisse`;
 
       const giftsText = (st.receivedGifts || "").trim();
       stage.innerHTML = `
@@ -899,12 +982,12 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SLIDE 2: ✨ ORD DER BESKRIVER NISSEN + DETEKTIV-NOTER
-    if (slideIdx === 2) {
+    // SLIDE: ✨ ORD DER BESKRIVER NISSEN + DETEKTIV-NOTER
+    if (slideType === "words") {
       setOverlayTheme("theme-words");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Juleønske-gæt →";
-      if (hintEl) hintEl.innerHTML = `Trin 3 af 6 • Sådan beskriver ${esc(prof.firstName)} sin hemmelige nisse`;
+      if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Sådan beskriver ${esc(prof.firstName)} sin hemmelige nisse`;
 
       const words = splitDescriptorWords(st.nisseWords);
       const noteEntries = Object.entries(st.notes || {})
@@ -953,12 +1036,12 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SLIDE 3: 🎄 HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL?
-    if (slideIdx === 3) {
+    // SLIDE: 🎄 HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL?
+    if (slideType === "wish") {
       setOverlayTheme("theme-wish");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Se endeligt gæt →";
-      if (hintEl) hintEl.innerHTML = `Trin 4 af 6 • Rammer ${esc(prof.firstName)} plet på nissens juleønske?`;
+      if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Rammer ${esc(prof.firstName)} plet på nissens juleønske?`;
 
       const wishGuess = (st.guessedChristmasWish || "").trim();
       stage.innerHTML = `
@@ -983,12 +1066,12 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SLIDE 4: 🎯 MIT ENDELIGE GÆT ER... (+ LIVE TROMMEHVIRVEL!)
-    if (slideIdx === 4) {
+    // SLIDE: 🎯 MIT ENDELIGE GÆT ER... (+ LIVE TROMMEHVIRVEL!)
+    if (slideType === "guess") {
       setOverlayTheme("theme-guess");
       playShowSfx("suspense_hit");
       if (nextBtn) nextBtn.textContent = "🥁 AFSLØR NISSEN!";
-      if (hintEl) hintEl.innerHTML = `Trin 5 af 6 • Tryk <strong>Mellemrum</strong> eller klik <strong>AFSLØR NISSEN</strong> for trommehvirvel!`;
+      if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Tryk <strong>Mellemrum</strong> eller klik <strong>AFSLØR NISSEN</strong> for trommehvirvel!`;
 
       const guessedProf = finalGuess ? getPersonProfile(finalGuess) : null;
       stage.innerHTML = `
@@ -1018,16 +1101,23 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SLIDE 5: 🎉 DEN STORE AFSLØRING! (RIGTIGT GÆTTET ELLER PLOT TWIST?!)
-    if (slideIdx === 5) {
+    // SLIDE: 🎉 DEN STORE AFSLØRING! (RIGTIGT GÆTTET ELLER PLOT TWIST?!)
+    if (slideType === "reveal") {
       const realProf = realNisse ? getPersonProfile(realNisse) : null;
       const nextPerson = ordered[studentIdx + 1];
+      const hasPostEgg = slides[slideIdx + 1] === "egg_reveal";
       if (nextBtn) {
-        nextBtn.textContent = nextPerson ? `Næste: ${nextPerson.displayName} →` : "🏆 Se Grand Finale →";
+        nextBtn.textContent = hasPostEgg
+          ? "Næste →"
+          : nextPerson
+          ? `Næste: ${nextPerson.displayName} →`
+          : "🏆 Se Grand Finale →";
       }
       if (hintEl) {
-        hintEl.innerHTML = nextPerson
-          ? `Trin 6 af 6 • Næste på scenen: <strong>${esc(nextPerson.displayName)}</strong>`
+        hintEl.innerHTML = hasPostEgg
+          ? `Trin ${stepNum} af ${totalSteps} • Tryk <strong>Næste</strong>...`
+          : nextPerson
+          ? `Trin ${stepNum} af ${totalSteps} • Næste på scenen: <strong>${esc(nextPerson.displayName)}</strong>`
           : `Sidste elev afsløret! Tryk <strong>Næste</strong> for Klassens Wrapped Finale!`;
       }
 
@@ -1048,11 +1138,6 @@ export function launchWrappedRevealShow({
 
       const wishGuess = (st.guessedChristmasWish || "").trim();
       const realWish = (realProf?.christmasWish || "").trim();
-      const revEggs = revealEggsByName.get(st.name) || [];
-      if (revEggs.length) {
-        const tm = setTimeout(() => playShowSfx("easter_egg"), 1250);
-        wordTimers.push(tm);
-      }
 
       stage.innerHTML = `
         <div class="wrapped-slide-card reveal-verdict-slide">
@@ -1067,7 +1152,7 @@ export function launchWrappedRevealShow({
           <div class="wrapped-reveal-duo">
             <div class="reveal-duo-person side-recipient">
               <div class="duo-role-lbl">Nisseven</div>
-              ${renderSnowmanSvg(prof.snowman, 120, { initials })}
+              ${renderSnowmanSvg(prof.snowman, 126, { initials })}
               <div class="duo-name">${esc(prof.displayName)}</div>
             </div>
 
@@ -1080,7 +1165,7 @@ export function launchWrappedRevealShow({
               <div class="duo-role-lbl gold">✨ DEN RIGTIGE NISSE!</div>
               ${
                 realProf
-                  ? `${renderSnowmanSvg(realProf.snowman, 168, { initials: getBaubleInitials(realProf.displayName) })}
+                  ? `${renderSnowmanSvg(realProf.snowman, 174, { initials: getBaubleInitials(realProf.displayName) })}
                      <div class="duo-name big">${esc(realProf.displayName)}</div>`
                   : `<div style="font-size:3rem; padding:26px 0;">❓</div><div class="duo-name big">Ukendt</div>`
               }
@@ -1104,26 +1189,6 @@ export function launchWrappedRevealShow({
           }
 
           ${
-            revEggs.length
-              ? `<div class="wrapped-reveal-eggs-wrap">
-                   ${revEggs
-                     .map(
-                       (egg, idx) => `
-                       <div class="wrapped-egg-pill reveal-egg tone-${egg.tone || "gold"}" style="--pop-delay: ${750 + idx * 240}ms;">
-                         <span class="egg-ico">${egg.icon}</span>
-                         <div class="egg-copy">
-                           <strong>🥚 HEMMELIGT EASTER EGG • ${esc(egg.title)}</strong>
-                           <span>${esc(egg.detail)}</span>
-                         </div>
-                       </div>
-                     `
-                     )
-                     .join("")}
-                 </div>`
-              : ""
-          }
-
-          ${
             realProf && (wishGuess || realWish)
               ? `<div class="wrapped-wish-compare">
                    <div class="wish-compare-col">
@@ -1139,14 +1204,32 @@ export function launchWrappedRevealShow({
           }
         </div>
       `;
+      return;
+    }
+
+    // SURPRISE INTERRUPTION SLIDE 2: 🤫 "HOV... VENT LIGE LIDT!" (POST-REVEAL EASTER EGG!)
+    if (slideType === "egg_reveal") {
+      const revEggs = revealEggsByName.get(st.name) || [];
+      const nextPerson = ordered[studentIdx + 1];
+      renderSurpriseEasterEggSlide({
+        eggs: revEggs,
+        teaseHeader: "Hov... vent lige lidt — der var én ting mere!",
+        nextLabel: nextPerson ? `Næste: ${nextPerson.displayName} →` : "🏆 Se Grand Finale →",
+        stepNum,
+        totalSteps,
+        studentFirstName: prof.firstName
+      });
     }
   }
 
   function triggerDrumrollThenReveal() {
+    const slides = getSlidesForStudent(ordered[studentIdx]);
+    const revealIndex = slides.indexOf("reveal");
+    const targetIdx = revealIndex >= 0 ? revealIndex : slideIdx + 1;
+
     if (isDrumrolling) {
-      // Clicking again skips straight to the reveal!
       clearScheduledTimers();
-      slideIdx = 5;
+      slideIdx = targetIdx;
       renderCurrentSlide();
       return;
     }
@@ -1161,7 +1244,7 @@ export function launchWrappedRevealShow({
     drumrollTimer = setTimeout(() => {
       isDrumrolling = false;
       overlay.classList.remove("is-drumrolling");
-      slideIdx = 5;
+      slideIdx = targetIdx;
       renderCurrentSlide();
     }, 2250);
   }
@@ -1178,11 +1261,12 @@ export function launchWrappedRevealShow({
       closeShow();
       return;
     }
-    if (slideIdx === 4) {
+    const slides = getSlidesForStudent(ordered[studentIdx]);
+    if (slides[slideIdx] === "guess") {
       triggerDrumrollThenReveal();
       return;
     }
-    if (slideIdx < 5) {
+    if (slideIdx < slides.length - 1) {
       slideIdx++;
       renderCurrentSlide();
     } else {
@@ -1198,7 +1282,7 @@ export function launchWrappedRevealShow({
     if (studentIdx < 0) return;
     if (studentIdx >= ordered.length) {
       studentIdx = ordered.length - 1;
-      slideIdx = 5;
+      slideIdx = getSlidesForStudent(ordered[studentIdx]).length - 1;
       renderCurrentSlide();
       return;
     }
@@ -1207,7 +1291,7 @@ export function launchWrappedRevealShow({
       renderCurrentSlide();
     } else if (studentIdx > 0) {
       studentIdx--;
-      slideIdx = 5;
+      slideIdx = getSlidesForStudent(ordered[studentIdx]).length - 1;
       renderCurrentSlide();
     } else {
       studentIdx = -1;
