@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=32";
-import { launchWrappedRevealShow } from "./revealShow.js?v=32";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=33";
+import { launchWrappedRevealShow } from "./revealShow.js?v=33";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=32";
+} from "./sound.js?v=33";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=32";
+} from "./snowman.js?v=33";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 32;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v32";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v32";
+const APP_VERSION_NUMBER = 33;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v33";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v33";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -799,16 +799,27 @@ async function saveCurrentUserProgress() {
 async function syncStudentRevealSummary() {
   if (!currentUser) return;
   const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
+  const excluded = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "excluded").map(([p]) => p);
   const nonEmptyNotes = {};
   Object.entries(currentUser.notes || {}).forEach(([p, n]) => { if (n && n.trim()) nonEmptyNotes[p] = n.trim(); });
+
+  const nowIso = new Date().toISOString();
+  const prevHistory = (myRevealNoteEntry && typeof myRevealNoteEntry.guessHistory === "object" && myRevealNoteEntry.guessHistory) || {};
+  const nextHistory = { ...prevHistory };
+  if (currentUser.topGuess && !nextHistory[currentUser.topGuess]) {
+    nextHistory[currentUser.topGuess] = nowIso;
+  }
 
   const revealEntry = {
     studentName: currentUser.name,
     topGuess: currentUser.topGuess || "",
+    guessHistory: nextHistory,
     suspects,
+    excluded,
     notes: nonEmptyNotes,
-    updatedAt: new Date().toISOString()
+    updatedAt: nowIso
   };
+  myRevealNoteEntry = { ...(myRevealNoteEntry || {}), ...revealEntry };
 
   if (isFirebaseConnected) {
     try {
@@ -6304,21 +6315,31 @@ async function handleFinalGuessSubmit(e) {
 
   const nowIso = new Date().toISOString();
   const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
+  const excluded = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "excluded").map(([p]) => p);
   const nonEmptyNotes = {};
   Object.entries(currentUser.notes || {}).forEach(([p, n]) => {
     if (n && n.trim()) nonEmptyNotes[p] = n.trim();
   });
 
+  const prevHistory = (myRevealNoteEntry && typeof myRevealNoteEntry.guessHistory === "object" && myRevealNoteEntry.guessHistory) || {};
+  const nextHistory = { ...prevHistory };
+  if (finalGuess && !nextHistory[finalGuess]) {
+    nextHistory[finalGuess] = nowIso;
+  }
+
   const revealPayload = {
     studentName: currentUser.name,
+    previousTopGuess: currentUser.topGuess || "",
     topGuess: finalGuess,
     finalGuess,
+    guessHistory: nextHistory,
     finalSubmitted: true,
     finalSubmittedAt: nowIso,
     receivedGifts: receivedGifts.slice(0, 240),
     nisseWords: nisseWords.slice(0, 160),
     guessedChristmasWish: guessedChristmasWish.slice(0, 180),
     suspects,
+    excluded,
     notes: nonEmptyNotes,
     updatedAt: nowIso
   };
@@ -6501,11 +6522,55 @@ async function handleSaveRevealPairings() {
   showAdminRevealToast(`✅ Nisse-fordeling gemt krypteret for ${count} elever — Showet er 100% klar!`);
 }
 
+async function fetchClassChatSnapshotForAdmin() {
+  if (isFirebaseConnected) {
+    try {
+      const { collection, getDocs } = firestoreApi;
+      const snap = await getDocs(collection(db, "nisse_class_chat"));
+      const list = [];
+      snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+  try {
+    const raw = localStorage.getItem(LOCAL_CLASS_CHAT_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function fetchActivityLogSnapshotForAdmin() {
+  if (adminActivityLog.length) return adminActivityLog;
+  if (isFirebaseConnected) {
+    try {
+      const { doc, getDoc } = firestoreApi;
+      const snap = await getDoc(doc(db, "nisse_meta", "activity_log"));
+      if (snap.exists() && Array.isArray(snap.data().events)) {
+        return snap.data().events;
+      }
+    } catch (_) {}
+    return [];
+  }
+  try {
+    const raw = localStorage.getItem(LOCAL_ACTIVITY_LOG_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 async function handleLaunchRevealShow() {
   playSound("reveal");
-  const allNotes = await fetchAllRevealNotesForAdmin();
+  const [allNotes, pairingsMap, activityEvents, classChatSnap] = await Promise.all([
+    fetchAllRevealNotesForAdmin(),
+    resolveAdminPairingsMapForShow(),
+    fetchActivityLogSnapshotForAdmin(),
+    fetchClassChatSnapshotForAdmin()
+  ]);
   const byName = new Map(allNotes.map((e) => [e.studentName, e]));
-  const pairingsMap = await resolveAdminPairingsMapForShow();
   const orderMode = document.getElementById("adminRevealOrderSelect")?.value || "chain";
 
   const activeStudents = classRoster
@@ -6516,12 +6581,17 @@ async function handleLaunchRevealShow() {
         name,
         displayName: getDisplayName(name),
         topGuess: entry.topGuess || "",
+        previousTopGuess: entry.previousTopGuess || "",
         finalGuess: entry.finalGuess || "",
+        guessHistory: entry.guessHistory || {},
         finalSubmitted: Boolean(entry.finalSubmitted),
         receivedGifts: entry.receivedGifts || "",
         nisseWords: entry.nisseWords || "",
         guessedChristmasWish: entry.guessedChristmasWish || "",
-        notes: entry.notes || {}
+        suspects: Array.isArray(entry.suspects) ? entry.suspects : [],
+        excluded: Array.isArray(entry.excluded) ? entry.excluded : [],
+        notes: entry.notes || {},
+        noteUpdatedAt: entry.updatedAt || ""
       };
     });
 
@@ -6533,6 +6603,8 @@ async function handleLaunchRevealShow() {
   launchWrappedRevealShow({
     students: activeStudents,
     recipientToSantaMap: pairingsMap,
+    activityEvents,
+    classChatMessages: classChatSnap,
     getPersonProfile,
     getDisplayName,
     getBaubleInitials,

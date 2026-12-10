@@ -657,6 +657,16 @@ export function playShowSfx(kind) {
     return;
   }
 
+  if (kind === "easter_egg") {
+    // Magical shimmering Zelda/Wrapped secret discovery chime!
+    const notes = [587.33, 739.99, 880.0, 1174.66, 1479.98];
+    notes.forEach((f, i) => {
+      playSynthTone(ctx, f, now + i * 0.065, 0.45, { type: "triangle", vol: 0.12, attack: 0.008 });
+      playSynthTone(ctx, f * 2, now + i * 0.065 + 0.015, 0.32, { type: "sine", vol: 0.055, attack: 0.006 });
+    });
+    return;
+  }
+
   if (kind === "finale") {
     stopRevealDrumroll();
     duckChristmasMusic(true, 2800);

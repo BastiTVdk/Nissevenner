@@ -5452,3 +5452,133 @@ h1, h2 {
   .wrapped-quote-box { padding: 20px 18px; }
   .reveal-duo-person { min-width: 150px; padding: 12px 14px; }
 }
+
+/* ============================================================================
+   🥚 v33: EASTER EGG BADGES & GRAND FINALE KLASSENS AWARDS WALL!
+   ============================================================================ */
+.wrapped-easter-eggs-row,
+.wrapped-reveal-eggs-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 820px;
+  margin: 10px auto 6px;
+}
+.wrapped-reveal-eggs-wrap {
+  margin: 0 auto 14px;
+}
+
+.wrapped-egg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  text-align: left;
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  animation: wrappedWordPop 0.5s cubic-bezier(0.2, 0.95, 0.3, 1.15) forwards;
+  animation-delay: var(--pop-delay, 250ms);
+  max-width: 380px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+.wrapped-egg-pill.reveal-egg {
+  max-width: 680px;
+  padding: 12px 18px;
+}
+.wrapped-egg-pill.tone-gold {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(180, 83, 9, 0.28));
+  border: 1.5px solid rgba(254, 240, 138, 0.65);
+}
+.wrapped-egg-pill.tone-purple {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(76, 29, 149, 0.36));
+  border: 1.5px solid rgba(216, 180, 254, 0.6);
+}
+.wrapped-egg-pill.tone-pink {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.26), rgba(157, 23, 77, 0.34));
+  border: 1.5px solid rgba(253, 164, 175, 0.62);
+}
+.wrapped-egg-pill.tone-ice {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(14, 116, 144, 0.34));
+  border: 1.5px solid rgba(125, 211, 252, 0.6);
+}
+
+.wrapped-egg-pill .egg-ico {
+  font-size: 1.55rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.wrapped-egg-pill .egg-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wrapped-egg-pill .egg-copy strong {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fef08a;
+}
+.wrapped-egg-pill .egg-copy span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.32;
+}
+
+/* Grand Finale Awards Trophy Wall */
+.wrapped-awards-wall {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1.5px solid rgba(254, 240, 138, 0.34);
+  text-align: left;
+}
+.wrapped-awards-heading {
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fde047;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.wrapped-awards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.wrapped-award-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  opacity: 0;
+  animation: wrappedWordPop 0.45s cubic-bezier(0.2, 0.95, 0.3, 1.15) forwards;
+  animation-delay: var(--pop-delay, 120ms);
+}
+.wrapped-award-tile .award-ico {
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+.wrapped-award-tile .award-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fde047;
+}
+.wrapped-award-tile .award-winner {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.2;
+}
+.wrapped-award-tile .award-sub {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.78);
+}
