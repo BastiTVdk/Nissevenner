@@ -6444,3 +6444,574 @@ h1, h2 {
   color: var(--text-muted);
   line-height: 1.35;
 }
+
+/* ============================================================================
+   ✨ v39: SPOTIFY WRAPPED 2026 KINETIC VISUAL OVERHAUL + 3D KA-CHING COIN PHYSICS!
+   ============================================================================ */
+
+/* 1) Morphing Animated Aurora Blobs behind Big Screen Show */
+.wrapped-aurora-bg {
+  position: fixed;
+  inset: -15%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  filter: blur(78px);
+  opacity: 0.62;
+}
+.wrapped-aurora-bg span {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+.wrapped-aurora-bg span:nth-child(1) {
+  width: 54vw;
+  height: 54vw;
+  top: -12%;
+  left: -10%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.55), transparent 68%);
+  animation: wrappedBlobDrift1 14s ease-in-out infinite alternate;
+}
+.wrapped-aurora-bg span:nth-child(2) {
+  width: 58vw;
+  height: 58vw;
+  bottom: -18%;
+  right: -12%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.55), transparent 68%);
+  animation: wrappedBlobDrift2 17s ease-in-out infinite alternate;
+}
+.wrapped-aurora-bg span:nth-child(3) {
+  width: 44vw;
+  height: 44vw;
+  top: 28%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.48), transparent 68%);
+  animation: wrappedBlobDrift3 12s ease-in-out infinite alternate;
+}
+@keyframes wrappedBlobDrift1 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(16vw, 12vh) scale(1.22); }
+}
+@keyframes wrappedBlobDrift2 {
+  0% { transform: translate(0, 0) scale(1.08); }
+  100% { transform: translate(-15vw, -14vh) scale(0.92); }
+}
+@keyframes wrappedBlobDrift3 {
+  0% { transform: translate(-8vw, 6vh) scale(0.95); }
+  100% { transform: translate(10vw, -10vh) scale(1.24); }
+}
+
+/* 2) Rotating Conic Spotlight Rays (Spotify Wrapped Stage Energy!) */
+.wrapped-beam-layer {
+  position: fixed;
+  inset: -45%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.16;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.24) 0deg 8deg,
+    transparent 8deg 24deg
+  );
+  animation: wrappedBeamSpin 38s linear infinite;
+}
+@keyframes wrappedBeamSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 3) Giant Kinetic Editorial Watermark Marquee (Signature Spotify Wrapped Backdrop!) */
+.wrapped-kinetic-marquee {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12vh 0;
+  overflow: hidden;
+  opacity: 0.068;
+  user-select: none;
+}
+.km-track {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  white-space: nowrap;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(4.2rem, 11vw, 9.5rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: #fff;
+  line-height: 0.9;
+  width: max-content;
+}
+.km-track-a {
+  transform: rotate(-4deg);
+  animation: kmScrollLeft 26s linear infinite;
+}
+.km-track-b {
+  transform: rotate(-4deg);
+  animation: kmScrollRight 30s linear infinite;
+}
+.km-dot {
+  color: #fde047;
+  font-size: 0.55em;
+}
+@keyframes kmScrollLeft {
+  0% { transform: rotate(-4deg) translateX(0); }
+  100% { transform: rotate(-4deg) translateX(-33.33%); }
+}
+@keyframes kmScrollRight {
+  0% { transform: rotate(-4deg) translateX(-33.33%); }
+  100% { transform: rotate(-4deg) translateX(0); }
+}
+
+/* 4) Live Dancing Audio Equalizer Bars in Top Brand Pill */
+.reveal-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wrapped-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 13px;
+}
+.wrapped-eq-bars i {
+  display: block;
+  width: 3px;
+  border-radius: 99px;
+  background: #fde047;
+  animation: wrappedEqBounce 0.72s ease-in-out infinite alternate;
+}
+.wrapped-eq-bars i:nth-child(1) { height: 6px; animation-delay: 0ms; }
+.wrapped-eq-bars i:nth-child(2) { height: 12px; animation-delay: 140ms; }
+.wrapped-eq-bars i:nth-child(3) { height: 8px; animation-delay: 280ms; }
+.wrapped-eq-bars i:nth-child(4) { height: 11px; animation-delay: 90ms; }
+@keyframes wrappedEqBounce {
+  0% { transform: scaleY(0.32); }
+  100% { transform: scaleY(1); }
+}
+
+/* 5) Kinetic Typography, 3D Slide Entrances & Holographic Shimmer Sweeps */
+.wrapped-slide-card {
+  position: relative;
+  animation: wrappedElasticSlideIn 0.58s cubic-bezier(0.18, 1.12, 0.32, 1) both;
+}
+@keyframes wrappedElasticSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wrapped-kicker {
+  animation: wrappedKickerGlide 0.46s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes wrappedKickerGlide {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.wrapped-hero-title,
+.wrapped-person-name,
+.wrapped-slide-heading,
+.wrapped-finale-title {
+  animation: wrappedHeadlinePop 0.62s cubic-bezier(0.16, 1.14, 0.3, 1) 80ms both;
+}
+@keyframes wrappedHeadlinePop {
+  0% { opacity: 0; transform: translateY(24px) scale(0.9); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+.wrapped-avatar-halo {
+  position: relative;
+  animation: wrappedAvatarFloat 3.6s ease-in-out infinite;
+}
+.wrapped-avatar-halo::before,
+.wrapped-avatar-halo::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(253, 224, 71, 0.55);
+  pointer-events: none;
+  animation: wrappedHaloSpin 16s linear infinite;
+}
+.wrapped-avatar-halo::after {
+  inset: -22px;
+  border: 2px solid rgba(56, 189, 248, 0.32);
+  border-top-color: #f472b6;
+  border-bottom-color: #fde047;
+  animation: wrappedHaloSpinRev 11s linear infinite;
+}
+@keyframes wrappedAvatarFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes wrappedHaloSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes wrappedHaloSpinRev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Holographic Sheen Sweep on Hero Cards, Quote Boxes & Verdict Stamps */
+.egg-hero-card,
+.wrapped-quote-box,
+.wrapped-guess-spotlight,
+.wrapped-verdict-stamp {
+  position: relative;
+  overflow: hidden;
+}
+.egg-hero-card::after,
+.wrapped-quote-box::after,
+.wrapped-guess-spotlight::after,
+.wrapped-verdict-stamp::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: -70%;
+  width: 52%;
+  height: 180%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  animation: wrappedHoloSweep 3.8s ease-in-out infinite;
+}
+@keyframes wrappedHoloSweep {
+  0%, 45% { left: -75%; opacity: 0; }
+  55% { opacity: 1; }
+  88%, 100% { left: 135%; opacity: 0; }
+}
+
+.wrapped-quote-box {
+  animation: wrappedQuoteTiltIn 0.62s cubic-bezier(0.18, 1.1, 0.3, 1) 140ms both;
+}
+@keyframes wrappedQuoteTiltIn {
+  0% { opacity: 0; transform: perspective(900px) rotateX(16deg) translateY(26px) scale(0.94); }
+  100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); }
+}
+
+/* Dramatic Neon Screen-Edge Heartbeat during Drumroll! */
+.reveal-show-overlay.is-drumrolling::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  box-shadow: inset 0 0 110px rgba(244, 63, 94, 0.72), inset 0 0 38px rgba(250, 204, 21, 0.65);
+  animation: drumrollEdgePulse 0.34s ease-in-out infinite alternate;
+}
+@keyframes drumrollEdgePulse {
+  0% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+.reveal-show-overlay.is-drumrolling .wrapped-guess-spotlight {
+  animation: drumrollHeartbeat 0.32s ease-in-out infinite alternate;
+}
+@keyframes drumrollHeartbeat {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.055); }
+}
+
+/* 6) PURE 3D SPINNING MEDALLION COIN PLUNGING OUT OF BIG SCREEN BOTTOM */
+.bigscreen-token-drop {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: bsCoinPlungeOut 1.8s cubic-bezier(0.36, 0.04, 0.72, 1) forwards !important;
+}
+.bs-token-medallion {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #facc15 42%, #b45309 100%);
+  border: 4px solid #fef08a;
+  box-shadow:
+    0 18px 46px rgba(250, 204, 21, 0.68),
+    inset 0 4px 10px rgba(255, 255, 255, 0.75),
+    inset 0 -6px 12px rgba(120, 53, 15, 0.55);
+}
+.bigscreen-token-drop.tone-pink .bs-token-medallion {
+  background: radial-gradient(circle at 32% 28%, #fce7f3 0%, #f472b6 42%, #be185d 100%);
+  border-color: #fbcfe8;
+  box-shadow: 0 18px 46px rgba(236, 72, 153, 0.68), inset 0 4px 10px rgba(255, 255, 255, 0.7);
+}
+.bigscreen-token-drop.tone-purple .bs-token-medallion {
+  background: radial-gradient(circle at 32% 28%, #f3e8ff 0%, #a855f7 42%, #581c87 100%);
+  border-color: #e9d5ff;
+  box-shadow: 0 18px 46px rgba(168, 85, 247, 0.68), inset 0 4px 10px rgba(255, 255, 255, 0.7);
+}
+.bigscreen-token-drop.tone-orange .bs-token-medallion {
+  background: radial-gradient(circle at 32% 28%, #ffedd5 0%, #fb923c 42%, #c2410c 100%);
+  border-color: #fed7aa;
+  box-shadow: 0 18px 46px rgba(249, 115, 22, 0.68), inset 0 4px 10px rgba(255, 255, 255, 0.7);
+}
+.bigscreen-token-drop.tone-ice .bs-token-medallion {
+  background: radial-gradient(circle at 32% 28%, #e0f2fe 0%, #38bdf8 42%, #0369a1 100%);
+  border-color: #bae6fd;
+  box-shadow: 0 18px 46px rgba(56, 189, 248, 0.68), inset 0 4px 10px rgba(255, 255, 255, 0.7);
+}
+.bs-token-sheen {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.72) 50%, transparent 70%);
+  animation: bsCoinGlint 0.9s ease-in-out infinite;
+}
+@keyframes bsCoinGlint {
+  0% { transform: translateX(-110%) rotate(15deg); }
+  100% { transform: translateX(110%) rotate(15deg); }
+}
+.bs-token-medallion .bs-token-ico {
+  position: relative;
+  z-index: 2;
+  font-size: 3rem;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.32));
+}
+.bs-token-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.85);
+  border: 1.5px solid rgba(254, 240, 138, 0.72);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+@keyframes bsCoinPlungeOut {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -62%) scale(0.35) rotateY(-180deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -46%) scale(1.16) rotateY(0deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(-50%, -42%) scale(1.04) rotateY(18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 66vh) scale(0.72) rotateY(360deg);
+  }
+}
+
+/* 7) PHONE TAKEOVER AURORA + ELASTIC SLIDE TRANSITIONS + PLUNGE-FROM-TOP KA-CHING COIN! */
+.pt-aurora-bg {
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(64px);
+  opacity: 0.55;
+}
+.pt-aurora-bg span {
+  position: absolute;
+  width: 75vw;
+  height: 75vw;
+  border-radius: 50%;
+}
+.pt-aurora-bg span:nth-child(1) {
+  top: -15%;
+  left: -15%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.48), transparent 68%);
+  animation: wrappedBlobDrift1 11s ease-in-out infinite alternate;
+}
+.pt-aurora-bg span:nth-child(2) {
+  bottom: -15%;
+  right: -15%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.5), transparent 68%);
+  animation: wrappedBlobDrift2 13s ease-in-out infinite alternate;
+}
+
+.phone-takeover-card.pt-phase-enter {
+  animation: ptCardElasticIn 0.48s cubic-bezier(0.18, 1.14, 0.3, 1) both;
+}
+@keyframes ptCardElasticIn {
+  0% { transform: scale(0.92) translateY(18px); opacity: 0.65; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.phone-takeover-card .pt-emoji {
+  animation: wrappedAvatarFloat 2.8s ease-in-out infinite;
+}
+
+/* Coin PHYSICALLY PLUNGING IN from ABOVE the top edge of the phone screen + KA-CHING shockwave! */
+.pt-incoming-token {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: ptCoinPlungeIn 2.15s cubic-bezier(0.22, 1.14, 0.34, 1) forwards !important;
+}
+.pt-coin-shockwave {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  width: 96px;
+  height: 96px;
+  margin-left: -48px;
+  margin-top: -48px;
+  border-radius: 50%;
+  border: 4px solid #fef08a;
+  box-shadow: 0 0 32px #fde047;
+  opacity: 0;
+  animation: ptShockwaveRing 0.85s ease-out 0.24s forwards;
+}
+@keyframes ptShockwaveRing {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.pt-incoming-medallion {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 28%, #fef9c3 0%, #facc15 44%, #b45309 100%);
+  border: 4px solid #fef08a;
+  box-shadow:
+    0 18px 46px rgba(250, 204, 21, 0.78),
+    inset 0 4px 10px rgba(255, 255, 255, 0.8),
+    inset 0 -6px 12px rgba(120, 53, 15, 0.55);
+}
+.pt-incoming-token.tone-orange .pt-incoming-medallion {
+  background: radial-gradient(circle at 30% 28%, #ffedd5 0%, #fb923c 44%, #c2410c 100%);
+  border-color: #fed7aa;
+  box-shadow: 0 18px 46px rgba(249, 115, 22, 0.78), inset 0 4px 10px rgba(255, 255, 255, 0.75);
+}
+.pt-incoming-token.tone-pink .pt-incoming-medallion {
+  background: radial-gradient(circle at 30% 28%, #fce7f3 0%, #f472b6 44%, #be185d 100%);
+  border-color: #fbcfe8;
+  box-shadow: 0 18px 46px rgba(236, 72, 153, 0.78), inset 0 4px 10px rgba(255, 255, 255, 0.75);
+}
+.pt-incoming-token.tone-purple .pt-incoming-medallion {
+  background: radial-gradient(circle at 30% 28%, #f3e8ff 0%, #a855f7 44%, #581c87 100%);
+  border-color: #e9d5ff;
+  box-shadow: 0 18px 46px rgba(168, 85, 247, 0.78), inset 0 4px 10px rgba(255, 255, 255, 0.75);
+}
+.pt-incoming-token.tone-ice .pt-incoming-medallion {
+  background: radial-gradient(circle at 30% 28%, #e0f2fe 0%, #38bdf8 44%, #0369a1 100%);
+  border-color: #bae6fd;
+  box-shadow: 0 18px 46px rgba(56, 189, 248, 0.78), inset 0 4px 10px rgba(255, 255, 255, 0.75);
+}
+.pt-incoming-ico {
+  position: relative;
+  z-index: 2;
+  font-size: 2.7rem;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+.pt-kaching-tag {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1008;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  box-shadow: 0 8px 22px rgba(250, 204, 21, 0.55);
+}
+.pt-incoming-title {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+@keyframes ptCoinPlungeIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -150px) scale(0.75) rotateY(-180deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 16dvh) scale(1.14) rotateY(0deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, 12dvh) scale(1.02) rotateY(12deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, 15dvh) scale(1) rotateY(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 76dvh) scale(0.32) rotateY(220deg);
+  }
+}
+
+.pt-dock-catch-bounce {
+  animation: ptDockBounce 0.52s cubic-bezier(0.2, 1.35, 0.35, 1) both;
+}
+@keyframes ptDockBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); box-shadow: 0 0 28px rgba(250, 204, 21, 0.72); }
+  100% { transform: scale(1); }
+}
+
+/* Mini Test Phone Simulator Plunge-From-Top Coin */
+.test-phone-screen {
+  position: relative;
+  overflow: hidden;
+}
+.pt-mini-plunge-coin {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -60px);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #d97706);
+  border: 2px solid #fef9c3;
+  color: #1c1008;
+  font-size: 0.68rem;
+  font-weight: 900;
+  box-shadow: 0 10px 26px rgba(250, 204, 21, 0.65);
+  animation: ptMiniCoinPlunge 1.65s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+.pt-mini-plunge-coin.tone-orange { background: linear-gradient(135deg, #fb923c, #ea580c); border-color: #fed7aa; color: #fff; }
+.pt-mini-plunge-coin.tone-pink { background: linear-gradient(135deg, #fb7185, #db2777); border-color: #fbcfe8; color: #fff; }
+.pt-mini-plunge-coin.tone-purple { background: linear-gradient(135deg, #a855f7, #6d28d9); border-color: #e9d5ff; color: #fff; }
+@keyframes ptMiniCoinPlunge {
+  0% { opacity: 0; transform: translate(-50%, -55px) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, 16px) scale(1.12); }
+  65% { opacity: 1; transform: translate(-50%, 14px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 245px) scale(0.4); }
+}

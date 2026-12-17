@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=38";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=38";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=39";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=39";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=38";
+} from "./sound.js?v=39";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=38";
+} from "./snowman.js?v=39";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 38;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v38";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v38";
+const APP_VERSION_NUMBER = 39;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v39";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v39";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
@@ -634,18 +634,33 @@ function spawnPhoneIncomingTokenDrop(tok) {
   const el = document.createElement("div");
   el.className = `pt-incoming-token tone-${tok.tone || "gold"}`;
   el.innerHTML = `
-    <div class="pt-incoming-coin">${tok.icon || "🪙"}</div>
-    <div class="pt-incoming-label">
-      <span>🪙 NY TOKEN FANGET!</span>
-      <strong>${escapeHtml(tok.title || "Pris")}</strong>
+    <div class="pt-coin-shockwave" aria-hidden="true"></div>
+    <div class="pt-incoming-medallion">
+      <span class="bs-token-sheen" aria-hidden="true"></span>
+      <span class="pt-incoming-ico">${tok.icon || "🪙"}</span>
     </div>
+    <div class="pt-kaching-tag">✨ KA-CHING!</div>
+    <div class="pt-incoming-title">${escapeHtml(tok.title || "Pris")}</div>
   `;
   layer.appendChild(el);
-  playSound("coin");
+
+  // Instant KA-CHING! audio + crisp haptic buzz as the coin plunges into the phone from the top!
+  playSound("kaching");
   try {
-    if (navigator.vibrate) navigator.vibrate([70, 35, 110]);
+    if (navigator.vibrate) navigator.vibrate([45, 35, 95, 30, 145]);
   } catch (_) {}
-  setTimeout(() => el.remove(), 2200);
+
+  // Bounce the trophy dock when the coin finishes plunging down into it!
+  setTimeout(() => {
+    const dock = document.getElementById("phoneTokenDock");
+    if (dock) {
+      dock.classList.remove("pt-dock-catch-bounce");
+      void dock.offsetWidth;
+      dock.classList.add("pt-dock-catch-bounce");
+    }
+  }, 1480);
+
+  setTimeout(() => el.remove(), 2250);
 }
 
 let selectedPhoneTokenId = "";
@@ -779,6 +794,9 @@ function applyStudentPhoneTakeover(liveState) {
   const ts = Number(liveState.pulseTs) || 0;
   if (ts && ts !== lastPhoneTakeoverPulseTs) {
     lastPhoneTakeoverPulseTs = ts;
+    card.classList.remove("pt-phase-enter");
+    void card.offsetWidth;
+    card.classList.add("pt-phase-enter");
     try {
       if (view.vibrate && navigator.vibrate) navigator.vibrate(view.vibrate);
     } catch (_) {}
@@ -787,7 +805,7 @@ function applyStudentPhoneTakeover(liveState) {
       playSound("win");
     } else if (liveState.phase === "drumroll") {
       playSound("suspect");
-    } else {
+    } else if (!newlyAdded.length) {
       playSound("pop");
     }
   }

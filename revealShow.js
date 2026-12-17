@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=38";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=38";
+} from "./sound.js?v=39";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=39";
 
 function esc(str) {
   return String(str ?? "")
@@ -1400,24 +1400,33 @@ export function launchWrappedRevealShow({
   if (testPhoneDock) testPhoneDock.classList.toggle("hidden", !isTestMode);
   overlay.classList.toggle("has-test-phone", Boolean(isTestMode));
 
-  // 🪙 Animate a glowing Award / Event Token physically dropping DOWN off the bottom of the big screen -> into their phone!
-  function spawnBigScreenTokenDrop({ icon = "🪙", title = "Pris", recipientDisplay = "", tone = "gold" }) {
+  // 🪙 Pure iconic 3D medallion coin plunging DOWN off the bottom of the big screen (zero hand-holding text!)
+  function spawnBigScreenTokenDrop({ icon = "🪙", title = "", tone = "gold" }) {
     const layer = document.getElementById("revealTokenDropLayer") || overlay;
     if (!layer) return;
     const node = document.createElement("div");
     node.className = `bigscreen-token-drop tone-${tone || "gold"}`;
     node.innerHTML = `
-      <div class="bs-token-coin">
+      <div class="bs-token-medallion">
+        <span class="bs-token-sheen" aria-hidden="true"></span>
         <span class="bs-token-ico">${icon}</span>
       </div>
-      <div class="bs-token-meta">
-        <span class="bs-token-title">${esc(title)}</span>
-        <span class="bs-token-dest">⬇️ Til ${esc(recipientDisplay || "telefonen")}</span>
-      </div>
+      ${title ? `<span class="bs-token-badge">${esc(title)}</span>` : ""}
     `;
     layer.appendChild(node);
-    const tm = setTimeout(() => node.remove(), 1950);
+    const tm = setTimeout(() => node.remove(), 1850);
     wordTimers.push(tm);
+  }
+
+  function updateKineticBackdrop(word) {
+    const el = document.getElementById("revealKineticMarquee");
+    if (!el) return;
+    const clean = String(word || "WRAPPED 2026").toUpperCase();
+    const row = Array.from({ length: 6 }, () => `<span>${esc(clean)}</span>`).join('<span class="km-dot">✦</span>');
+    el.innerHTML = `
+      <div class="km-track km-track-a">${row}</div>
+      <div class="km-track km-track-b">${row}</div>
+    `;
   }
 
   function collectSimTokensFromState(st) {
@@ -1439,6 +1448,8 @@ export function launchWrappedRevealShow({
       });
     }
   }
+
+  let lastSimKachingPulse = 0;
 
   function renderTestPhoneSimulator() {
     if (!isTestMode || !testPhoneDock || !lastEmittedState) return;
@@ -1471,29 +1482,34 @@ export function launchWrappedRevealShow({
     const isPreReveal = !["intro", "finale", "reveal", "egg_reveal"].includes(st.phase);
     const spoilerSafeHint =
       isPreReveal && (testSimRole === "secret_santa" || testSimRole === "accused")
-        ? `<div class="pt-mini-vib">🔒 0% spoiler: Hemmeligheden afsløres først på Afsløringen!</div>`
+        ? `<div class="pt-mini-vib">🔒 0% spoiler før afsløringen</div>`
         : "";
 
     const freshTokens = extractTokensForViewer(st, simCtx.viewerName);
     const collected = simTokensByRole[testSimRole] || [];
-    const dropBanner = freshTokens[0]
-      ? `<div class="pt-mini-token-drop tone-${freshTokens[0].tone || "gold"}"><span>${freshTokens[0].icon}</span> <strong>+1 Token: ${esc(freshTokens[0].title)}</strong></div>`
+    const dropCoinHtml = freshTokens[0]
+      ? `<div class="pt-mini-plunge-coin tone-${freshTokens[0].tone || "gold"}"><span>${freshTokens[0].icon}</span><strong>KA-CHING!</strong></div>`
       : "";
     const trayHtml = collected.length
-      ? `<div class="pt-mini-token-tray">${collected
+      ? `<div class="pt-mini-token-tray ${freshTokens[0] ? "pt-dock-catch-bounce" : ""}">${collected
           .slice(-5)
           .map((t) => `<span class="pt-mini-coin tone-${t.tone || "gold"}" title="${esc(t.title)}: ${esc(t.sub)}">${t.icon}</span>`)
           .join("")}<span class="pt-mini-tray-cnt">🪙 ${collected.length}</span></div>`
       : "";
 
+    if (freshTokens[0] && st.pulseTs && st.pulseTs !== lastSimKachingPulse) {
+      lastSimKachingPulse = st.pulseTs;
+      setTimeout(() => playSound("kaching"), 240);
+    }
+
     screenEl.className = `test-phone-screen ${view.themeCls} ${view.pulse ? "pt-pulse" : ""}`;
     screenEl.innerHTML = `
-      ${dropBanner}
+      ${dropCoinHtml}
       <div class="pt-mini-badge">${esc(view.badge)}</div>
       <div class="pt-mini-emoji">${view.emoji}</div>
       <div class="pt-mini-head">${esc(view.headline)}</div>
       <div class="pt-mini-sub">${esc(view.subline)}</div>
-      ${view.vibrate ? `<div class="pt-mini-vib">📳 Telefon vibrerer!</div>` : ""}
+      ${view.vibrate ? `<div class="pt-mini-vib">📳 Vibrerer!</div>` : ""}
       ${spoilerSafeHint}
       ${trayHtml}
     `;
@@ -1733,8 +1749,9 @@ export function launchWrappedRevealShow({
       fireShowConfetti("gold", 95);
       if (nextBtn) nextBtn.textContent = nextLabel;
       if (hintEl) {
-        hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🪙 Pris-token sendt ned til <strong>${esc(studentFirstName)}s</strong> telefon!`;
+        hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Pris til <strong>${esc(studentFirstName)}</strong>!`;
       }
+      updateKineticBackdrop(egg.title || "EASTER EGG");
 
       const awardToken = {
         id: `egg_${subjectName}_${egg.catId || `${phaseName}_${eggIdx}`}`,
@@ -1771,17 +1788,15 @@ export function launchWrappedRevealShow({
             <div class="egg-hero-title">${esc(egg.title)}</div>
             <div class="egg-hero-detail">${esc(egg.detail)}</div>
           </div>
-          <div class="egg-token-sent-pill">🪙 Pris-token sendt ned på ${esc(studentFirstName)}s telefon! ⬇️</div>
         </div>
       `;
 
-      // Launch the physical token drop off the bottom of the big screen!
+      // Launch the pure glowing coin drop off the bottom of the big screen!
       const dropTm = setTimeout(() => {
         if (!active) return;
         spawnBigScreenTokenDrop({
           icon: egg.icon || "🪙",
-          title: egg.title || "Pris",
-          recipientDisplay: studentFirstName,
+          title: egg.title || "",
           tone: egg.tone || "gold"
         });
       }, 260);
@@ -1795,6 +1810,7 @@ export function launchWrappedRevealShow({
     }
 
     setOverlayTheme("theme-egg-tease");
+    updateKineticBackdrop("VENT LIGE");
     playShowSfx("suspense_hit");
     if (nextBtn) nextBtn.textContent = "Afslør nu →";
     if (hintEl) {
@@ -1846,6 +1862,7 @@ export function launchWrappedRevealShow({
     // 1) INTRO GALA SLIDE
     if (studentIdx < 0) {
       setOverlayTheme("theme-intro");
+      updateKineticBackdrop("WRAPPED 2026");
       renderProgressSegments(1, 0);
       if (counterEl) counterEl.textContent = "Introduktion";
       if (prevBtn) prevBtn.disabled = true;
@@ -1898,6 +1915,7 @@ export function launchWrappedRevealShow({
     // 2) GRAND FINALE: KLASSENS WRAPPED OPSUMMERING
     if (studentIdx >= ordered.length) {
       setOverlayTheme("theme-finale");
+      updateKineticBackdrop("GRAND FINALE");
       renderProgressSegments(1, 0);
       if (counterEl) counterEl.textContent = "🏆 Grand Finale";
       if (prevBtn) prevBtn.disabled = false;
@@ -2053,6 +2071,7 @@ export function launchWrappedRevealShow({
     // SLIDE: SPOTLIGHT — NÆSTE PERSON PÅ SCENEN!
     if (slideType === "spotlight") {
       setOverlayTheme("theme-spotlight");
+      updateKineticBackdrop(prof.firstName || prof.displayName);
       playShowSfx("spotlight");
       const hasSpotEgg = String(slides[slideIdx + 1] || "").startsWith("egg_spotlight:");
       if (nextBtn) nextBtn.textContent = hasSpotEgg ? "Næste →" : "Se gaverne →";
@@ -2111,6 +2130,7 @@ export function launchWrappedRevealShow({
     // SLIDE: 🎁 HVAD HAR DU FÅET AF DIN NISSE?
     if (slideType === "gifts") {
       setOverlayTheme("theme-gifts");
+      updateKineticBackdrop("GAVER & SPOR");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Ord om nissen →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Gaver & drillerier fra den hemmelige nisse`;
@@ -2143,6 +2163,7 @@ export function launchWrappedRevealShow({
     // SLIDE: ✨ ORD DER BESKRIVER NISSEN + DETEKTIV-NOTER
     if (slideType === "words") {
       setOverlayTheme("theme-words");
+      updateKineticBackdrop("ORD OM NISSEN");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Juleønske-gæt →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Sådan beskriver ${esc(prof.firstName)} sin hemmelige nisse`;
@@ -2202,6 +2223,7 @@ export function launchWrappedRevealShow({
     // SLIDE: 🎄 HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL?
     if (slideType === "wish") {
       setOverlayTheme("theme-wish");
+      updateKineticBackdrop("JULEØNSKET");
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Se endeligt gæt →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Rammer ${esc(prof.firstName)} plet på nissens juleønske?`;
@@ -2237,6 +2259,7 @@ export function launchWrappedRevealShow({
     // SLIDE: 🎯 MIT ENDELIGE GÆT ER... (+ LIVE TROMMEHVIRVEL!)
     if (slideType === "guess") {
       setOverlayTheme("theme-guess");
+      updateKineticBackdrop("ENDELIGT GÆT");
       playShowSfx("suspense_hit");
       if (nextBtn) nextBtn.textContent = "🥁 AFSLØR NISSEN!";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Tryk <strong>Mellemrum</strong> eller klik <strong>AFSLØR NISSEN</strong> for trommehvirvel!`;
@@ -2269,8 +2292,7 @@ export function launchWrappedRevealShow({
           if (!active) return;
           spawnBigScreenTokenDrop({
             icon: "🎯",
-            title: "Blev gættet på!",
-            recipientDisplay: guessedProf.firstName || guessedProf.displayName,
+            title: "Gættet på!",
             tone: "orange"
           });
         }, 320);
@@ -2356,12 +2378,12 @@ export function launchWrappedRevealShow({
         tokens: revealTokens
       });
       if (realProf) {
+        updateKineticBackdrop(isCorrect ? "BULLSEYE!" : "PLOT TWIST!");
         const t1 = setTimeout(() => {
           if (!active) return;
           spawnBigScreenTokenDrop({
             icon: isCorrect ? "🏆" : "😱",
             title: isCorrect ? "Bullseye!" : "Plot Twist!",
-            recipientDisplay: prof.firstName,
             tone: isCorrect ? "gold" : "pink"
           });
         }, 280);
@@ -2370,11 +2392,12 @@ export function launchWrappedRevealShow({
           spawnBigScreenTokenDrop({
             icon: isCorrect ? "🎅" : "🥷",
             title: isCorrect ? "Afsløret Nisse!" : "Mester-Forklædning!",
-            recipientDisplay: realProf.firstName,
             tone: isCorrect ? "gold" : "purple"
           });
         }, 720);
         wordTimers.push(t1, t2);
+      } else {
+        updateKineticBackdrop("AFSLØRING");
       }
       if (nextBtn) {
         nextBtn.textContent = hasPostEgg

@@ -325,8 +325,58 @@ export function toggleSoundMute() {
   return isMuted;
 }
 
+export function playKachingSound() {
+  if (isMuted) return;
+  try {
+    const ctx = getShowAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1) "KA-" — Crisp mechanical cash-register latch + metallic coin clink
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = createNoiseBuffer(ctx, 0.08);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(3400, now);
+    bp.Q.setValueAtTime(2.6, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.24, now + 0.006);
+    ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.068);
+    noiseSrc.connect(bp);
+    bp.connect(ng);
+    ng.connect(ctx.destination);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + 0.075);
+
+    playSynthTone(ctx, 1174.66, now, 0.065, { type: "triangle", vol: 0.16, attack: 0.004 });
+    playSynthTone(ctx, 1567.98, now + 0.042, 0.075, { type: "triangle", vol: 0.17, attack: 0.004 });
+
+    // 2) "-CHING!!" — Bright sparkling golden register bell chord (C7 + E7 + G7 + C8 shimmer)
+    const chingAt = now + 0.088;
+    const harmonics = [
+      { f: 2093.0, vol: 0.19, dur: 0.62, type: "sine" },
+      { f: 2637.02, vol: 0.15, dur: 0.56, type: "sine" },
+      { f: 3135.96, vol: 0.13, dur: 0.52, type: "triangle" },
+      { f: 4186.01, vol: 0.09, dur: 0.48, type: "sine" },
+      { f: 5274.04, vol: 0.045, dur: 0.34, type: "sine" }
+    ];
+    harmonics.forEach((h, i) => {
+      playSynthTone(ctx, h.f, chingAt + i * 0.007, h.dur, {
+        type: h.type,
+        vol: h.vol,
+        attack: 0.004
+      });
+    });
+  } catch (_) {}
+}
+
 export function playSound(type) {
   if (isMuted) return;
+  if (type === "kaching") {
+    playKachingSound();
+    return;
+  }
   const def = STUDIO_SFX[type] || STUDIO_SFX.pop;
 
   const pool = initSfxPoolFor(STUDIO_SFX[type] ? type : "pop");
