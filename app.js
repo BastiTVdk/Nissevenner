@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=36";
-import { launchWrappedRevealShow, buildPhoneTakeoverView } from "./revealShow.js?v=36";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=37";
+import { launchWrappedRevealShow, buildPhoneTakeoverView } from "./revealShow.js?v=37";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=36";
+} from "./sound.js?v=37";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=36";
+} from "./snowman.js?v=37";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 36;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v36";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v36";
+const APP_VERSION_NUMBER = 37;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v37";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v37";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
