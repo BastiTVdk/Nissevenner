@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=38" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -264,10 +264,10 @@
       <!-- ✨ NY OPDATERING BANNER (Vises ved ny version & kan lukkes!) -->
       <div id="updateVersionBanner" class="update-version-banner hidden" role="status">
         <div class="update-banner-left">
-          <span class="update-version-pill">NYT • v37</span>
+          <span class="update-version-pill">NYT • v38</span>
           <div class="update-banner-text">
             <strong>Ny opdatering i Nissehuset!</strong>
-            <span>🥚 Easter Eggs popper nu op én efter én med endnu flere sjove kategorier (maks. 2 vindere!) & 100% spoiler-fri 📱 Live Telefon-Overtagelse!</span>
+            <span>🪙 Priser & "Blev gættet på!"-tokens falder nu direkte ned fra storskærmen og lander live på din telefon + færre gentagelser i showet!</span>
           </div>
         </div>
         <div class="update-banner-actions">
@@ -306,6 +306,9 @@
             🎯 Udfyld Endeligt Gæt →
           </button>
         </div>
+
+        <!-- 🪙 MINE AFSLØRINGS-TOKENS (Vises når du har fanget priser eller "blev gættet på!"-tokens i showet!) -->
+        <div id="homeShowTokensStrip" class="home-show-tokens-strip hidden"></div>
 
         <!-- #1 HOVEDFOKUS: STOR, REN NISSEVEN-MISSION -->
         <div id="homeMissionNormalCard" class="cabin-hero-card nisse-main-stage" style="margin-bottom: 28px;">
@@ -2225,6 +2228,7 @@
          ====================================================================== -->
     <div id="revealShowOverlay" class="reveal-show-overlay hidden" role="dialog" aria-modal="true" aria-label="Klassens Store Afslørings-Show">
       <canvas id="revealShowFxCanvas" class="reveal-show-fx-canvas" aria-hidden="true"></canvas>
+      <div id="revealTokenDropLayer" class="bigscreen-token-layer" aria-hidden="true"></div>
 
       <!-- Top Wrapped Progress Bars & Show Controls -->
       <div class="reveal-show-topbar">
@@ -2280,6 +2284,7 @@
          ====================================================================== -->
     <div id="phoneTakeoverOverlay" class="phone-takeover-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Afslørings-Show på din telefon">
       <div id="phoneTakeoverFloatLayer" class="pt-float-layer" aria-hidden="true"></div>
+      <div id="phoneTokenDropLayer" class="pt-token-drop-layer" aria-hidden="true"></div>
       <div id="phoneTakeoverCard" class="phone-takeover-card pt-theme-intro">
         <div class="pt-live-pill"><span class="pt-live-dot"></span> LIVE • STORSKÆRMS-SHOW</div>
         <div id="phoneTakeoverBadge" class="pt-badge">🎬 LIVE AFSLØRINGS-SHOW</div>
@@ -2290,6 +2295,10 @@
         <div id="phoneTakeoverCheerWrap" class="pt-cheer-wrap">
           <button id="phoneTakeoverCheerBtn" type="button" class="pt-cheer-btn">👏 Send Jubel! 🎉</button>
         </div>
+
+        <!-- 🪙 LIVE TROFÆ-HYLDEN PÅ ELEVENS TELEFON (Fanger priser & "Blev gættet på!"-tokens!) -->
+        <div id="phoneTokenDetailBar" class="pt-token-detail-bar hidden"></div>
+        <div id="phoneTokenDock" class="pt-token-dock hidden" aria-label="Dine fangede show-tokens"></div>
 
         <div class="pt-footer-note">🎄 Din telefon synkroniseres automatisk med storskærmen</div>
       </div>
@@ -2612,8 +2621,8 @@
          ====================================================================== -->
     <div id="whatsNewModal" class="modal-backdrop hidden">
       <div class="modal-card">
-        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 37</span>
-        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v37!</h2>
+        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 38</span>
+        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v38!</h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
           Afslørings-Showet har fået en kæmpe opgradering — nu følger alles telefoner med live!
         </p>
@@ -2716,9 +2725,9 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 37 (v37)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 38 (v38)</span>
       <span class="footer-dot">•</span>
-      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v37</button>
+      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v38</button>
     </footer>
   </main>
 
@@ -2746,6 +2755,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=37"></script>
+  <script type="module" src="./app.js?v=38"></script>
 </body>
 </html>

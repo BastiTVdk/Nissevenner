@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=37";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=37";
+} from "./sound.js?v=38";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=38";
 
 function esc(str) {
   return String(str ?? "")
@@ -1336,6 +1336,12 @@ export function buildPhoneTakeoverView(liveState, viewerCtx) {
   };
 }
 
+// Extract any show tokens dropped specifically for this viewer on the current slide (100% spoiler-free!)
+export function extractTokensForViewer(liveState, viewerName) {
+  if (!liveState || !viewerName || !Array.isArray(liveState.tokens)) return [];
+  return liveState.tokens.filter((t) => t && t.recipient === viewerName);
+}
+
 export function launchWrappedRevealShow({
   students,
   recipientToSantaMap,
@@ -1388,10 +1394,51 @@ export function launchWrappedRevealShow({
   let active = true;
   let lastEmittedState = null;
   let testSimRole = "subject"; // "subject" | "secret_santa" | "accused" | "audience"
+  const simTokensByRole = { subject: [], secret_santa: [], accused: [], audience: [] };
 
   if (testModePill) testModePill.classList.toggle("hidden", !isTestMode);
   if (testPhoneDock) testPhoneDock.classList.toggle("hidden", !isTestMode);
   overlay.classList.toggle("has-test-phone", Boolean(isTestMode));
+
+  // 🪙 Animate a glowing Award / Event Token physically dropping DOWN off the bottom of the big screen -> into their phone!
+  function spawnBigScreenTokenDrop({ icon = "🪙", title = "Pris", recipientDisplay = "", tone = "gold" }) {
+    const layer = document.getElementById("revealTokenDropLayer") || overlay;
+    if (!layer) return;
+    const node = document.createElement("div");
+    node.className = `bigscreen-token-drop tone-${tone || "gold"}`;
+    node.innerHTML = `
+      <div class="bs-token-coin">
+        <span class="bs-token-ico">${icon}</span>
+      </div>
+      <div class="bs-token-meta">
+        <span class="bs-token-title">${esc(title)}</span>
+        <span class="bs-token-dest">⬇️ Til ${esc(recipientDisplay || "telefonen")}</span>
+      </div>
+    `;
+    layer.appendChild(node);
+    const tm = setTimeout(() => node.remove(), 1950);
+    wordTimers.push(tm);
+  }
+
+  function collectSimTokensFromState(st) {
+    if (!isTestMode || !st || !Array.isArray(st.tokens) || !st.tokens.length) return;
+    const subName = st.subjectName || ordered[0]?.name || "Elev";
+    const fakeSanta = (subName && recipientToSantaMap[subName]) || "__FAKE_SANTA__";
+    const fakeAccused = st.guessedName && st.guessedName !== fakeSanta ? st.guessedName : "__FAKE_ACCUSED__";
+    const roleMatchers = {
+      subject: subName,
+      secret_santa: fakeSanta,
+      accused: fakeAccused
+    };
+    for (const [roleKey, targetName] of Object.entries(roleMatchers)) {
+      const matched = st.tokens.filter((t) => t && t.recipient === targetName);
+      matched.forEach((tok) => {
+        if (!simTokensByRole[roleKey].some((x) => x.id === tok.id)) {
+          simTokensByRole[roleKey].push(tok);
+        }
+      });
+    }
+  }
 
   function renderTestPhoneSimulator() {
     if (!isTestMode || !testPhoneDock || !lastEmittedState) return;
@@ -1427,14 +1474,28 @@ export function launchWrappedRevealShow({
         ? `<div class="pt-mini-vib">🔒 0% spoiler: Hemmeligheden afsløres først på Afsløringen!</div>`
         : "";
 
+    const freshTokens = extractTokensForViewer(st, simCtx.viewerName);
+    const collected = simTokensByRole[testSimRole] || [];
+    const dropBanner = freshTokens[0]
+      ? `<div class="pt-mini-token-drop tone-${freshTokens[0].tone || "gold"}"><span>${freshTokens[0].icon}</span> <strong>+1 Token: ${esc(freshTokens[0].title)}</strong></div>`
+      : "";
+    const trayHtml = collected.length
+      ? `<div class="pt-mini-token-tray">${collected
+          .slice(-5)
+          .map((t) => `<span class="pt-mini-coin tone-${t.tone || "gold"}" title="${esc(t.title)}: ${esc(t.sub)}">${t.icon}</span>`)
+          .join("")}<span class="pt-mini-tray-cnt">🪙 ${collected.length}</span></div>`
+      : "";
+
     screenEl.className = `test-phone-screen ${view.themeCls} ${view.pulse ? "pt-pulse" : ""}`;
     screenEl.innerHTML = `
+      ${dropBanner}
       <div class="pt-mini-badge">${esc(view.badge)}</div>
       <div class="pt-mini-emoji">${view.emoji}</div>
       <div class="pt-mini-head">${esc(view.headline)}</div>
       <div class="pt-mini-sub">${esc(view.subline)}</div>
       ${view.vibrate ? `<div class="pt-mini-vib">📳 Telefon vibrerer!</div>` : ""}
       ${spoilerSafeHint}
+      ${trayHtml}
     `;
 
     testPhoneDock.querySelectorAll("[data-sim-role]").forEach((btn) => {
@@ -1461,10 +1522,12 @@ export function launchWrappedRevealShow({
       eggRevealed: false,
       eggSeq: 0,
       eggTotal: 0,
+      tokens: [],
       pulseTs: Date.now(),
       ...partial
     };
     lastEmittedState = payload;
+    collectSimTokensFromState(payload);
     renderTestPhoneSimulator();
     if (typeof onStateBroadcast === "function") {
       try {
@@ -1646,6 +1709,7 @@ export function launchWrappedRevealShow({
     egg,
     eggIdx = 0,
     totalEggsInGroup = 1,
+    skipTease = false,
     teaseHeader,
     nextLabel,
     stepNum,
@@ -1660,24 +1724,6 @@ export function launchWrappedRevealShow({
     let revealedNow = false;
     const seqLabel = totalEggsInGroup > 1 ? ` • ${eggIdx + 1} AF ${totalEggsInGroup}` : "";
 
-    setOverlayTheme("theme-egg-tease");
-    playShowSfx("suspense_hit");
-    if (nextBtn) nextBtn.textContent = "Afslør nu →";
-    if (hintEl) {
-      hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Easter Egg${totalEggsInGroup > 1 ? ` (${eggIdx + 1}/${totalEggsInGroup})` : ""} opdaget hos <strong>${esc(studentFirstName)}</strong>!`;
-    }
-
-    emitShowState({
-      phase: phaseName,
-      subjectName,
-      subjectDisplay,
-      realNisseName: phaseName === "egg_reveal" ? realNisseName : "",
-      realNisseDisplay: phaseName === "egg_reveal" ? realNisseDisplay : "",
-      eggRevealed: false,
-      eggSeq: eggIdx + 1,
-      eggTotal: totalEggsInGroup
-    });
-
     const showRevealedState = () => {
       if (revealedNow || !active) return;
       revealedNow = true;
@@ -1686,6 +1732,19 @@ export function launchWrappedRevealShow({
       playShowSfx("easter_egg");
       fireShowConfetti("gold", 95);
       if (nextBtn) nextBtn.textContent = nextLabel;
+      if (hintEl) {
+        hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🪙 Pris-token sendt ned til <strong>${esc(studentFirstName)}s</strong> telefon!`;
+      }
+
+      const awardToken = {
+        id: `egg_${subjectName}_${egg.catId || `${phaseName}_${eggIdx}`}`,
+        recipient: subjectName,
+        icon: egg.icon || "🥚",
+        title: egg.title || "Hemmelig Pris",
+        sub: egg.detail || "",
+        tone: egg.tone || "gold",
+        kind: "award"
+      };
 
       emitShowState({
         phase: phaseName,
@@ -1699,21 +1758,59 @@ export function launchWrappedRevealShow({
         eggIcon: egg.icon || "🥚",
         eggLeadIn: egg.leadIn || "DU ER...",
         eggTitle: egg.title || "",
-        eggDetail: egg.detail || ""
+        eggDetail: egg.detail || "",
+        tokens: [awardToken]
       });
 
       stage.innerHTML = `
         <div class="wrapped-slide-card egg-surprise-revealed">
-          <div class="wrapped-kicker">🥚 HEMMELIGT EASTER EGG OPDAGET${seqLabel}!</div>
+          <div class="wrapped-kicker">🥚 PRIS & EASTER EGG${seqLabel}!</div>
           <div class="egg-lead-in">${esc(egg.leadIn || "DU ER...")}</div>
           <div class="egg-hero-card tone-${egg.tone || "gold"}">
             <div class="egg-hero-icon">${egg.icon}</div>
             <div class="egg-hero-title">${esc(egg.title)}</div>
             <div class="egg-hero-detail">${esc(egg.detail)}</div>
           </div>
+          <div class="egg-token-sent-pill">🪙 Pris-token sendt ned på ${esc(studentFirstName)}s telefon! ⬇️</div>
         </div>
       `;
+
+      // Launch the physical token drop off the bottom of the big screen!
+      const dropTm = setTimeout(() => {
+        if (!active) return;
+        spawnBigScreenTokenDrop({
+          icon: egg.icon || "🪙",
+          title: egg.title || "Pris",
+          recipientDisplay: studentFirstName,
+          tone: egg.tone || "gold"
+        });
+      }, 260);
+      wordTimers.push(dropTm);
     };
+
+    // If this is the 2nd+ award for the SAME student, skip "Hov... der var vist noget!" and pop straight in!
+    if (skipTease) {
+      showRevealedState();
+      return;
+    }
+
+    setOverlayTheme("theme-egg-tease");
+    playShowSfx("suspense_hit");
+    if (nextBtn) nextBtn.textContent = "Afslør nu →";
+    if (hintEl) {
+      hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Hemmeligt Easter Egg opdaget hos <strong>${esc(studentFirstName)}</strong>!`;
+    }
+
+    emitShowState({
+      phase: phaseName,
+      subjectName,
+      subjectDisplay,
+      realNisseName: phaseName === "egg_reveal" ? realNisseName : "",
+      realNisseDisplay: phaseName === "egg_reveal" ? realNisseDisplay : "",
+      eggRevealed: false,
+      eggSeq: eggIdx + 1,
+      eggTotal: totalEggsInGroup
+    });
 
     pendingEggRevealFn = showRevealedState;
 
@@ -1987,24 +2084,20 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SURPRISE INTERRUPTION SLIDE 1 (POPPER OP ÉN EFTER ÉN!): 👀 "HOV... DER VAR VIST NOGET!" -> "DU ER..."
+    // SURPRISE INTERRUPTION SLIDE 1 (POPPER OP ÉN EFTER ÉN — KUN "HOV..." FØRSTE GANG PR. ELEV!)
     if (slideType.startsWith("egg_spotlight:")) {
       const spotEggs = spotlightEggsByName.get(st.name) || [];
       const eggIdx = Number(slideType.split(":")[1]) || 0;
       const egg = spotEggs[eggIdx];
       if (!egg) return;
       const hasMoreSpotEggs = eggIdx < spotEggs.length - 1;
-      const teaseHeaders = [
-        "Hov... der var vist noget!",
-        "Hov... der var ÉN ting mere!",
-        "Og VENT lige — der var OGSÅ..."
-      ];
       renderSurpriseEasterEggSlide({
         egg,
         eggIdx,
         totalEggsInGroup: spotEggs.length,
-        teaseHeader: teaseHeaders[Math.min(eggIdx, teaseHeaders.length - 1)],
-        nextLabel: hasMoreSpotEggs ? "Næste Easter Egg →" : "Se gaverne →",
+        skipTease: eggIdx > 0,
+        teaseHeader: "Hov... der var vist noget!",
+        nextLabel: hasMoreSpotEggs ? "Næste Pris →" : "Se gaverne →",
         stepNum,
         totalSteps,
         studentFirstName: prof.firstName,
@@ -2149,13 +2242,40 @@ export function launchWrappedRevealShow({
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Tryk <strong>Mellemrum</strong> eller klik <strong>AFSLØR NISSEN</strong> for trommehvirvel!`;
 
       const guessedProf = finalGuess ? getPersonProfile(finalGuess) : null;
+      const guessTokens =
+        finalGuess && guessedProf
+          ? [
+              {
+                id: `guessed_${st.name}_on_${finalGuess}`,
+                recipient: finalGuess,
+                icon: "🎯",
+                title: "Blev gættet på!",
+                sub: `${prof.displayName} gættede på at DU var deres nisse!`,
+                tone: "orange",
+                kind: "guessed"
+              }
+            ]
+          : [];
       emitShowState({
         phase: "guess",
         subjectName: st.name,
         subjectDisplay: prof.displayName,
         guessedName: finalGuess,
-        guessedDisplay: guessedProf ? guessedProf.displayName : ""
+        guessedDisplay: guessedProf ? guessedProf.displayName : "",
+        tokens: guessTokens
       });
+      if (finalGuess && guessedProf) {
+        const gt = setTimeout(() => {
+          if (!active) return;
+          spawnBigScreenTokenDrop({
+            icon: "🎯",
+            title: "Blev gættet på!",
+            recipientDisplay: guessedProf.firstName || guessedProf.displayName,
+            tone: "orange"
+          });
+        }, 320);
+        wordTimers.push(gt);
+      }
       stage.innerHTML = `
         <div class="wrapped-slide-card guess-slide">
           <div class="wrapped-kicker">🎯 ØJEBLIKKET ALLE HAR VENTET PÅ</div>
@@ -2188,6 +2308,42 @@ export function launchWrappedRevealShow({
       const realProf = realNisse ? getPersonProfile(realNisse) : null;
       const nextPerson = ordered[studentIdx + 1];
       const hasPostEgg = String(slides[slideIdx + 1] || "").startsWith("egg_reveal:");
+      const revealTokens = [];
+      if (realProf) {
+        revealTokens.push({
+          id: `rev_sub_${st.name}`,
+          recipient: st.name,
+          icon: isCorrect ? "🏆" : "😱",
+          title: isCorrect ? "Bullseye!" : "Plot Twist!",
+          sub: isCorrect
+            ? `Du gættede rigtigt på ${realProf.displayName}!`
+            : `Din hemmelige nisse var ${realProf.displayName}!`,
+          tone: isCorrect ? "gold" : "pink",
+          kind: "reveal"
+        });
+        revealTokens.push({
+          id: `rev_santa_${realNisse}_for_${st.name}`,
+          recipient: realNisse,
+          icon: isCorrect ? "🎅" : "🥷",
+          title: isCorrect ? "Afsløret Nisse!" : "Mester-Forklædning!",
+          sub: isCorrect
+            ? `${prof.displayName} gennemskuede dig!`
+            : `Du narrede ${prof.displayName} hele december!`,
+          tone: isCorrect ? "gold" : "purple",
+          kind: "reveal"
+        });
+        if (finalGuess && finalGuess !== realNisse) {
+          revealTokens.push({
+            id: `rev_acc_${finalGuess}_from_${st.name}`,
+            recipient: finalGuess,
+            icon: "😅",
+            title: "Frifundet!",
+            sub: `${prof.displayName} gættede på dig — men det var ${realProf.displayName}!`,
+            tone: "ice",
+            kind: "reveal"
+          });
+        }
+      }
       emitShowState({
         phase: "reveal",
         subjectName: st.name,
@@ -2196,8 +2352,30 @@ export function launchWrappedRevealShow({
         guessedDisplay: finalGuess ? getDisplayName(finalGuess) : "",
         realNisseName: realNisse,
         realNisseDisplay: realProf ? realProf.displayName : "",
-        isCorrect
+        isCorrect,
+        tokens: revealTokens
       });
+      if (realProf) {
+        const t1 = setTimeout(() => {
+          if (!active) return;
+          spawnBigScreenTokenDrop({
+            icon: isCorrect ? "🏆" : "😱",
+            title: isCorrect ? "Bullseye!" : "Plot Twist!",
+            recipientDisplay: prof.firstName,
+            tone: isCorrect ? "gold" : "pink"
+          });
+        }, 280);
+        const t2 = setTimeout(() => {
+          if (!active) return;
+          spawnBigScreenTokenDrop({
+            icon: isCorrect ? "🎅" : "🥷",
+            title: isCorrect ? "Afsløret Nisse!" : "Mester-Forklædning!",
+            recipientDisplay: realProf.firstName,
+            tone: isCorrect ? "gold" : "purple"
+          });
+        }, 720);
+        wordTimers.push(t1, t2);
+      }
       if (nextBtn) {
         nextBtn.textContent = hasPostEgg
           ? "Næste →"
@@ -2299,7 +2477,7 @@ export function launchWrappedRevealShow({
       return;
     }
 
-    // SURPRISE INTERRUPTION SLIDE 2 (POPPER OP ÉN EFTER ÉN!): 🤫 "HOV... VENT LIGE LIDT!" (POST-REVEAL EASTER EGG!)
+    // SURPRISE INTERRUPTION SLIDE 2 (POPPER OP ÉN EFTER ÉN — INGEN GENTAGET "HOV..." FOR SAMME PERSON!)
     if (slideType.startsWith("egg_reveal:")) {
       const revEggs = revealEggsByName.get(st.name) || [];
       const eggIdx = Number(slideType.split(":")[1]) || 0;
@@ -2307,18 +2485,15 @@ export function launchWrappedRevealShow({
       if (!egg) return;
       const nextPerson = ordered[studentIdx + 1];
       const hasMoreRevEggs = eggIdx < revEggs.length - 1;
-      const teaseHeaders = [
-        "Hov... vent lige lidt — der var én ting mere!",
-        "Og LIGE en sidste hemmelighed...",
-        "Nej, vent — der var faktisk OGSÅ den her!"
-      ];
+      const alreadyHadEggOnSamePerson = eggIdx > 0 || (spotlightEggsByName.get(st.name) || []).length > 0;
       renderSurpriseEasterEggSlide({
         egg,
         eggIdx,
         totalEggsInGroup: revEggs.length,
-        teaseHeader: teaseHeaders[Math.min(eggIdx, teaseHeaders.length - 1)],
+        skipTease: alreadyHadEggOnSamePerson,
+        teaseHeader: "Hov... vent lige lidt — der var noget helt særligt!",
         nextLabel: hasMoreRevEggs
-          ? "Næste Easter Egg →"
+          ? "Næste Pris →"
           : nextPerson
           ? `Næste: ${nextPerson.displayName} →`
           : "🏆 Se Grand Finale →",

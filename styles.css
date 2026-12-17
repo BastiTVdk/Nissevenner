@@ -6041,3 +6041,406 @@ h1, h2 {
   background: radial-gradient(circle at 50% 20%, rgba(250, 204, 21, 0.52), transparent 64%), linear-gradient(145deg, #1e1b4b 0%, #064e3b 50%, #7c2d12 100%);
   border-color: #fde047;
 }
+
+/* ============================================================================
+   🪙 v38: BIG-SCREEN TOKEN DROP -> LANDS LIVE IN STUDENT PHONE TROPHY DOCK!
+   ============================================================================ */
+.bigscreen-token-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+}
+
+.bigscreen-token-drop {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px 10px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.96), rgba(217, 119, 6, 0.96));
+  border: 2.5px solid #fef08a;
+  color: #1c1008;
+  box-shadow: 0 18px 46px rgba(250, 204, 21, 0.55), 0 0 0 6px rgba(250, 204, 21, 0.2);
+  animation: bsTokenDropOut 1.85s cubic-bezier(0.32, 0.08, 0.68, 1) forwards;
+}
+.bigscreen-token-drop.tone-pink {
+  background: linear-gradient(135deg, #fb7185, #db2777);
+  border-color: #fbcfe8;
+  color: #fff;
+  box-shadow: 0 18px 46px rgba(236, 72, 153, 0.55), 0 0 0 6px rgba(236, 72, 153, 0.22);
+}
+.bigscreen-token-drop.tone-purple {
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
+  border-color: #e9d5ff;
+  color: #fff;
+  box-shadow: 0 18px 46px rgba(168, 85, 247, 0.55), 0 0 0 6px rgba(168, 85, 247, 0.22);
+}
+.bigscreen-token-drop.tone-orange {
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+  border-color: #fed7aa;
+  color: #fff;
+  box-shadow: 0 18px 46px rgba(249, 115, 22, 0.55), 0 0 0 6px rgba(249, 115, 22, 0.22);
+}
+.bigscreen-token-drop.tone-ice {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border-color: #bae6fd;
+  color: #fff;
+  box-shadow: 0 18px 46px rgba(56, 189, 248, 0.55), 0 0 0 6px rgba(56, 189, 248, 0.22);
+}
+
+.bs-token-coin {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.26);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  flex-shrink: 0;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.55);
+}
+.bs-token-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.2;
+}
+.bs-token-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.bs-token-dest {
+  font-size: 0.74rem;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+@keyframes bsTokenDropOut {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -70%) scale(0.45) rotate(-14deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1) rotate(3deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(-50%, -44%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 62vh) scale(0.72) rotate(12deg);
+  }
+}
+
+.egg-token-sent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.18);
+  border: 1.5px solid rgba(254, 240, 138, 0.6);
+  color: #fef08a;
+  font-size: 0.84rem;
+  font-weight: 800;
+  animation: wrappedWordPop 0.45s ease both;
+}
+
+/* 📱 INCOMING TOKEN FALLING FROM TOP OF STUDENT PHONE SCREEN */
+.pt-token-drop-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.pt-incoming-token {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -120%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #d97706);
+  border: 2px solid #fef9c3;
+  color: #1c1008;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(250, 204, 21, 0.65);
+  animation: ptTokenDropIn 2.1s cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
+}
+.pt-incoming-token.tone-orange {
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+  border-color: #fed7aa;
+  color: #fff;
+}
+.pt-incoming-token.tone-pink {
+  background: linear-gradient(135deg, #fb7185, #db2777);
+  border-color: #fbcfe8;
+  color: #fff;
+}
+.pt-incoming-token.tone-purple {
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
+  border-color: #e9d5ff;
+  color: #fff;
+}
+.pt-incoming-token.tone-ice {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border-color: #bae6fd;
+  color: #fff;
+}
+
+.pt-incoming-coin {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+.pt-incoming-label {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.2;
+}
+.pt-incoming-label span {
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+.pt-incoming-label strong {
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+@keyframes ptTokenDropIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -120%) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 14dvh) scale(1.06);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, 16dvh) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 72dvh) scale(0.45);
+  }
+}
+
+/* Live Phone Token Trophy Dock */
+.pt-token-detail-bar {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.44);
+  border: 1px solid rgba(254, 240, 138, 0.4);
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: rgba(255, 255, 255, 0.94);
+  text-align: left;
+}
+.pt-token-dock {
+  width: 100%;
+  margin-top: 4px;
+  margin-bottom: 24px;
+  padding: 10px 10px 8px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.pt-dock-header {
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #fde047;
+  margin-bottom: 7px;
+}
+.pt-dock-coins {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pt-dock-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(254, 240, 138, 0.5);
+  background: rgba(250, 204, 21, 0.16);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.pt-dock-coin.tone-orange {
+  border-color: rgba(253, 186, 116, 0.6);
+  background: rgba(249, 115, 22, 0.22);
+}
+.pt-dock-coin.tone-pink {
+  border-color: rgba(249, 168, 212, 0.6);
+  background: rgba(236, 72, 153, 0.22);
+}
+.pt-dock-coin.tone-purple {
+  border-color: rgba(216, 180, 254, 0.6);
+  background: rgba(168, 85, 247, 0.24);
+}
+.pt-dock-coin.tone-ice {
+  border-color: rgba(125, 211, 252, 0.6);
+  background: rgba(56, 189, 248, 0.2);
+}
+.pt-dock-coin.selected {
+  transform: scale(1.06);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+.pt-coin-ico {
+  font-size: 0.95rem;
+}
+.pt-coin-lbl {
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mini Test Phone Simulator Token Banner & Tray */
+.pt-mini-token-drop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #d97706);
+  color: #1c1008;
+  font-size: 0.66rem;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  animation: wrappedWordPop 0.38s ease both;
+}
+.pt-mini-token-drop.tone-orange {
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+  color: #fff;
+}
+.pt-mini-token-drop.tone-pink {
+  background: linear-gradient(135deg, #fb7185, #db2777);
+  color: #fff;
+}
+.pt-mini-token-drop.tone-purple {
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
+  color: #fff;
+}
+.pt-mini-token-tray {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(254, 240, 138, 0.38);
+}
+.pt-mini-coin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(250, 204, 21, 0.22);
+  border: 1px solid rgba(254, 240, 138, 0.6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+}
+.pt-mini-tray-cnt {
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #fde047;
+  margin-left: 2px;
+}
+
+/* Home Page Persistent Show-Tokens Showcase (Visible After Show!) */
+.home-show-tokens-strip {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 65% 90% at 0% 0%, rgba(250, 204, 21, 0.16), transparent 65%),
+    rgba(16, 23, 38, 0.82);
+  border: 1px solid rgba(250, 228, 168, 0.38);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+.home-tokens-head {
+  margin-bottom: 12px;
+}
+.home-tokens-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.home-token-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(250, 228, 168, 0.3);
+}
+.home-token-card.tone-orange { border-color: rgba(253, 186, 116, 0.45); }
+.home-token-card.tone-pink { border-color: rgba(249, 168, 212, 0.45); }
+.home-token-card.tone-purple { border-color: rgba(216, 180, 254, 0.45); }
+.home-token-card.tone-ice { border-color: rgba(125, 211, 252, 0.45); }
+.home-token-coin {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(217, 119, 6, 0.25));
+  border: 1.5px solid rgba(254, 240, 138, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+.home-token-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.home-token-copy strong {
+  font-size: 0.84rem;
+  color: #fff;
+}
+.home-token-copy span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}

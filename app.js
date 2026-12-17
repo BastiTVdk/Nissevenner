@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=37";
-import { launchWrappedRevealShow, buildPhoneTakeoverView } from "./revealShow.js?v=37";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=38";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=38";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=37";
+} from "./sound.js?v=38";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=37";
+} from "./snowman.js?v=38";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,10 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 37;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v37";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v37";
+const APP_VERSION_NUMBER = 38;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v38";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v38";
+const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -583,6 +584,144 @@ function spawnPhoneCheerBurst() {
   } catch (_) {}
 }
 
+function getMyShowTokensStorageKey() {
+  return currentUser?.name ? `${SHOW_TOKENS_STORAGE_PREFIX}${currentUser.name}` : "";
+}
+
+function getMyShowTokens() {
+  const k = getMyShowTokensStorageKey();
+  if (!k) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(k) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function addMyShowTokens(incoming) {
+  const k = getMyShowTokensStorageKey();
+  if (!k || !Array.isArray(incoming) || !incoming.length) return [];
+  const existing = getMyShowTokens();
+  const added = [];
+  incoming.forEach((tok) => {
+    if (!tok || !tok.id) return;
+    if (!existing.some((x) => x.id === tok.id)) {
+      const clean = {
+        id: String(tok.id),
+        icon: String(tok.icon || "🪙"),
+        title: String(tok.title || "Pris"),
+        sub: String(tok.sub || ""),
+        tone: String(tok.tone || "gold"),
+        kind: String(tok.kind || "award"),
+        caughtAt: Date.now()
+      };
+      existing.push(clean);
+      added.push(clean);
+    }
+  });
+  if (added.length) {
+    try {
+      localStorage.setItem(k, JSON.stringify(existing.slice(-24)));
+    } catch (_) {}
+  }
+  return added;
+}
+
+function spawnPhoneIncomingTokenDrop(tok) {
+  const layer = document.getElementById("phoneTokenDropLayer");
+  if (!layer || !tok) return;
+  const el = document.createElement("div");
+  el.className = `pt-incoming-token tone-${tok.tone || "gold"}`;
+  el.innerHTML = `
+    <div class="pt-incoming-coin">${tok.icon || "🪙"}</div>
+    <div class="pt-incoming-label">
+      <span>🪙 NY TOKEN FANGET!</span>
+      <strong>${escapeHtml(tok.title || "Pris")}</strong>
+    </div>
+  `;
+  layer.appendChild(el);
+  playSound("coin");
+  try {
+    if (navigator.vibrate) navigator.vibrate([70, 35, 110]);
+  } catch (_) {}
+  setTimeout(() => el.remove(), 2200);
+}
+
+let selectedPhoneTokenId = "";
+
+function renderPhoneTokenDock() {
+  const dock = document.getElementById("phoneTokenDock");
+  const detailBar = document.getElementById("phoneTokenDetailBar");
+  if (!dock) return;
+  const tokens = getMyShowTokens();
+  if (!tokens.length) {
+    dock.classList.add("hidden");
+    detailBar?.classList.add("hidden");
+    return;
+  }
+  dock.classList.remove("hidden");
+  dock.innerHTML = `
+    <div class="pt-dock-header">🪙 Dine Show-Tokens (${tokens.length}) • Tryk på en for at se</div>
+    <div class="pt-dock-coins">
+      ${tokens
+        .map(
+          (t) => `
+          <button type="button" class="pt-dock-coin tone-${escapeHtml(t.tone || "gold")} ${selectedPhoneTokenId === t.id ? "selected" : ""}" data-show-token-id="${escapeHtml(t.id)}" title="${escapeHtml(t.title)}">
+            <span class="pt-coin-ico">${t.icon}</span>
+            <span class="pt-coin-lbl">${escapeHtml(t.title)}</span>
+          </button>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+
+  if (detailBar) {
+    const activeTok = tokens.find((t) => t.id === selectedPhoneTokenId) || null;
+    if (activeTok) {
+      detailBar.classList.remove("hidden");
+      detailBar.innerHTML = `<strong>${activeTok.icon} ${escapeHtml(activeTok.title)}</strong> — ${escapeHtml(activeTok.sub || "Fanget live i Afslørings-Showet!")}`;
+    } else {
+      detailBar.classList.add("hidden");
+    }
+  }
+}
+
+function renderHomeShowTokensStrip() {
+  const el = document.getElementById("homeShowTokensStrip");
+  if (!el) return;
+  const tokens = getMyShowTokens();
+  if (!tokens.length || !currentUser) {
+    el.classList.add("hidden");
+    return;
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = `
+    <div class="home-tokens-head">
+      <div>
+        <span class="kicker-label" style="color: #fde047; margin-bottom: 2px;">🪙 Fanget Live I Afslørings-Showet</span>
+        <h3 style="font-size: 1.08rem; color: #fff; margin: 0;">Dine Show-Tokens & Priser (${tokens.length})</h3>
+      </div>
+    </div>
+    <div class="home-tokens-grid">
+      ${tokens
+        .map(
+          (t) => `
+          <div class="home-token-card tone-${escapeHtml(t.tone || "gold")}">
+            <div class="home-token-coin">${t.icon}</div>
+            <div class="home-token-copy">
+              <strong>${escapeHtml(t.title)}</strong>
+              <span>${escapeHtml(t.sub || "")}</span>
+            </div>
+          </div>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 function applyStudentPhoneTakeover(liveState) {
   const overlay = document.getElementById("phoneTakeoverOverlay");
   const card = document.getElementById("phoneTakeoverCard");
@@ -599,8 +738,21 @@ function applyStudentPhoneTakeover(liveState) {
 
   if (!shouldTakeOver) {
     overlay.classList.add("hidden");
+    renderHomeShowTokensStrip();
     return;
   }
+
+  // Catch any new tokens dropped specifically for this student!
+  const incomingForMe = extractTokensForViewer(liveState, currentUser.name);
+  const newlyAdded = addMyShowTokens(incomingForMe);
+  if (newlyAdded.length) {
+    selectedPhoneTokenId = newlyAdded[newlyAdded.length - 1].id;
+    newlyAdded.forEach((tok, idx) => {
+      setTimeout(() => spawnPhoneIncomingTokenDrop(tok), idx * 450);
+    });
+    renderHomeShowTokensStrip();
+  }
+  renderPhoneTokenDock();
 
   const view = buildPhoneTakeoverView(liveState, {
     viewerName: currentUser.name,
@@ -1607,6 +1759,7 @@ function enterAuthenticatedApp() {
   subscribeToShopStock();
   subscribeToShopConfig();
   subscribeToChats();
+  renderHomeShowTokensStrip();
   applyStudentPhoneTakeover(shopConfigData.liveShowState);
   updateNotificationButtonUI();
   startPresenceHeartbeat();
@@ -8718,6 +8871,14 @@ function attachEventListeners() {
     showAdminRevealToast("🔓 Alle elevers telefoner er nu frigivet igen!");
   });
   document.getElementById("phoneTakeoverCheerBtn")?.addEventListener("click", spawnPhoneCheerBurst);
+  document.getElementById("phoneTokenDock")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-show-token-id]");
+    if (!btn) return;
+    const tid = btn.getAttribute("data-show-token-id") || "";
+    selectedPhoneTokenId = selectedPhoneTokenId === tid ? "" : tid;
+    playSound("pop");
+    renderPhoneTokenDock();
+  });
   window.addEventListener("storage", (ev) => {
     if (ev.key === LOCAL_SHOP_CONFIG_KEY && ev.newValue) {
       try {
