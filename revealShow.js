@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=34";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems } from "./snowman.js?v=34";
+} from "./sound.js?v=36";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=36";
 
 function esc(str) {
   return String(str ?? "")
@@ -37,7 +37,39 @@ function formatDayMonthDK(isoStr) {
   return d.toLocaleDateString("da-DK", { day: "numeric", month: "short" });
 }
 
-function computeClassWrappedEasterEggs({
+// STRICT RULE: If MORE THAN 2 students have the same thing/category, DO NOT MENTION IT AT ALL!
+const MAX_SHARED_ALLOWED = 2;
+
+const FUN_STYLE_ITEM_IDS = new Set([
+  "hat_purple_knit",
+  "bt_purple_knit",
+  "ah_purple_knit",
+  "hand_booster",
+  "ap_booster",
+  "outfit_glitter_undies",
+  "br_glitter_undies",
+  "ar_glitter_undies",
+  "hat_traffic_cone",
+  "bt_traffic_cone",
+  "hat_viking",
+  "hat_soda_helm",
+  "face_tape_glasses",
+  "face_monocle",
+  "hand_sausage_roll",
+  "hand_rubber_duck",
+  "ap_rubber_duck",
+  "hand_skateboard"
+]);
+
+function findItemMetaById(itemId) {
+  for (const list of Object.values(SNOWMAN_CATALOG)) {
+    const found = (list || []).find((it) => it && it.id === itemId);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function computeClassWrappedEasterEggs({
   students,
   recipientToSantaMap,
   activityEvents = [],
@@ -48,25 +80,80 @@ function computeClassWrappedEasterEggs({
   const santaCatalogById = new Map(getSantaMarketCatalogItems().map((it) => [it.id, it]));
   const statsByName = new Map();
 
+  // 1) Count how many classmates guessed each person as their Secret Santa!
+  const timesGuessedMap = new Map();
+  students.forEach((st) => {
+    const g = st.finalGuess || st.topGuess || "";
+    if (g) timesGuessedMap.set(g, (timesGuessedMap.get(g) || 0) + 1);
+  });
+
+  // 2) Count how many students own each non-starter item across the entire class!
+  const itemOwnersMap = new Map();
+  students.forEach((st) => {
+    const prof = getPersonProfile(st.name);
+    const owned = Array.isArray(prof.snowman?.unlockedItems) ? prof.snowman.unlockedItems : [];
+    const seen = new Set();
+    owned.forEach((id) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const meta = findItemMetaById(id);
+      if (!meta || meta.starter || meta.calendarOnly) return;
+      if (!itemOwnersMap.has(id)) itemOwnersMap.set(id, []);
+      itemOwnersMap.get(id).push(st.name);
+    });
+  });
+
   students.forEach((st) => {
     const prof = getPersonProfile(st.name);
     const sm = prof.snowman;
     const owned = Array.isArray(sm.unlockedItems) ? sm.unlockedItems : [];
+    const unlockedFigs = Array.isArray(sm.unlockedFigures) ? sm.unlockedFigures : [];
     const relicsCount = owned.filter((id) => String(id).startsWith("relic_day")).length;
-    const ownedSantaTreasures = owned.map((id) => santaCatalogById.get(id)).filter(Boolean);
+    // ONLY count Santa treasures / fun items that AT MOST 2 students in the class own!
+    const rareSantaTreasures = owned
+      .filter((id) => santaCatalogById.has(id) && (itemOwnersMap.get(id)?.length || 0) <= MAX_SHARED_ALLOWED)
+      .map((id) => ({ item: santaCatalogById.get(id), ownersCount: itemOwnersMap.get(id)?.length || 1 }));
+    const rareFunItems = owned
+      .filter((id) => FUN_STYLE_ITEM_IDS.has(id) && (itemOwnersMap.get(id)?.length || 0) <= MAX_SHARED_ALLOWED)
+      .map((id) => ({ item: findItemMetaById(id), ownersCount: itemOwnersMap.get(id)?.length || 1 }))
+      .filter((x) => x.item);
+    const rareLucia = ["lim_dec13_lucia_gold", "lim_dec13_lucia"]
+      .filter((id) => owned.includes(id) && (itemOwnersMap.get(id)?.length || 0) <= MAX_SHARED_ALLOWED)
+      .map((id) => ({ item: findItemMetaById(id), ownersCount: itemOwnersMap.get(id)?.length || 1 }))
+      .filter((x) => x.item);
+
     const regMs = prof.registeredAt ? Date.parse(prof.registeredAt) : NaN;
+    const wishLen = `${prof.wishNote || ""} ${prof.christmasWish || ""}`.trim().length;
+    const likesLen = String(prof.likesText || "").trim().length;
+    const giftDescLen = String(st.receivedGifts || "").trim().length;
+    const descWords = splitDescriptorWords(st.nisseWords);
+    const guessHistoryKeys = st.guessHistory && typeof st.guessHistory === "object" ? Object.keys(st.guessHistory) : [];
 
     const entry = {
+      st,
       name: st.name,
       displayName: st.displayName,
       prof,
+      sm,
       xp: Number(sm.xp) || 0,
       points: Number(sm.points) || 0,
       wardrobeCount: owned.length,
       relicsCount,
-      ownedSantaTreasures,
+      rareSantaTreasures,
+      rareFunItems,
+      rareLucia,
+      hasSantaFig: unlockedFigs.includes("santa"),
+      hasLuxuryFig: unlockedFigs.includes("nisse") || unlockedFigs.includes("nissepige"),
       quizStreak: Number(sm.quizStreak) || 0,
       notesCount: Object.keys(st.notes || {}).filter((k) => String(st.notes[k] || "").trim()).length,
+      suspectsCount: Array.isArray(st.suspects) ? st.suspects.length : 0,
+      excludedCount: Array.isArray(st.excluded) ? st.excluded.filter((x) => x !== st.name).length : 0,
+      guessChangesCount: guessHistoryKeys.length,
+      timesGuessedByOthers: timesGuessedMap.get(st.name) || 0,
+      wishLen,
+      likesLen,
+      giftDescLen,
+      descWordsCount: descWords.length,
       regMs: Number.isFinite(regMs) ? regMs : null,
       nightCount: 0,
       nightSampleClock: "",
@@ -79,7 +166,6 @@ function computeClassWrappedEasterEggs({
       correctGuessIso: ""
     };
 
-    // Check profile lastLoginAt / lastSeenAt for late-night activity too
     [prof.lastLoginAt, prof.lastSeenAt, prof.registeredAt].forEach((iso) => {
       if (!iso) return;
       const d = new Date(iso);
@@ -94,7 +180,6 @@ function computeClassWrappedEasterEggs({
       }
     });
 
-    // Check earliest correct guess timestamp
     const realNisse = recipientToSantaMap[st.name] || "";
     const finalGuess = st.finalGuess || st.topGuess || "";
     if (realNisse && finalGuess === realNisse) {
@@ -109,7 +194,7 @@ function computeClassWrappedEasterEggs({
     statsByName.set(st.name, entry);
   });
 
-  // Tally Live Server Activity Log events per student
+  // Tally Live Server Activity Log events
   (activityEvents || []).forEach((ev) => {
     const rec = statsByName.get(ev.actor);
     if (!rec) return;
@@ -120,7 +205,6 @@ function computeClassWrappedEasterEggs({
       const h = d.getHours();
       if (h >= 23 || h < 5) {
         rec.nightCount += 1;
-        // Prefer deepest night hour (00:00..04:59) as funny sample clock
         if (!rec.nightSampleClock || (h >= 0 && h < 5)) {
           rec.nightSampleClock = formatClockHHMM(d);
         }
@@ -131,7 +215,7 @@ function computeClassWrappedEasterEggs({
     }
   });
 
-  // Tally Klasse-Chat messages per student
+  // Tally Klasse-Chat messages
   (classChatMessages || []).forEach((m) => {
     const rec = statsByName.get(m.sender);
     if (!rec) return;
@@ -147,222 +231,498 @@ function computeClassWrappedEasterEggs({
   });
 
   const allStats = Array.from(statsByName.values());
-  const pickMax = (fn, minVal = 1) => {
-    let best = null;
-    let bestVal = minVal - 0.0001;
-    for (const s of allStats) {
-      const v = fn(s);
-      if (v > bestVal) {
-        bestVal = v;
-        best = s;
-      }
-    }
-    return best;
-  };
-  const pickMinValid = (fn) => {
-    let best = null;
-    let bestVal = Infinity;
-    for (const s of allStats) {
-      const v = fn(s);
-      if (v !== null && v !== undefined && Number.isFinite(v) && v < bestVal) {
-        bestVal = v;
-        best = s;
-      }
-    }
-    return best;
-  };
+  const spotlightEggsByName = new Map(students.map((s) => [s.name, []]));
+  const revealEggsByName = new Map(students.map((s) => [s.name, []]));
+  const categoryGrantCounts = new Map();
 
-  const leaders = {
-    topXp: pickMax((s) => s.xp, 50),
-    topSne: pickMax((s) => s.points, 50),
-    topNightOwl: pickMax((s) => s.nightCount, 1),
-    topGamer: pickMax((s) => s.gameCount, 2),
-    topChatter: pickMax((s) => s.chatCount, 3),
-    topFashion: pickMax((s) => s.wardrobeCount, 18),
-    topNotes: pickMax((s) => s.notesCount, 2),
-    topQuizzer: pickMax((s) => s.quizStreak, 2),
-    firstRegistered: pickMinValid((s) => s.regMs),
-    lastRegistered: pickMax((s) => (s.regMs !== null ? s.regMs : -1), 1),
-    earliestCorrect: pickMinValid((s) => s.correctGuessMs)
-  };
-  if (leaders.firstRegistered && leaders.lastRegistered && leaders.firstRegistered.name === leaders.lastRegistered.name) {
-    leaders.lastRegistered = null;
+  // STRICT UNIQUE-LEADER HELPER:
+  // Picks the #1 (or 2-way tie for #1). If >2 people tie for the exact top value, SKIP IT COMPLETELY!
+  function getStrictTopLeaders(valueFn, filterFn = () => true, findMin = false) {
+    const pool = allStats.filter(filterFn);
+    if (!pool.length) return [];
+    let bestVal = findMin ? Infinity : -Infinity;
+    for (const s of pool) {
+      const v = valueFn(s);
+      if (findMin ? v < bestVal : v > bestVal) bestVal = v;
+    }
+    const tied = pool.filter((s) => valueFn(s) === bestVal);
+    if (tied.length > MAX_SHARED_ALLOWED) return []; // >2 tied => DO NOT MENTION!
+    return tied;
   }
 
-  // Build personalized spotlight & reveal Easter Eggs per student!
-  const spotlightEggsByName = new Map();
-  const revealEggsByName = new Map();
-
-  students.forEach((st) => {
-    const s = statsByName.get(st.name);
-    const prof = s.prof;
-    const sm = prof.snowman;
-    const spot = [];
-
-    // 1) Class #1 Crown Easter Eggs (high priority!)
-    if (leaders.topXp?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "⭐", title: "KLASSENS XP-KONGE!", detail: `Flest XP i hele klassen (${s.xp.toLocaleString("da-DK")} XP)!`, tone: "gold" });
+  // STRICT RARE-GROUP HELPER:
+  // If MORE THAN 2 people have this thing/qualify, DO NOT MENTION IT AT ALL!
+  function grantIfRare(targetMap, catId, qualifiers, buildEggFn, maxPerStudent = 3) {
+    if (!qualifiers || qualifiers.length === 0) return;
+    if (qualifiers.length > MAX_SHARED_ALLOWED) {
+      categoryGrantCounts.set(catId, 0);
+      return; // STRICT: >2 have the same thing -> SKIP!
     }
-    if (leaders.topSne?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "💸", title: "KLASSENS SNE-MILLIARDÆR!", detail: `Rigest i klassen med ${s.points.toLocaleString("da-DK")} Sne på kontoen!`, tone: "gold" });
+    let granted = 0;
+    for (const s of qualifiers) {
+      const list = targetMap.get(s.name);
+      if (!list || list.length >= maxPerStudent) continue;
+      if (list.some((e) => e.catId === catId)) continue;
+      const egg = buildEggFn(s, qualifiers.length);
+      if (!egg) continue;
+      list.push({ ...egg, catId });
+      granted++;
     }
-    if (leaders.topNightOwl?.name === st.name) {
-      spot.push({
+    categoryGrantCounts.set(catId, granted);
+  }
+
+  // ============================================================================
+  // A. UNIQUE CLASS RECORDS (#1 — Skipped if >2 tied!)
+  // ============================================================================
+  const topXp = getStrictTopLeaders((s) => s.xp, (s) => s.xp >= 50);
+  grantIfRare(spotlightEggsByName, "top_xp", topXp, (s) => ({
+    leadIn: "DU ER...",
+    icon: "⭐",
+    title: "KLASSENS XP-KONGE!",
+    detail: `Flest XP i hele klassen (${s.xp.toLocaleString("da-DK")} XP)!`,
+    tone: "gold"
+  }));
+
+  const topSne = getStrictTopLeaders((s) => s.points, (s) => s.points >= 50);
+  grantIfRare(spotlightEggsByName, "top_sne", topSne, (s) => ({
+    leadIn: "DU ER...",
+    icon: "💸",
+    title: "KLASSENS SNE-MILLIARDÆR!",
+    detail: `Rigest i klassen med ${s.points.toLocaleString("da-DK")} Sne på kontoen!`,
+    tone: "gold"
+  }));
+
+  const topNight = getStrictTopLeaders((s) => s.nightCount, (s) => s.nightCount >= 1);
+  grantIfRare(spotlightEggsByName, "top_night_owl", topNight, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🦉",
+    title: "KLASSENS STØRSTE NATUGLE!",
+    detail: `Spottet aktiv kl. ${s.nightSampleClock || "01:30"} om natten (${s.nightCount}×) — sover du overhovedet i december?!`,
+    tone: "purple"
+  }));
+
+  const mostGuessed = getStrictTopLeaders((s) => s.timesGuessedByOthers, (s) => s.timesGuessedByOthers >= 2);
+  grantIfRare(spotlightEggsByName, "most_guessed", mostGuessed, (s) => ({
+    leadIn: "HOV — DER VAR VIST NOGET MISTÆNKELIGT...",
+    icon: "🎯",
+    title: "DEN DER BLEV GÆTTET MEST PÅ!",
+    detail: `Hele ${s.timesGuessedByOthers} personer i klassen gættede på at DU var deres nisse! 😂`,
+    tone: "pink"
+  }));
+
+  // Den der blev gættet MINDST på (kun hvis <= 2 deler rekorden!)
+  const totalGuessesInClass = Array.from(timesGuessedMap.values()).reduce((a, b) => a + b, 0);
+  const leastGuessed = totalGuessesInClass >= 3
+    ? getStrictTopLeaders((s) => s.timesGuessedByOthers, () => true, true)
+    : [];
+  grantIfRare(spotlightEggsByName, "least_guessed", leastGuessed, (s) => ({
+    leadIn: "DU ER...",
+    icon: "👻",
+    title: "DEN DER BLEV GÆTTET MINDST PÅ!",
+    detail:
+      s.timesGuessedByOthers === 0
+        ? `INGEN i hele klassen gættede på dig — 100% usynlig ninja-nisse! 🥷`
+        : `Kun ${s.timesGuessedByOthers} person i hele klassen mistænkte dig!`,
+    tone: "purple"
+  }));
+
+  const topGamer = getStrictTopLeaders((s) => s.gameCount, (s) => s.gameCount >= 2);
+  grantIfRare(spotlightEggsByName, "top_gamer", topGamer, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🎮",
+    title: "ARKADE-LEGENDEN!",
+    detail: `Flest spillede runder i Nisse-Arkaden (${s.gameCount} spil)!`,
+    tone: "ice"
+  }));
+
+  const topChatter = getStrictTopLeaders((s) => s.chatCount, (s) => s.chatCount >= 3);
+  grantIfRare(spotlightEggsByName, "top_chatter", topChatter, (s) => ({
+    leadIn: "DU ER...",
+    icon: "💬",
+    title: "KLASSENS SNAKKEØRE!",
+    detail: `Sendte hele ${s.chatCount} beskeder i Klasse-Chatten!`,
+    tone: "ice"
+  }));
+
+  const topFashion = getStrictTopLeaders((s) => s.wardrobeCount, (s) => s.wardrobeCount >= 18);
+  grantIfRare(spotlightEggsByName, "top_fashion", topFashion, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🛍️",
+    title: "KLASSENS MODE-IKON!",
+    detail: `Største garderobe i hele klassen (${s.wardrobeCount} ejede ting)!`,
+    tone: "pink"
+  }));
+
+  const topShopper = getStrictTopLeaders((s) => s.shopCount, (s) => s.shopCount >= 3);
+  grantIfRare(spotlightEggsByName, "top_shopaholic", topShopper, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🛒",
+    title: "KLASSENS SHOPAHOLIC!",
+    detail: `Flest køb & handler i Julebutikken (${s.shopCount} handler)!`,
+    tone: "pink"
+  }));
+
+  const topNotes = getStrictTopLeaders((s) => s.notesCount, (s) => s.notesCount >= 2);
+  grantIfRare(spotlightEggsByName, "top_notes", topNotes, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🕵️‍♂️",
+    title: "KLASSENS SHERLOCK HOLMES!",
+    detail: `Flest detektiv-noter i klassen (${s.notesCount} hemmelige noter)!`,
+    tone: "gold"
+  }));
+
+  const topGuessChanges = getStrictTopLeaders((s) => s.guessChangesCount, (s) => s.guessChangesCount >= 3);
+  grantIfRare(spotlightEggsByName, "most_guess_changes", topGuessChanges, (s) => ({
+    leadIn: "HOV — DER VAR VIST LIDT TVIVL...",
+    icon: "🔄",
+    title: "KLASSENS MEST UDECIDEREDE!",
+    detail: `Du skiftede hovedgæt hele ${s.guessChangesCount} gange i løbet af december!`,
+    tone: "ice"
+  }));
+
+  const topExcluded = getStrictTopLeaders((s) => s.excludedCount, (s) => s.excludedCount >= 5);
+  grantIfRare(spotlightEggsByName, "most_excluded", topExcluded, (s) => ({
+    leadIn: "DU ER...",
+    icon: "❄️",
+    title: "KOLDBLODIG UDELUKKER!",
+    detail: `Du udelukkede hele ${s.excludedCount} klassekammerater på din detektiv-tavle!`,
+    tone: "ice"
+  }));
+
+  const topParanoid = getStrictTopLeaders((s) => s.suspectsCount, (s) => s.suspectsCount >= 4);
+  grantIfRare(spotlightEggsByName, "most_paranoid", topParanoid, (s) => ({
+    leadIn: "DU ER...",
+    icon: "👀",
+    title: "MEST PARANOIDE DETEKTIV!",
+    detail: `Du havde ${s.suspectsCount} hovedmistænkte på én gang — du stolede ikke på NOGEN!`,
+    tone: "purple"
+  }));
+
+  const firstReg = getStrictTopLeaders((s) => s.regMs, (s) => s.regMs !== null, true);
+  grantIfRare(spotlightEggsByName, "first_reg", firstReg, () => ({
+    leadIn: "DU ER...",
+    icon: "⚡",
+    title: "FØRST I NISSEHUSET!",
+    detail: `Den allerførste i hele klassen der oprettede sin profil!`,
+    tone: "gold"
+  }));
+
+  const lastReg = getStrictTopLeaders((s) => s.regMs, (s) => s.regMs !== null && !firstReg.some((f) => f.name === s.name));
+  grantIfRare(spotlightEggsByName, "last_reg", lastReg, () => ({
+    leadIn: "DU ER...",
+    icon: "🐢",
+    title: "BEDRE SENT END ALDRIG!",
+    detail: `Sidste elev i klassen til at oprette sin profil — stilfuld entré!`,
+    tone: "ice"
+  }));
+
+  const topQuiz = getStrictTopLeaders((s) => s.quizStreak, (s) => s.quizStreak >= 2);
+  grantIfRare(spotlightEggsByName, "top_quiz", topQuiz, (s) => ({
+    leadIn: "DU ER...",
+    icon: "🧠",
+    title: "KLASSENS QUIZ-MESTER!",
+    detail: `Længste stime i Dagens Jule-Quiz (${s.quizStreak} dage i træk)!`,
+    tone: "gold"
+  }));
+
+  const longestWish = getStrictTopLeaders((s) => s.wishLen, (s) => s.wishLen >= 35);
+  grantIfRare(spotlightEggsByName, "longest_wish", longestWish, () => ({
+    leadIn: "HOV — DER VAR VIST EN LANG LISTE...",
+    icon: "📜",
+    title: "JULEMANDENS LÆNGSTE ØNSKELISTE!",
+    detail: `Julemanden måtte hente læsebrillerne for at læse alle dine ønsker!`,
+    tone: "gold"
+  }));
+
+  const topPoet = getStrictTopLeaders((s) => s.descWordsCount, (s) => s.descWordsCount >= 4);
+  grantIfRare(spotlightEggsByName, "top_poet", topPoet, (s) => ({
+    leadIn: "DU ER...",
+    icon: "✍️",
+    title: "KLASSENS NISSE-POET!",
+    detail: `Brugte flest beskrivende ord om din nisse (${s.descWordsCount} ord)!`,
+    tone: "purple"
+  }));
+
+  const topRelics = getStrictTopLeaders((s) => s.relicsCount, (s) => s.relicsCount >= 4);
+  grantIfRare(spotlightEggsByName, "top_relics", topRelics, (s) => ({
+    leadIn: "DU ER...",
+    icon: "✨",
+    title: "RELIKVIE-KONGEN!",
+    detail: `Samlede flest magiske kalender-relikvier (${s.relicsCount} stk.)!`,
+    tone: "ice"
+  }));
+
+  const topGiftStory = getStrictTopLeaders((s) => s.giftDescLen, (s) => s.giftDescLen >= 45);
+  grantIfRare(spotlightEggsByName, "top_gift_story", topGiftStory, () => ({
+    leadIn: "HOV — DU HAR FÅET EN DEL...",
+    icon: "🎁",
+    title: "MEST FORKÆLET AF NISSEN!",
+    detail: `Skrev klassens længste liste over julegaver & drillerier i december!`,
+    tone: "pink"
+  }));
+
+  // Special character uniques
+  grantIfRare(spotlightEggsByName, "emil_kabom", allStats.filter((s) => /^emil\b/i.test(s.name.trim())), () => ({
+    leadIn: "DU ER...",
+    icon: "💥",
+    title: "OFFICIEL EMIL KABOM!",
+    detail: `Eneste elev i portalens historie med permanent tvangs-efternavn!`,
+    tone: "pink"
+  }));
+
+  grantIfRare(spotlightEggsByName, "god_mode", allStats.filter((s) => s.sm.avatarType === "god"), () => ({
+    leadIn: "DU ER...",
+    icon: "⚡",
+    title: "I REN GUD-TILSTAND!",
+    detail: `Gik gennem hele december som den eksklusive GUD-figur!`,
+    tone: "gold"
+  }));
+
+  // ============================================================================
+  // B. STRICT RARE ITEMS & BEHAVIORS (IF >2 STUDENTS HAVE IT -> DO NOT MENTION!)
+  // ============================================================================
+  grantIfRare(
+    spotlightEggsByName,
+    "early_bird",
+    allStats.filter((s) => s.morningCount >= 1),
+    (s) => ({
+      leadIn: "DU ER...",
+      icon: "🌅",
+      title: "MORGENFRISK NISSE!",
+      detail: `Allerede vågen og aktiv kl. ${s.morningSampleClock || "06:15"} om morgenen!`,
+      tone: "ice"
+    })
+  );
+
+  grantIfRare(
+    spotlightEggsByName,
+    "santa_chosen",
+    allStats.filter((s) => s.hasSantaFig),
+    (_, total) => ({
+      leadIn: "DU ER...",
+      icon: "🎅",
+      title: "JULEMANDENS UDVALGTE!",
+      detail: total === 1 ? `Den ENESTE i klassen der fik selveste Julemand-figuren!` : `En af kun 2 i klassen der fik selveste Julemand-figuren!`,
+      tone: "gold"
+    })
+  );
+
+  grantIfRare(
+    spotlightEggsByName,
+    "luxury_figure",
+    allStats.filter((s) => s.hasLuxuryFig),
+    (_, total) => ({
+      leadIn: "DU ER...",
+      icon: "💎",
+      title: "5.000-SNE ELITEN!",
+      detail: total === 1 ? `Den ENESTE der købte den eksklusive 5.000-Sne Nisse-figur!` : `En af kun 2 i klassen med den dyre 5.000-Sne Nisse-figur!`,
+      tone: "gold"
+    })
+  );
+
+  // Per-item rare checks (Evaluated PER UNIQUE ITEM — strictly skipped if >2 own that specific item!)
+  for (const [itemId, itemMeta] of santaCatalogById.entries()) {
+    const owners = allStats.filter((s) => (s.sm.unlocked || []).includes(itemId));
+    grantIfRare(
+      spotlightEggsByName,
+      `item_${itemId}`,
+      owners,
+      (_, total) => ({
+        leadIn: "HOV — DER VAR VIST NOGET I DIN LOMME...",
+        icon: itemMeta.emoji || "🎅",
+        title: itemMeta.name.toUpperCase(),
+        detail:
+          total === 1
+            ? `Du er den ENESTE i hele klassen der ejer "${itemMeta.name}" fra Julemandens Bod!`
+            : `Kun dig og 1 anden i klassen ejer "${itemMeta.name}" fra Julemandens Bod!`,
+        tone: "pink"
+      })
+    );
+  }
+
+  for (const luciaId of ["lim_dec13_lucia_gold", "lim_dec13_lucia"]) {
+    const itemMeta = findItemMetaById(luciaId);
+    if (!itemMeta) continue;
+    const owners = allStats.filter((s) => (s.sm.unlocked || []).includes(luciaId));
+    grantIfRare(
+      spotlightEggsByName,
+      `item_${luciaId}`,
+      owners,
+      (_, total) => ({
         leadIn: "DU ER...",
-        icon: "🦉",
-        title: "KLASSENS NATUGLE!",
-        detail: `Spottet aktiv kl. ${s.nightSampleClock || "01:30"} om natten (${s.nightCount}×) — sover du overhovedet i december?!`,
-        tone: "purple"
-      });
-    } else if (s.nightCount >= 1) {
-      spot.push({
-        leadIn: "DU ER...",
-        icon: "🌙",
-        title: "EN ÆGTE NATTE-NISSE!",
-        detail: `Loggede ind / spillede midt om natten kl. ${s.nightSampleClock || "00:30"}!`,
-        tone: "purple"
-      });
-    }
-    if (leaders.topGamer?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "🎮", title: "ARKADE-LEGENDEN!", detail: `Flest spillede runder i Nisse-Arkaden (${s.gameCount} spil)!`, tone: "ice" });
-    }
-    if (leaders.topChatter?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "💬", title: "KLASSENS SNAKKEØRE!", detail: `Sendte hele ${s.chatCount} beskeder i Klasse-Chatten!`, tone: "ice" });
-    }
-    if (leaders.topFashion?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "🛍️", title: "KLASSENS MODE-IKON!", detail: `Største garderobe i klassen (${s.wardrobeCount} ting)!`, tone: "pink" });
-    }
-    if (leaders.firstRegistered?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "⚡", title: "FØRST I NISSEHUSET!", detail: `Den allerførste i hele klassen der oprettede sin profil!`, tone: "gold" });
-    }
-    if (leaders.lastRegistered?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "🐢", title: "BEDRE SENT END ALDRIG!", detail: `Sidste elev i klassen til at oprette sin profil — stilfuld entré!`, tone: "ice" });
-    }
-    if (leaders.topNotes?.name === st.name) {
-      spot.push({ leadIn: "DU ER...", icon: "🕵️‍♂️", title: "KLASSENS SHERLOCK HOLMES!", detail: `Flest detektiv-noter i klassen (${s.notesCount} noter)!`, tone: "gold" });
-    }
+        icon: "🕯️",
+        title: "KLASSENS LUCIA-STJERNE!",
+        detail:
+          total === 1
+            ? `Den ENESTE i hele klassen med "${itemMeta.name}" fra 13. december!`
+            : `En af kun 2 i klassen med "${itemMeta.name}" fra 13. december!`,
+        tone: "gold"
+      })
+    );
+  }
 
-    // 2) Hilarious Character & Item Easter Eggs!
-    if (/^emil\b/i.test(st.name.trim())) {
-      spot.push({ leadIn: "DU ER...", icon: "💥", title: "OFFICIEL EMIL KABOM!", detail: `Eneste elev i portalens historie med permanent tvangs-efternavn!`, tone: "pink" });
-    }
-    if (sm.avatarType === "god") {
-      spot.push({ leadIn: "DU ER...", icon: "⚡", title: "I REN GUD-TILSTAND!", detail: `Gik gennem hele december som den eksklusive GUD-figur!`, tone: "gold" });
-    }
-    if (Array.isArray(sm.unlockedFigures) && sm.unlockedFigures.includes("santa")) {
-      spot.push({ leadIn: "DU ER...", icon: "🎅", title: "JULEMANDENS UDVALGTE!", detail: `Fik tildelt selveste Julemand-figuren af Nissechefen!`, tone: "gold" });
-    }
-    if (s.ownedSantaTreasures.length > 0) {
-      const fav = s.ownedSantaTreasures[0];
-      spot.push({ leadIn: "HOV — DER VAR VIST NOGET I DIN LOMME...", icon: fav.emoji || "🎅", title: fav.name.toUpperCase(), detail: `Skattejæger i Julemandens Bod — du ejer faktisk "${fav.name}"!`, tone: "pink" });
-    }
-    if (s.morningCount >= 1 && s.nightCount === 0) {
-      spot.push({ leadIn: "DU ER...", icon: "🌅", title: "MORGENFRISK NISSE!", detail: `Allerede vågen og aktiv kl. ${s.morningSampleClock}!`, tone: "ice" });
-    }
-    if (s.chatCount === 0 && (s.xp > 0 || prof.onboardingCompleted)) {
-      spot.push({ leadIn: "DU ER...", icon: "🤫", title: "DEN TAVSE SKYGGE!", detail: `0 beskeder i Klasse-Chatten — ren undercover ninja-stil!`, tone: "purple" });
-    }
-    if (s.relicsCount >= 5) {
-      spot.push({ leadIn: "DU ER...", icon: "✨", title: "RELIKVIE-SAMLEREN!", detail: `Samlede hele ${s.relicsCount} magiske julekalender-relikvier!`, tone: "ice" });
-    }
-    if (s.quizStreak >= 3) {
-      spot.push({ leadIn: "DU ER...", icon: "🧠", title: "JULE-QUIZ GENIET!", detail: `${s.quizStreak} dages stime i Dagens Jule-Quiz!`, tone: "gold" });
-    }
+  for (const funId of FUN_STYLE_ITEM_IDS) {
+    const itemMeta = findItemMetaById(funId);
+    if (!itemMeta) continue;
+    const owners = allStats.filter((s) => (s.sm.unlocked || []).includes(funId));
+    grantIfRare(
+      spotlightEggsByName,
+      `item_${funId}`,
+      owners,
+      (_, total) => ({
+        leadIn: "HOV — DER VAR VIST NOGET SKØRT I SKABET...",
+        icon: itemMeta.emoji || "🤪",
+        title: itemMeta.name.toUpperCase(),
+        detail:
+          total === 1
+            ? `Du er den ENESTE i hele klassen der ejer "${itemMeta.name}"!`
+            : `Kun 2 i hele klassen har "${itemMeta.name}" i garderoben!`,
+        tone: "pink"
+      })
+    );
+  }
 
-    spotlightEggsByName.set(st.name, spot.slice(0, 3));
+  grantIfRare(
+    spotlightEggsByName,
+    "silent_ninja",
+    allStats.filter((s) => s.chatCount === 0 && (s.xp > 0 || s.prof.onboardingCompleted)),
+    () => ({
+      leadIn: "DU ER...",
+      icon: "🤫",
+      title: "DEN TAVSE SKYGGE!",
+      detail: `0 beskeder i Klasse-Chatten — ren undercover ninja-stil hele december!`,
+      tone: "purple"
+    })
+  );
 
-    // 3) Post-Reveal Secret Easter Eggs (shown ONLY on dedicated bonus slide AFTER unmasking!)
-    const rev = [];
-    const realNisse = recipientToSantaMap[st.name] || "";
-    const finalGuess = st.finalGuess || st.topGuess || "";
-    if (realNisse) {
+  // ============================================================================
+  // C. POST-REVEAL SECRET EASTER EGGS (STRICTLY <= 2 PER CATEGORY!)
+  // ============================================================================
+  const firstCorrect = getStrictTopLeaders((s) => s.correctGuessMs, (s) => s.correctGuessMs !== null, true);
+  grantIfRare(
+    revealEggsByName,
+    "first_correct_guess",
+    firstCorrect,
+    (s) => {
+      const realNisse = recipientToSantaMap[s.name] || "";
       const realDisp = getDisplayName(realNisse);
-      // Early / 1. December Prophet!
-      if (finalGuess === realNisse && s.correctGuessIso) {
-        const d = new Date(s.correctGuessIso);
-        const dayNum = d.getDate();
-        const isDec = d.getMonth() === 11;
-        if (isDec && dayNum <= 5) {
-          rev.push({
-            leadIn: "DU ER...",
-            icon: "🔮",
-            title: dayNum === 1 ? "1. DECEMBER-PROFETEN!" : `SYNSK FRA ${dayNum}. DECEMBER!`,
-            detail: `Allerede d. ${formatDayMonthDK(s.correctGuessIso)} havde du luret at det var ${realDisp}!`,
-            tone: "gold"
-          });
-        } else if (leaders.earliestCorrect?.name === st.name) {
-          rev.push({
-            leadIn: "DU ER...",
-            icon: "🔮",
-            title: "KLASSENS HURTIGSTE GÆTTER!",
-            detail: `Du låste dit rigtige gæt på ${realDisp} hurtigere end nogen anden (${formatDayMonthDK(s.correctGuessIso)})!`,
-            tone: "gold"
-          });
-        }
-      }
+      const d = new Date(s.correctGuessIso);
+      const isDec1 = d.getMonth() === 11 && d.getDate() === 1;
+      return {
+        leadIn: "DU ER...",
+        icon: "🔮",
+        title: isDec1 ? "1. DECEMBER-PROFETEN!" : "DEN DER GÆTTEDE SIN NISSEVEN FØRST!",
+        detail: `Du låste dit rigtige gæt på ${realDisp} FØRST i hele klassen (${formatDayMonthDK(s.correctGuessIso)})!`,
+        tone: "gold"
+      };
+    },
+    2
+  );
 
-      // Last-second clutch OR painful last-second switch!
-      if (st.previousTopGuess && st.finalSubmitted) {
-        if (st.previousTopGuess !== realNisse && finalGuess === realNisse) {
-          rev.push({
-            leadIn: "HOV — DER VAR VIST NOGET VILDT!",
-            icon: "⚡",
-            title: "CLUTCH I SIDSTE SEKUND!",
-            detail: `Du skiftede gæt fra ${getDisplayName(st.previousTopGuess)} til ${realDisp} i sidste øjeblik — og RAMTE PLET!`,
-            tone: "gold"
-          });
-        } else if (st.previousTopGuess === realNisse && finalGuess !== realNisse) {
-          rev.push({
-            leadIn: "HOV — VENT LIGE LIDT...",
-            icon: "💔",
-            title: "ÅH NEJ — DU SKIFTEDE VÆK!",
-            detail: `Du HAVDE faktisk gættet på ${realDisp} før, men skiftede mening til sidst!`,
-            tone: "pink"
-          });
-        }
-      }
+  grantIfRare(
+    revealEggsByName,
+    "last_sec_clutch",
+    allStats.filter((s) => {
+      const real = recipientToSantaMap[s.name] || "";
+      const fg = s.st.finalGuess || s.st.topGuess || "";
+      return Boolean(real && s.st.finalSubmitted && s.st.previousTopGuess && s.st.previousTopGuess !== real && fg === real);
+    }),
+    (s) => {
+      const realDisp = getDisplayName(recipientToSantaMap[s.name]);
+      return {
+        leadIn: "HOV — DER VAR VIST NOGET VILDT!",
+        icon: "⚡",
+        title: "CLUTCH I SIDSTE SEKUND!",
+        detail: `Du skiftede gæt fra ${getDisplayName(s.st.previousTopGuess)} til ${realDisp} i sidste øjeblik — og RAMTE PLET!`,
+        tone: "gold"
+      };
+    },
+    2
+  );
 
-      // Excluded their REAL Secret Santa!
-      if (Array.isArray(st.excluded) && st.excluded.includes(realNisse)) {
-        rev.push({
-          leadIn: "HOV — DER VAR VIST NOGET PINLIGT...",
-          icon: "❄️",
-          title: "DU UDELUKKEDE DIN RIGTIGE NISSE!",
-          detail: `Du havde faktisk sat ${realDisp} som UDELUKKET på din detektiv-tavle! 😱`,
-          tone: "purple"
-        });
-      }
+  grantIfRare(
+    revealEggsByName,
+    "painful_switch",
+    allStats.filter((s) => {
+      const real = recipientToSantaMap[s.name] || "";
+      const fg = s.st.finalGuess || s.st.topGuess || "";
+      return Boolean(real && s.st.finalSubmitted && s.st.previousTopGuess === real && fg !== real);
+    }),
+    (s) => {
+      const realDisp = getDisplayName(recipientToSantaMap[s.name]);
+      return {
+        leadIn: "HOV — VENT LIGE LIDT...",
+        icon: "💔",
+        title: "ÅH NEJ — DU SKIFTEDE VÆK!",
+        detail: `Du HAVDE faktisk gættet på ${realDisp} før, men skiftede mening til sidst!`,
+        tone: "pink"
+      };
+    },
+    2
+  );
 
-      // Hilarious secret detective note written ABOUT their real Secret Santa!
-      const noteAboutReal = st.notes && st.notes[realNisse] ? String(st.notes[realNisse]).trim() : "";
-      if (noteAboutReal) {
-        rev.push({
-          leadIn: `HOV — HUSKER DU HVAD DU SKREV OM ${realDisp.toUpperCase()}?`,
-          icon: "📝",
-          title: `"${noteAboutReal.slice(0, 110)}"`,
-          detail: `Direkte fra din egen hemmelige detektiv-bog om din rigtige nisse! 😄`,
-          tone: "ice"
-        });
-      }
-    }
+  grantIfRare(
+    revealEggsByName,
+    "excluded_real",
+    allStats.filter((s) => {
+      const real = recipientToSantaMap[s.name] || "";
+      return Boolean(real && Array.isArray(s.st.excluded) && s.st.excluded.includes(real));
+    }),
+    (s) => {
+      const realDisp = getDisplayName(recipientToSantaMap[s.name]);
+      return {
+        leadIn: "HOV — DER VAR VIST NOGET PINLIGT...",
+        icon: "❄️",
+        title: "DU UDELUKKEDE DIN RIGTIGE NISSE!",
+        detail: `Du havde faktisk sat ${realDisp} som UDELUKKET på din detektiv-tavle! 😱`,
+        tone: "purple"
+      };
+    },
+    2
+  );
 
-    revealEggsByName.set(st.name, rev.slice(0, 2));
-  });
+  grantIfRare(
+    revealEggsByName,
+    "secret_note_real",
+    allStats.filter((s) => {
+      const real = recipientToSantaMap[s.name] || "";
+      return Boolean(real && s.st.notes && String(s.st.notes[real] || "").trim().length > 0);
+    }),
+    (s) => {
+      const real = recipientToSantaMap[s.name];
+      const realDisp = getDisplayName(real);
+      const noteTxt = String(s.st.notes[real] || "").trim();
+      return {
+        leadIn: `HOV — HUSKER DU HVAD DU SKREV OM ${realDisp.toUpperCase()}?`,
+        icon: "📝",
+        title: `"${noteTxt.slice(0, 110)}"`,
+        detail: `Direkte fra din egen hemmelige detektiv-bog om din rigtige nisse! 😄`,
+        tone: "ice"
+      };
+    },
+    2
+  );
 
   // Grand Finale Class Awards Wall!
   const classAwards = [];
-  if (leaders.topXp) classAwards.push({ icon: "⭐", title: "XP-Kongen / Dronningen", winner: leaders.topXp.displayName, sub: `${leaders.topXp.xp.toLocaleString("da-DK")} XP` });
-  if (leaders.topSne) classAwards.push({ icon: "💸", title: "Sne-Milliardæren", winner: leaders.topSne.displayName, sub: `${leaders.topSne.points.toLocaleString("da-DK")} Sne` });
-  if (leaders.topNightOwl) classAwards.push({ icon: "🦉", title: "Klassens Natugle", winner: leaders.topNightOwl.displayName, sub: `Aktiv kl. ${leaders.topNightOwl.nightSampleClock || "01:30"} (${leaders.topNightOwl.nightCount}×)` });
-  if (leaders.topGamer) classAwards.push({ icon: "🎮", title: "Arkade-Legenden", winner: leaders.topGamer.displayName, sub: `${leaders.topGamer.gameCount} spil spillet` });
-  if (leaders.topChatter) classAwards.push({ icon: "💬", title: "Klassens Snakkeøre", winner: leaders.topChatter.displayName, sub: `${leaders.topChatter.chatCount} chatbeskeder` });
-  if (leaders.topFashion) classAwards.push({ icon: "🛍️", title: "Mode-Ikonet", winner: leaders.topFashion.displayName, sub: `${leaders.topFashion.wardrobeCount} ting i garderoben` });
-  if (leaders.earliestCorrect) classAwards.push({ icon: "🔮", title: "Synsk fra Starten", winner: leaders.earliestCorrect.displayName, sub: `Gættede rigtigt d. ${formatDayMonthDK(leaders.earliestCorrect.correctGuessIso)}` });
-  if (leaders.firstRegistered) classAwards.push({ icon: "⚡", title: "Først i Nissehuset", winner: leaders.firstRegistered.displayName, sub: `Først til at oprette profil` });
-  if (leaders.topNotes) classAwards.push({ icon: "🕵️‍♂️", title: "Sherlock Holmes", winner: leaders.topNotes.displayName, sub: `${leaders.topNotes.notesCount} detektiv-noter` });
-  if (leaders.topQuizzer) classAwards.push({ icon: "🧠", title: "Quiz-Mesteren", winner: leaders.topQuizzer.displayName, sub: `${leaders.topQuizzer.quizStreak} dages quiz-stime` });
+  if (firstCorrect[0]) classAwards.push({ icon: "🔮", title: "Gættede Sin Nisse Først", winner: firstCorrect[0].displayName, sub: `Låst d. ${formatDayMonthDK(firstCorrect[0].correctGuessIso)}` });
+  if (mostGuessed[0]) classAwards.push({ icon: "🎯", title: "Blev Gættet Mest På", winner: mostGuessed[0].displayName, sub: `${mostGuessed[0].timesGuessedByOthers} gættede på dem!` });
+  if (leastGuessed[0]) classAwards.push({ icon: "👻", title: "Blev Gættet Mindst På", winner: leastGuessed[0].displayName, sub: `${leastGuessed[0].timesGuessedByOthers} gæt (100% stealth!)` });
+  if (topXp[0]) classAwards.push({ icon: "⭐", title: "XP-Kongen / Dronningen", winner: topXp[0].displayName, sub: `${topXp[0].xp.toLocaleString("da-DK")} XP` });
+  if (topSne[0]) classAwards.push({ icon: "💸", title: "Sne-Milliardæren", winner: topSne[0].displayName, sub: `${topSne[0].points.toLocaleString("da-DK")} Sne` });
+  if (topNight[0]) classAwards.push({ icon: "🦉", title: "Klassens Natugle", winner: topNight[0].displayName, sub: `Aktiv kl. ${topNight[0].nightSampleClock || "01:30"} (${topNight[0].nightCount}×)` });
+  if (topGamer[0]) classAwards.push({ icon: "🎮", title: "Arkade-Legenden", winner: topGamer[0].displayName, sub: `${topGamer[0].gameCount} spil spillet` });
+  if (topChatter[0]) classAwards.push({ icon: "💬", title: "Klassens Snakkeøre", winner: topChatter[0].displayName, sub: `${topChatter[0].chatCount} chatbeskeder` });
+  if (topFashion[0]) classAwards.push({ icon: "🛍️", title: "Mode-Ikonet", winner: topFashion[0].displayName, sub: `${topFashion[0].wardrobeCount} ting i garderoben` });
+  if (topShopper[0]) classAwards.push({ icon: "🛒", title: "Klassens Shopaholic", winner: topShopper[0].displayName, sub: `${topShopper[0].shopCount} køb i shoppen` });
+  if (firstReg[0]) classAwards.push({ icon: "⚡", title: "Først i Nissehuset", winner: firstReg[0].displayName, sub: `Allerførst oprettet` });
+  if (topNotes[0]) classAwards.push({ icon: "🕵️‍♂️", title: "Sherlock Holmes", winner: topNotes[0].displayName, sub: `${topNotes[0].notesCount} detektiv-noter` });
+  if (topGuessChanges[0]) classAwards.push({ icon: "🔄", title: "Mest Udeciderede", winner: topGuessChanges[0].displayName, sub: `Skiftede gæt ${topGuessChanges[0].guessChangesCount} gange` });
+  if (topExcluded[0]) classAwards.push({ icon: "❄️", title: "Koldblodig Udelukker", winner: topExcluded[0].displayName, sub: `Udelukkede ${topExcluded[0].excludedCount} personer` });
+  if (topQuiz[0]) classAwards.push({ icon: "🧠", title: "Quiz-Mesteren", winner: topQuiz[0].displayName, sub: `${topQuiz[0].quizStreak} dages quiz-stime` });
+  if (longestWish[0]) classAwards.push({ icon: "📜", title: "Længste Ønskeliste", winner: longestWish[0].displayName, sub: `Julemanden hentede brillerne!` });
 
-  return { spotlightEggsByName, revealEggsByName, classAwards };
+  return { spotlightEggsByName, revealEggsByName, classAwards, categoryGrantCounts };
 }
 
 function splitDescriptorWords(raw) {
@@ -408,6 +768,258 @@ function buildStudentOrder(students, recipientToSantaMap, mode) {
   return ordered;
 }
 
+// ============================================================================
+// 📱 PERSONALIZED LIVE PHONE TAKEOVER SCREEN BUILDER (Used on real phones & Test Preview!)
+// ============================================================================
+export function buildPhoneTakeoverView(liveState, viewerCtx) {
+  const st = liveState || {};
+  const phase = st.phase || "intro";
+  const vName = viewerCtx?.viewerName || "";
+  const vTarget = viewerCtx?.viewerTargetName || "";
+  const isObs = Boolean(viewerCtx?.isObserver);
+  const subName = st.subjectName || "";
+  const subDisp = st.subjectDisplay || subName || "En klassekammerat";
+  const guessName = st.guessedName || "";
+  const guessDisp = st.guessedDisplay || guessName || "";
+  const realName = st.realNisseName || "";
+  const realDisp = st.realNisseDisplay || realName || "";
+
+  const isSubject = Boolean(vName && subName && vName === subName);
+  const isSecretSanta = Boolean(!isObs && vTarget && subName && vTarget === subName);
+  const isAccused = Boolean(vName && guessName && vName === guessName && !isSecretSanta && !isSubject);
+
+  // INTRO
+  if (phase === "intro") {
+    return {
+      themeCls: "pt-theme-intro",
+      badge: "🎬 LIVE AFSLØRINGS-SHOW",
+      emoji: "🍿🎄",
+      headline: "Kig op på storskærmen!",
+      subline: isObs
+        ? "Klassens store Nissevenner Wrapped-show går i gang NU! Din telefon følger med live!"
+        : "Nu falder maskerne én efter én! Din telefon følger showet live — og giver dig hemmelige beskeder undervejs!",
+      vibrate: [90, 40, 90],
+      showCheer: true
+    };
+  }
+
+  // GRAND FINALE
+  if (phase === "finale") {
+    return {
+      themeCls: "pt-theme-finale",
+      badge: "🏆 NISSEVENNER WRAPPED 2026",
+      emoji: "🎉🎄🎅",
+      headline: "Tak for en fantastisk jul!",
+      subline: "Se klassens samlede Wrapped-awards og vinderne oppe på storskærmen!",
+      vibrate: [120, 50, 120, 50, 180],
+      confetti: "rainbow",
+      showCheer: true
+    };
+  }
+
+  // EASTER EGG SURPRISE INTERRUPTION (BEFORE OR AFTER REVEAL)
+  if (phase === "egg_spotlight" || phase === "egg_reveal") {
+    if (!st.eggRevealed) {
+      return {
+        themeCls: "pt-theme-egg-tease",
+        badge: "⚡ AFBRYDELSE I SHOWET",
+        emoji: "🥚",
+        headline: isSubject ? "HOV... VI FANDT NOGET OM DIG!" : `Hov... der var vist noget hos ${subDisp}!`,
+        subline: isSubject ? "Kig op på storskærmen — hvad har du nu lavet i december?! 👀" : "Kig på storskærmen lige nu! 👀",
+        vibrate: [70, 50, 70],
+        showCheer: false
+      };
+    }
+    return {
+      themeCls: "pt-theme-egg-reveal",
+      badge: isSubject ? "🥚 DIT HEMMELIGE EASTER EGG!" : `🥚 EASTER EGG • ${subDisp.toUpperCase()}`,
+      emoji: st.eggIcon || "🥚",
+      headline: `${st.eggLeadIn ? st.eggLeadIn + " " : ""}${st.eggTitle || "HEMMELIG TITEL!"}`,
+      subline: st.eggDetail || "Se storskærmen!",
+      vibrate: [110, 40, 140],
+      confetti: "gold",
+      showCheer: true
+    };
+  }
+
+  // DRUMROLL
+  if (phase === "drumroll") {
+    if (isSecretSanta) {
+      const guessedMe = guessName && vName && guessName === vName;
+      return {
+        themeCls: "pt-theme-santa-secret",
+        badge: "🤫 KUN PÅ DIN TELEFON!",
+        emoji: guessedMe ? "😱🥁" : "😈🥁",
+        headline: guessedMe ? "DE GÆTTEDE PÅ DIG!" : "HAHA! DE GÆTTEDE FORKERT!",
+        subline: guessedMe
+          ? "Hold masken 2 sekunder endnu — lige om lidt bliver du afsløret som den rigtige nisse!"
+          : "Gør dig klar til at rejse dig op og overraske hele klassen om 3... 2... 1...!",
+        vibrate: [80, 60, 80, 60, 160],
+        pulse: true
+      };
+    }
+    if (isSubject) {
+      return {
+        themeCls: "pt-theme-drumroll",
+        badge: "🥁 TROMMEHVIRVEL FOR DIG!",
+        emoji: "🥁🔥",
+        headline: guessDisp ? `Var det virkelig ${guessDisp}?!` : "Hvem var din hemmelige nisse?!",
+        subline: "Hold vejret — nu afsløres det på storskærmen!",
+        vibrate: [70, 50, 70, 50, 140],
+        pulse: true
+      };
+    }
+    if (isAccused) {
+      return {
+        themeCls: "pt-theme-accused",
+        badge: "👀 HOV! DE KIGGER PÅ DIG!",
+        emoji: "😅🥁",
+        headline: `${subDisp} gættede på DIG!`,
+        subline: "Spil helt uskyldig — om 2 sekunder ved alle at det ikke var dig!",
+        vibrate: [90, 50, 90],
+        pulse: true
+      };
+    }
+    return {
+      themeCls: "pt-theme-drumroll",
+      badge: "🥁 TROMMEHVIRVEL!",
+      emoji: "🥁✨",
+      headline: `Hvem var ${subDisp}s nisse?!`,
+      subline: guessDisp ? `${subDisp} gætter på ${guessDisp}... Er det rigtigt?!` : "Nu falder afgørelsen på storskærmen!",
+      vibrate: [60, 50, 60],
+      pulse: true
+    };
+  }
+
+  // REVEAL VERDICT (AFTER DRUMROLL!)
+  if (phase === "reveal") {
+    if (isSecretSanta || (realName && vName && realName === vName)) {
+      return {
+        themeCls: "pt-theme-correct",
+        badge: "🎅 DET ER DIG!!",
+        emoji: "🎉🎅👏",
+        headline: "REJS DIG OP OG VINK!",
+        subline: st.isCorrect
+          ? `${subDisp} gennemskuede dig! Godt spillet hele december! 🎄`
+          : `DU NARREDE ${subDisp.toUpperCase()}! Legendarisk forklædning! 🥷✨`,
+        vibrate: [150, 50, 150, 50, 240],
+        confetti: "gold",
+        showCheer: true
+      };
+    }
+    if (isSubject) {
+      return {
+        themeCls: st.isCorrect ? "pt-theme-correct" : "pt-theme-twist",
+        badge: st.isCorrect ? "🏆 BULLSEYE!" : "😱 PLOT TWIST!",
+        emoji: st.isCorrect ? "🏆🎉" : "😱🎁",
+        headline: st.isCorrect ? `DU GÆTTEDE RIGTIGT!` : `DET VAR ${realDisp.toUpperCase()}!`,
+        subline: st.isCorrect
+          ? `Skarpt detektivarbejde — din nisse var ${realDisp}! 🕵️‍♂️`
+          : `Du gættede på ${guessDisp || "ingen"}, men det var ${realDisp} hele tiden! 😄`,
+        vibrate: st.isCorrect ? [140, 40, 180] : [180, 60, 100],
+        confetti: st.isCorrect ? "gold" : "twist",
+        showCheer: true
+      };
+    }
+    if (isAccused) {
+      return {
+        themeCls: "pt-theme-audience",
+        badge: "😅 FRIFUNDET!",
+        emoji: "🙌✨",
+        headline: "Pjuh — det var IKKE dig!",
+        subline: `${subDisp}s rigtige nisse var ${realDisp}!`,
+        vibrate: [80],
+        confetti: "twist",
+        showCheer: true
+      };
+    }
+    return {
+      themeCls: st.isCorrect ? "pt-theme-correct" : "pt-theme-twist",
+      badge: st.isCorrect ? "🏆 RIGTIGT GÆTTET!" : "😱 PLOT TWIST!",
+      emoji: st.isCorrect ? "👏🎉" : "😂🎅",
+      headline: `${realDisp} var ${subDisp}s nisse!`,
+      subline: st.isCorrect
+        ? `${subDisp} ramte plet! Giv en kæmpe hånd!`
+        : `${subDisp} troede det var ${guessDisp || "en anden"} — kæmpe overraskelse!`,
+      confetti: st.isCorrect ? "gold" : "twist",
+      showCheer: true
+    };
+  }
+
+  // SPOTLIGHT / GIFTS / WORDS / WISH / GUESS (PRE-REVEAL PHASES)
+  if (isSubject) {
+    const phaseMap = {
+      spotlight: { emoji: "🌟🎤", headline: "DET ER DIG PÅ STORSKÆRMEN!", subline: "Alle kigger på dig — nu afsløres din december-historie!" },
+      gifts: { emoji: "🎁✨", headline: "Dine gaver vises nu!", subline: "Hele klassen læser hvad du fik af din hemmelige nisse!" },
+      words: { emoji: "💬✨", headline: "Dine ord om nissen!", subline: "Mon din hemmelige nisse sidder og smiler lige nu? 👀" },
+      wish: { emoji: "🎄👀", headline: "Dit juleønske-gæt!", subline: "Lige om lidt ser vi om du ramte plet på din nisses ønske!" },
+      guess: { emoji: "🎯🔥", headline: guessDisp ? `Du gætter på ${guessDisp}!` : "Tid til dit gæt!", subline: "Er du sikker?! Om lidt kommer trommehvirvlen!" }
+    };
+    const info = phaseMap[phase] || phaseMap.spotlight;
+    return {
+      themeCls: "pt-theme-subject",
+      badge: "🌟 DU ER I RAMPELYSET!",
+      emoji: info.emoji,
+      headline: info.headline,
+      subline: info.subline,
+      vibrate: phase === "spotlight" ? [120, 60, 120] : null,
+      showCheer: false
+    };
+  }
+
+  if (isSecretSanta) {
+    const phaseMap = {
+      spotlight: { emoji: "🤫🎅", headline: "SHHH... DET ER DIN NISSEVEN!", subline: `Hold masken! ${subDisp} er lige kommet på storskærmen — lad være med at kigge for skyldig ud! 😅` },
+      gifts: { emoji: "🎁🤫", headline: "DE SNAKKER OM DINE GAVER!", subline: "Hør efter hvad de syntes om det du lagde til dem i december! 👀" },
+      words: { emoji: "✨🤫", headline: "SÅDAN BESKRIVER DE DIG!", subline: "Lad være med at rødme — ingen ved endnu at det er dig! 🎅" },
+      wish: { emoji: "🎄😄", headline: "Gætter de dit juleønske?!", subline: "Se på storskærmen om de har regnet ud hvad du ønsker dig til jul!" },
+      guess: {
+        emoji: guessName === vName ? "😱🚨" : "😈🎭",
+        headline: guessName === vName ? "ADVARSEL: DE GÆTTEDE PÅ DIG!" : "HAHA! DE GÆTTEDE IKKE DIG!",
+        subline: guessName === vName ? "Hold pokerfjæset på i 5 sekunder mere!" : `De gætter på ${guessDisp || "en anden"} — perfekt forklædning!`
+      }
+    };
+    const info = phaseMap[phase] || phaseMap.spotlight;
+    return {
+      themeCls: "pt-theme-santa-secret",
+      badge: "🤫 HEMMELIG BESKED TIL NISSEN",
+      emoji: info.emoji,
+      headline: info.headline,
+      subline: info.subline,
+      vibrate: phase === "spotlight" || phase === "guess" ? [100, 50, 100] : null,
+      showCheer: false
+    };
+  }
+
+  if (isAccused && phase === "guess") {
+    return {
+      themeCls: "pt-theme-accused",
+      badge: "👀 HOVSA — MISTÆNKT!",
+      emoji: "😳🎯",
+      headline: `${subDisp} gætter på DIG!`,
+      subline: "Alle kigger på dig nu — spil helt uskyldig indtil afsløringen! 😅",
+      vibrate: [100, 40, 100],
+      showCheer: true
+    };
+  }
+
+  const audienceSub = {
+    spotlight: "Kig op på storskærmen — nu skal vi høre deres nisse-historie!",
+    gifts: `Se hvad ${subDisp} fik af sin hemmelige nisse i december!`,
+    words: `Hvem i klassen passer på de her ord? 👀`,
+    wish: `Hvem mon ønsker sig det her til jul? 🎄`,
+    guess: guessDisp ? `${subDisp} satser alt på ${guessDisp}! Hvad tror DU?` : `Hvem tror DU var ${subDisp}s nisse?`
+  };
+  return {
+    themeCls: "pt-theme-audience",
+    badge: `🎬 LIVE PÅ SCENEN`,
+    emoji: phase === "gifts" ? "🎁" : phase === "words" ? "✨" : phase === "wish" ? "🎄" : phase === "guess" ? "🎯" : "👀",
+    headline: subDisp,
+    subline: audienceSub[phase] || "Følg med på storskærmen!",
+    showCheer: true
+  };
+}
+
 export function launchWrappedRevealShow({
   students,
   recipientToSantaMap,
@@ -417,6 +1029,8 @@ export function launchWrappedRevealShow({
   getDisplayName,
   getBaubleInitials,
   orderMode = "chain",
+  isTestMode = false,
+  onStateBroadcast = null,
   onClose
 }) {
   const overlay = document.getElementById("revealShowOverlay");
@@ -432,6 +1046,8 @@ export function launchWrappedRevealShow({
   const muteBtn = document.getElementById("revealSfxMuteBtn");
   const exitBtn = document.getElementById("revealExitShowBtn");
   const fxCanvas = document.getElementById("revealShowFxCanvas");
+  const testPhoneDock = document.getElementById("revealTestPhoneDock");
+  const testModePill = document.getElementById("revealTestModePill");
 
   if (!overlay || !stage) return;
 
@@ -447,16 +1063,89 @@ export function launchWrappedRevealShow({
     getDisplayName
   });
 
-  // Slide state:
-  // studentIdx = -1 => Intro Gala
-  // studentIdx = 0..ordered.length-1 => slideIdx = 0..5
-  // studentIdx = ordered.length => Grand Finale Wrapped Summary!
   let studentIdx = -1;
   let slideIdx = 0;
   let isDrumrolling = false;
   let drumrollTimer = null;
   let wordTimers = [];
   let active = true;
+  let lastEmittedState = null;
+  let testSimRole = "subject"; // "subject" | "secret_santa" | "accused" | "audience"
+
+  if (testModePill) testModePill.classList.toggle("hidden", !isTestMode);
+  if (testPhoneDock) testPhoneDock.classList.toggle("hidden", !isTestMode);
+  overlay.classList.toggle("has-test-phone", Boolean(isTestMode));
+
+  function renderTestPhoneSimulator() {
+    if (!isTestMode || !testPhoneDock || !lastEmittedState) return;
+    const screenEl = document.getElementById("revealTestPhoneScreen");
+    if (!screenEl) return;
+
+    const st = lastEmittedState;
+    const subName = st.subjectName || ordered[0]?.name || "Elev";
+    const fakeSanta = (subName && recipientToSantaMap[subName]) || "__FAKE_SANTA__";
+    const fakeAccused = st.guessedName && st.guessedName !== fakeSanta ? st.guessedName : "__FAKE_ACCUSED__";
+
+    let simCtx;
+    if (testSimRole === "subject") {
+      simCtx = { viewerName: subName, viewerDisplay: st.subjectDisplay || subName, viewerTargetName: "__OTHER__", isObserver: false };
+    } else if (testSimRole === "secret_santa") {
+      simCtx = { viewerName: fakeSanta, viewerDisplay: getDisplayName(fakeSanta) || "Hemmelig Nisse", viewerTargetName: subName, isObserver: false };
+    } else if (testSimRole === "accused") {
+      simCtx = { viewerName: fakeAccused, viewerDisplay: "Mistænkt Elev", viewerTargetName: "__OTHER__", isObserver: false };
+    } else {
+      simCtx = { viewerName: "__AUDIENCE__", viewerDisplay: "Tilskuer", viewerTargetName: "__OTHER__", isObserver: false };
+    }
+
+    const view = buildPhoneTakeoverView(
+      testSimRole === "accused" && !st.guessedName
+        ? { ...st, guessedName: fakeAccused, guessedDisplay: "Mistænkt Elev" }
+        : st,
+      simCtx
+    );
+
+    screenEl.className = `test-phone-screen ${view.themeCls} ${view.pulse ? "pt-pulse" : ""}`;
+    screenEl.innerHTML = `
+      <div class="pt-mini-badge">${esc(view.badge)}</div>
+      <div class="pt-mini-emoji">${view.emoji}</div>
+      <div class="pt-mini-head">${esc(view.headline)}</div>
+      <div class="pt-mini-sub">${esc(view.subline)}</div>
+      ${view.vibrate ? `<div class="pt-mini-vib">📳 Telefon vibrerer!</div>` : ""}
+    `;
+
+    testPhoneDock.querySelectorAll("[data-sim-role]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-sim-role") === testSimRole);
+    });
+  }
+
+  function emitShowState(partial) {
+    const payload = {
+      active: true,
+      isTest: Boolean(isTestMode),
+      phase: "intro",
+      subjectName: "",
+      subjectDisplay: "",
+      guessedName: "",
+      guessedDisplay: "",
+      realNisseName: "",
+      realNisseDisplay: "",
+      isCorrect: false,
+      eggIcon: "",
+      eggLeadIn: "",
+      eggTitle: "",
+      eggDetail: "",
+      eggRevealed: false,
+      pulseTs: Date.now(),
+      ...partial
+    };
+    lastEmittedState = payload;
+    renderTestPhoneSimulator();
+    if (typeof onStateBroadcast === "function") {
+      try {
+        onStateBroadcast(payload);
+      } catch (_) {}
+    }
+  }
 
   // ============================================================================
   // CANVAS PARTICLE & CONFETTI CANNON ENGINE
@@ -628,7 +1317,19 @@ export function launchWrappedRevealShow({
     return list;
   }
 
-  function renderSurpriseEasterEggSlide({ eggs, teaseHeader, nextLabel, stepNum, totalSteps, studentFirstName }) {
+  function renderSurpriseEasterEggSlide({
+    eggs,
+    teaseHeader,
+    nextLabel,
+    stepNum,
+    totalSteps,
+    studentFirstName,
+    phaseName = "egg_spotlight",
+    subjectName = "",
+    subjectDisplay = "",
+    realNisseName = "",
+    realNisseDisplay = ""
+  }) {
     const mainEgg = eggs[0];
     const extraEggs = eggs.slice(1);
     let revealedNow = false;
@@ -638,6 +1339,15 @@ export function launchWrappedRevealShow({
     if (nextBtn) nextBtn.textContent = "Afslør nu →";
     if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Hemmeligt Easter Egg opdaget hos <strong>${esc(studentFirstName)}</strong>!`;
 
+    emitShowState({
+      phase: phaseName,
+      subjectName,
+      subjectDisplay,
+      realNisseName: phaseName === "egg_reveal" ? realNisseName : "",
+      realNisseDisplay: phaseName === "egg_reveal" ? realNisseDisplay : "",
+      eggRevealed: false
+    });
+
     const showRevealedState = () => {
       if (revealedNow || !active) return;
       revealedNow = true;
@@ -645,6 +1355,19 @@ export function launchWrappedRevealShow({
       playShowSfx("easter_egg");
       fireShowConfetti("gold", 95);
       if (nextBtn) nextBtn.textContent = nextLabel;
+
+      emitShowState({
+        phase: phaseName,
+        subjectName,
+        subjectDisplay,
+        realNisseName: phaseName === "egg_reveal" ? realNisseName : "",
+        realNisseDisplay: phaseName === "egg_reveal" ? realNisseDisplay : "",
+        eggRevealed: true,
+        eggIcon: mainEgg.icon || "🥚",
+        eggLeadIn: mainEgg.leadIn || "DU ER...",
+        eggTitle: mainEgg.title || "",
+        eggDetail: mainEgg.detail || ""
+      });
 
       stage.innerHTML = `
         <div class="wrapped-slide-card egg-surprise-revealed">
@@ -715,6 +1438,7 @@ export function launchWrappedRevealShow({
       if (prevBtn) prevBtn.disabled = true;
       if (nextBtn) nextBtn.textContent = "Start Showet →";
       if (hintEl) hintEl.innerHTML = `Tryk <strong>Mellemrum</strong> eller klik <strong>Start Showet</strong> for at skyde festen i gang!`;
+      emitShowState({ phase: "intro" });
 
       const submittedCount = ordered.filter((s) => s.finalSubmitted).length;
       const pairedCount = ordered.filter((s) => Boolean(recipientToSantaMap[s.name])).length;
@@ -766,6 +1490,7 @@ export function launchWrappedRevealShow({
       if (prevBtn) prevBtn.disabled = false;
       if (nextBtn) nextBtn.textContent = "🎉 Afslut Show";
       if (hintEl) hintEl.innerHTML = `Glædelig jul til hele klassen! 🎄`;
+      emitShowState({ phase: "finale" });
 
       const withTruth = ordered.filter((s) => Boolean(recipientToSantaMap[s.name]));
       const correctPeople = withTruth.filter((s) => {
@@ -919,6 +1644,11 @@ export function launchWrappedRevealShow({
       const hasSpotEgg = slides[slideIdx + 1] === "egg_spotlight";
       if (nextBtn) nextBtn.textContent = hasSpotEgg ? "Næste →" : "Se gaverne →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • <strong>${esc(prof.displayName)}</strong> er i rampelyset!`;
+      emitShowState({
+        phase: "spotlight",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName
+      });
 
       stage.innerHTML = `
         <div class="wrapped-slide-card spotlight-slide">
@@ -950,7 +1680,10 @@ export function launchWrappedRevealShow({
         nextLabel: "Se gaverne →",
         stepNum,
         totalSteps,
-        studentFirstName: prof.firstName
+        studentFirstName: prof.firstName,
+        phaseName: "egg_spotlight",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName
       });
       return;
     }
@@ -961,6 +1694,11 @@ export function launchWrappedRevealShow({
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Ord om nissen →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Gaver & drillerier fra den hemmelige nisse`;
+      emitShowState({
+        phase: "gifts",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName
+      });
 
       const giftsText = (st.receivedGifts || "").trim();
       stage.innerHTML = `
@@ -988,6 +1726,11 @@ export function launchWrappedRevealShow({
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Juleønske-gæt →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Sådan beskriver ${esc(prof.firstName)} sin hemmelige nisse`;
+      emitShowState({
+        phase: "words",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName
+      });
 
       const words = splitDescriptorWords(st.nisseWords);
       const noteEntries = Object.entries(st.notes || {})
@@ -1042,6 +1785,11 @@ export function launchWrappedRevealShow({
       playShowSfx("whoosh");
       if (nextBtn) nextBtn.textContent = "Se endeligt gæt →";
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Rammer ${esc(prof.firstName)} plet på nissens juleønske?`;
+      emitShowState({
+        phase: "wish",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName
+      });
 
       const wishGuess = (st.guessedChristmasWish || "").trim();
       stage.innerHTML = `
@@ -1074,6 +1822,13 @@ export function launchWrappedRevealShow({
       if (hintEl) hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • Tryk <strong>Mellemrum</strong> eller klik <strong>AFSLØR NISSEN</strong> for trommehvirvel!`;
 
       const guessedProf = finalGuess ? getPersonProfile(finalGuess) : null;
+      emitShowState({
+        phase: "guess",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName,
+        guessedName: finalGuess,
+        guessedDisplay: guessedProf ? guessedProf.displayName : ""
+      });
       stage.innerHTML = `
         <div class="wrapped-slide-card guess-slide">
           <div class="wrapped-kicker">🎯 ØJEBLIKKET ALLE HAR VENTET PÅ</div>
@@ -1106,6 +1861,16 @@ export function launchWrappedRevealShow({
       const realProf = realNisse ? getPersonProfile(realNisse) : null;
       const nextPerson = ordered[studentIdx + 1];
       const hasPostEgg = slides[slideIdx + 1] === "egg_reveal";
+      emitShowState({
+        phase: "reveal",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName,
+        guessedName: finalGuess,
+        guessedDisplay: finalGuess ? getDisplayName(finalGuess) : "",
+        realNisseName: realNisse,
+        realNisseDisplay: realProf ? realProf.displayName : "",
+        isCorrect
+      });
       if (nextBtn) {
         nextBtn.textContent = hasPostEgg
           ? "Næste →"
@@ -1217,13 +1982,19 @@ export function launchWrappedRevealShow({
         nextLabel: nextPerson ? `Næste: ${nextPerson.displayName} →` : "🏆 Se Grand Finale →",
         stepNum,
         totalSteps,
-        studentFirstName: prof.firstName
+        studentFirstName: prof.firstName,
+        phaseName: "egg_reveal",
+        subjectName: st.name,
+        subjectDisplay: prof.displayName,
+        realNisseName: realNisse,
+        realNisseDisplay: realNisse ? getDisplayName(realNisse) : ""
       });
     }
   }
 
   function triggerDrumrollThenReveal() {
-    const slides = getSlidesForStudent(ordered[studentIdx]);
+    const curStudent = ordered[studentIdx];
+    const slides = getSlidesForStudent(curStudent);
     const revealIndex = slides.indexOf("reveal");
     const targetIdx = revealIndex >= 0 ? revealIndex : slideIdx + 1;
 
@@ -1235,6 +2006,14 @@ export function launchWrappedRevealShow({
     }
     isDrumrolling = true;
     overlay.classList.add("is-drumrolling");
+    const fg = curStudent?.finalGuess || curStudent?.topGuess || "";
+    emitShowState({
+      phase: "drumroll",
+      subjectName: curStudent?.name || "",
+      subjectDisplay: curStudent ? getDisplayName(curStudent.name) : "",
+      guessedName: fg,
+      guessedDisplay: fg ? getDisplayName(fg) : ""
+    });
     const btn = document.getElementById("wrappedDrumrollRevealBtn");
     if (btn) {
       btn.textContent = "🥁 TROMMEHVIRVEL... 🥁";
@@ -1339,12 +2118,28 @@ export function launchWrappedRevealShow({
     updateAudioButtons();
   }
 
+  function onTestRoleClick(e) {
+    const btn = e.target?.closest?.("[data-sim-role]");
+    if (!btn) return;
+    const role = btn.getAttribute("data-sim-role");
+    if (!role) return;
+    testSimRole = role;
+    playSound("pop");
+    renderTestPhoneSimulator();
+  }
+
   function closeShow() {
     if (!active) return;
     active = false;
     clearScheduledTimers();
     stopRevealShowAudio();
     if (rafId) cancelAnimationFrame(rafId);
+
+    if (typeof onStateBroadcast === "function") {
+      try {
+        onStateBroadcast({ active: false, isTest: Boolean(isTestMode), pulseTs: Date.now() });
+      } catch (_) {}
+    }
 
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("resize", resizeFxCanvas);
@@ -1355,7 +2150,11 @@ export function launchWrappedRevealShow({
     nextTrackBtn?.removeEventListener("click", onNextTrack);
     muteBtn?.removeEventListener("click", onMuteToggle);
     exitBtn?.removeEventListener("click", closeShow);
+    testPhoneDock?.removeEventListener("click", onTestRoleClick);
 
+    overlay.classList.remove("has-test-phone");
+    if (testModePill) testModePill.classList.add("hidden");
+    if (testPhoneDock) testPhoneDock.classList.add("hidden");
     overlay.classList.add("hidden");
     try {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1378,6 +2177,7 @@ export function launchWrappedRevealShow({
   nextTrackBtn?.addEventListener("click", onNextTrack);
   muteBtn?.addEventListener("click", onMuteToggle);
   exitBtn?.addEventListener("click", closeShow);
+  testPhoneDock?.addEventListener("click", onTestRoleClick);
 
   overlay.classList.remove("hidden");
   startRevealShowMusic();
@@ -1387,10 +2187,12 @@ export function launchWrappedRevealShow({
   tickFx();
   renderCurrentSlide();
 
-  // Gently request true browser fullscreen for projector / smartboard immersion
-  try {
-    if (overlay.requestFullscreen) {
-      overlay.requestFullscreen().catch(() => {});
-    }
-  } catch (_) {}
+  // Gently request true browser fullscreen for projector / smartboard immersion (skip in test mode so it's easy to test)
+  if (!isTestMode) {
+    try {
+      if (overlay.requestFullscreen) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+    } catch (_) {}
+  }
 }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=34" />
+  <link rel="stylesheet" href="./styles.css?v=36" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -264,10 +264,10 @@
       <!-- ✨ NY OPDATERING BANNER (Vises ved ny version & kan lukkes!) -->
       <div id="updateVersionBanner" class="update-version-banner hidden" role="status">
         <div class="update-banner-left">
-          <span class="update-version-pill">NYT • v34</span>
+          <span class="update-version-pill">NYT • v36</span>
           <div class="update-banner-text">
             <strong>Ny opdatering i Nissehuset!</strong>
-            <span>🎬 Spotify Wrapped Afslørings-Show med hemmelige 🥚 Easter Eggs & Awards, 🎯 Endeligt Gæt-skema, flottere Julekalender-hus & 🎅 Julemandens Bod!</span>
+            <span>📱 Live Telefon-Overtagelse under Afslørings-Showet, ekstra sjældne 🥚 Easter Eggs (kun maks. 2 personer!) & 🧪 Live Test-Tilstand!</span>
           </div>
         </div>
         <div class="update-banner-actions">
@@ -1847,6 +1847,9 @@
                   <div id="adminRevealPairingsStatus" style="font-size: 0.8rem; color: rgba(255,255,255,0.82); margin-top: 4px;">
                     Tjekker nisse-fordeling...
                   </div>
+                  <div id="adminTakeoverLiveStatus" style="font-size: 0.76rem; color: var(--ice-light); margin-top: 4px; font-weight: 700;">
+                    📱 Telefon-overtagelse: Klar (overtager elevernes skærme når det rigtige show starter)
+                  </div>
                 </div>
 
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -1857,6 +1860,23 @@
                   </select>
                   <button id="launchRevealShowBtn" type="button" class="btn btn-gold" style="padding: 12px 22px; font-size: 0.96rem;">
                     🎬 START SHOW (FULD SKÆRM)
+                  </button>
+                </div>
+              </div>
+
+              <!-- 📱 LIVE TELEFON-OVERTAGELSE + TEST-TILSTAND -->
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.14);">
+                <label style="display: flex; align-items: center; gap: 9px; font-size: 0.84rem; font-weight: 700; color: #fff; cursor: pointer;">
+                  <input id="adminShowTakeoverCheckbox" type="checkbox" checked style="width: 17px; height: 17px; accent-color: var(--gold);" />
+                  📱 Overtag automatisk alle elevers telefoner live under showet (personlig besked pr. elev!)
+                </label>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button id="launchTestRevealShowBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(56,189,248,0.55); color: #bae6fd;">
+                    🧪 Test Show + Telefon-Preview
+                  </button>
+                  <button id="releaseAllPhonesBtn" type="button" class="btn btn-outline btn-sm" style="border-color: rgba(244,63,94,0.48); color: #fecdd3;">
+                    🔓 Frigiv alle telefoner
                   </button>
                 </div>
               </div>
@@ -2212,6 +2232,7 @@
         <div class="reveal-topbar-controls">
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <span class="reveal-brand-pill">🎄 NISSEVENNER WRAPPED 2026</span>
+            <span id="revealTestModePill" class="reveal-test-pill hidden">🧪 TEST-TILSTAND (Påvirker IKKE elevernes telefoner)</span>
             <span id="revealCounterPill" class="reveal-meta-pill">Introduktion</span>
             <select id="revealJumpStudentSelect" class="reveal-jump-select" title="Hop direkte til en elev"></select>
           </div>
@@ -2224,14 +2245,53 @@
         </div>
       </div>
 
-      <!-- Animated Stage Mount -->
-      <div id="revealShowStage" class="reveal-show-stage"></div>
+      <!-- Animated Stage + Built-in Live Phone Simulator (only visible in Test Mode!) -->
+      <div class="reveal-show-body">
+        <div id="revealShowStage" class="reveal-show-stage"></div>
+
+        <aside id="revealTestPhoneDock" class="reveal-test-phone-dock hidden" aria-label="Live Telefon-Simulator">
+          <div class="test-phone-dock-head">
+            <span class="test-phone-dock-kicker">📱 LIVE TELEFON-SIMULATOR</span>
+            <span class="test-phone-dock-sub">Se præcis hvad hver elev ser på sin mobil lige nu:</span>
+          </div>
+          <div class="test-phone-roles">
+            <button type="button" class="test-role-btn active" data-sim-role="subject">🌟 På skærmen</button>
+            <button type="button" class="test-role-btn" data-sim-role="secret_santa">🤫 Hemmelig Nisse</button>
+            <button type="button" class="test-role-btn" data-sim-role="accused">👀 Blev gættet på</button>
+            <button type="button" class="test-role-btn" data-sim-role="audience">👏 Tilskuer</button>
+          </div>
+          <div class="test-phone-frame">
+            <div class="test-phone-notch" aria-hidden="true"></div>
+            <div id="revealTestPhoneScreen" class="test-phone-screen pt-theme-intro"></div>
+          </div>
+        </aside>
+      </div>
 
       <!-- Bottom Keyboard & Navigation Bar -->
       <div class="reveal-show-bottombar">
         <button id="revealPrevBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
         <div id="revealHintText" class="reveal-hint-text">Tryk <strong>Mellemrum</strong> eller <strong>→</strong> for næste slide</div>
         <button id="revealNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         📱 REAL-TIME STUDENT PHONE TAKEOVER OVERLAY (Synkroniseret med Storskærm!)
+         ====================================================================== -->
+    <div id="phoneTakeoverOverlay" class="phone-takeover-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Afslørings-Show på din telefon">
+      <div id="phoneTakeoverFloatLayer" class="pt-float-layer" aria-hidden="true"></div>
+      <div id="phoneTakeoverCard" class="phone-takeover-card pt-theme-intro">
+        <div class="pt-live-pill"><span class="pt-live-dot"></span> LIVE • STORSKÆRMS-SHOW</div>
+        <div id="phoneTakeoverBadge" class="pt-badge">🎬 LIVE AFSLØRINGS-SHOW</div>
+        <div id="phoneTakeoverEmoji" class="pt-emoji">🍿🎄</div>
+        <h1 id="phoneTakeoverHeadline" class="pt-headline">Kig op på storskærmen!</h1>
+        <p id="phoneTakeoverSubline" class="pt-subline">Klassens store Nissevenner-show kører lige nu!</p>
+
+        <div id="phoneTakeoverCheerWrap" class="pt-cheer-wrap">
+          <button id="phoneTakeoverCheerBtn" type="button" class="pt-cheer-btn">👏 Send Jubel! 🎉</button>
+        </div>
+
+        <div class="pt-footer-note">🎄 Din telefon synkroniseres automatisk med storskærmen</div>
       </div>
     </div>
 
@@ -2552,32 +2612,28 @@
          ====================================================================== -->
     <div id="whatsNewModal" class="modal-backdrop hidden">
       <div class="modal-card">
-        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 34</span>
-        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v34!</h2>
+        <span class="kicker-label" style="color: var(--gold-light); margin-bottom: 4px;">✨ Ny Opdatering • Version 36</span>
+        <h2 style="font-size: 1.48rem; margin-bottom: 8px; color: #fff;">Velkommen til Nissehuset v36!</h2>
         <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
-          Nissehuset er nu 100% klar til klassens store afsløring — her er hvad der er nyt:
+          Afslørings-Showet har fået en kæmpe opgradering — nu følger alles telefoner med live!
         </p>
 
         <div class="whats-new-list">
           <div class="whats-new-item">
-            <strong>🎬 Det Store Afslørings-Show (Spotify Wrapped-stil!)</strong>
-            <span>Når Julemanden åbner for Endeligt Gæt, kan du bekræfte dit gæt, skrive hvad du har fået af din nisse, vælge beskrivende ord og gætte din nisses juleønske — alt sammen bliver vist på storskærm med musik, trommehvirvel og konfetti!</span>
+            <strong>📱 Live Telefon-Overtagelse under Afslørings-Showet!</strong>
+            <span>Når Nissechefen starter Afslørings-Showet på storskærmen, overtager showet automatisk alles telefoner i realtid — med hemmelige, personlige beskeder til dig der er på skærmen, dig der ER den hemmelige nisse, dig der lige blev gættet på, og resten af klassen!</span>
           </div>
           <div class="whats-new-item">
-            <strong>🏠 Helt nyt, detaljeret Julekalender-Hus</strong>
-            <span>Oplev klassens julekalender som et rigtigt nordisk julehus med istapper, julekrans, pejs, lyskæde-skifter, svævende relikvier og postkasse til Julemanden!</span>
+            <strong>🥚 Ekstra Sjældne Easter Eggs (Maks. 2 Personer!)</strong>
+            <span>Nye vilde rekorder som <strong>Gættede sin nisse først</strong>, <strong>Blev gættet mest på</strong> og <strong>Blev gættet mindst på (100% stealth!)</strong> — og hvis flere end 2 personer deler den samme ting, bliver den aldrig nævnt!</span>
           </div>
           <div class="whats-new-item">
-            <strong>🎅 Julemandens Bod & 10 Skøre Skatte</strong>
-            <span>Besøg Julemandens Bod i Julebutikken — køb bl.a. Julemandens Turbo-Kane, Alene Hjemme på VHS, Fyldt Bog med Julesamlekort og Mandlen fra forgårs risalamande (eller sælg dine egne ting til Julemanden)!</span>
+            <strong>🎬 Det Store Spotify Wrapped Afslørings-Show</strong>
+            <span>Bekræft dit endelige gæt, skriv hvad du har fået, beskriv din nisse med ord og gæt deres juleønske — alt sammen vist på storskærm med musik, trommehvirvel og konfetti!</span>
           </div>
           <div class="whats-new-item">
-            <strong>💌 Skriv direkte med 🎅 Julemanden</strong>
-            <span>Nu har du din egen <strong>🎅 Julemanden</strong>-fane i Beskeder, hvor Julemanden kan skrive direkte til dig og hele klassen!</span>
-          </div>
-          <div class="whats-new-item">
-            <strong>♟️ Stratego-fiks & Design-Opgradering</strong>
-            <span>Spion (1) slår nu altid Julemanden (10) — både når Spionen angriber og forsvarer — og bomber sprænger begge brikker. Derudover kan du nu give din Nisseven hemmelige gaver!</span>
+            <strong>🏠 Julekalender-Hus, Julemandens Bod & Hemmelige Gaver</strong>
+            <span>Oplev julekalenderen som et rigtigt nordisk hus, besøg 🎅 Julemandens Bod i Julebutikken, og send anonyme gaver til din nisseven!</span>
           </div>
         </div>
 
@@ -2660,9 +2716,9 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 34 (v34)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 36 (v36)</span>
       <span class="footer-dot">•</span>
-      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v34</button>
+      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v36</button>
     </footer>
   </main>
 
@@ -2690,6 +2746,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=34"></script>
+  <script type="module" src="./app.js?v=36"></script>
 </body>
 </html>

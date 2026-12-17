@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=34";
-import { launchWrappedRevealShow } from "./revealShow.js?v=34";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=36";
+import { launchWrappedRevealShow, buildPhoneTakeoverView } from "./revealShow.js?v=36";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=34";
+} from "./sound.js?v=36";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=34";
+} from "./snowman.js?v=36";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 34;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v34";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v34";
+const APP_VERSION_NUMBER = 36;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v36";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v36";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -128,8 +128,10 @@ let shopConfigData = {
   figureOverrides: {},
   customItems: [],
   santaMarket: buildDefaultSantaMarketConfig(),
-  revealSettings: { finalGuessOpen: false, pairingsEnc: "", pairingsCount: 0 }
+  revealSettings: { finalGuessOpen: false, pairingsEnc: "", pairingsCount: 0 },
+  liveShowState: null
 };
+let lastPhoneTakeoverPulseTs = 0;
 let shopConfigUnsub = null;
 let myRevealNoteEntry = null;
 const SESSION_USER_KEY = "nisse_active_session_v1";
@@ -447,9 +449,11 @@ function applyLoadedShopConfigDoc(d) {
     figureOverrides: d.figureOverrides || {},
     customItems: Array.isArray(d.customItems) ? d.customItems : [],
     santaMarket: normalizeSantaMarketConfig(d.santaMarket),
-    revealSettings: normalizeRevealSettings(d.revealSettings)
+    revealSettings: normalizeRevealSettings(d.revealSettings),
+    liveShowState: d.liveShowState && typeof d.liveShowState === "object" ? d.liveShowState : null
   };
   applyShopConfigOverrides(shopConfigData);
+  updateAdminTakeoverStatusUI();
 }
 
 async function loadShopConfig() {
@@ -480,6 +484,7 @@ function subscribeToShopConfig() {
       if (snap.exists()) {
         applyLoadedShopConfigDoc(snap.data() || {});
         refreshFinalGuessStudentUI();
+        applyStudentPhoneTakeover(shopConfigData.liveShowState);
         if (currentMainPage === "shop") {
           renderShopSantaMarketSection();
           renderShopCarousel();
@@ -504,7 +509,8 @@ async function saveShopConfig(nextCfg) {
     figureOverrides: nextCfg.figureOverrides || {},
     customItems: Array.isArray(nextCfg.customItems) ? nextCfg.customItems : [],
     santaMarket: normalizeSantaMarketConfig(nextCfg.santaMarket || shopConfigData.santaMarket),
-    revealSettings: normalizeRevealSettings(nextCfg.revealSettings || shopConfigData.revealSettings)
+    revealSettings: normalizeRevealSettings(nextCfg.revealSettings || shopConfigData.revealSettings),
+    liveShowState: nextCfg.liveShowState !== undefined ? nextCfg.liveShowState : shopConfigData.liveShowState
   };
   applyShopConfigOverrides(shopConfigData);
 
@@ -525,6 +531,114 @@ async function saveShopConfig(nextCfg) {
   renderExclusiveFiguresShowcase();
   renderShopCatalog();
   renderSnowmanStudio();
+}
+
+function updateAdminTakeoverStatusUI() {
+  const el = document.getElementById("adminTakeoverLiveStatus");
+  if (!el) return;
+  const st = shopConfigData.liveShowState;
+  if (st && st.active && !st.isTest) {
+    el.innerHTML = `<span style="color: #fb7185; font-weight: 800;">🔴 LIVE NU!</span> Elevernes telefoner er overtaget (${escapeHtml(st.phase || "show")}${st.subjectDisplay ? ` • ${escapeHtml(st.subjectDisplay)}` : ""})`;
+  } else {
+    el.innerHTML = `📱 Telefon-overtagelse: <span style="color: var(--emerald-light);">Klar</span> (overtager elevernes skærme når det rigtige show starter)`;
+  }
+}
+
+async function publishLiveShowState(stateObj) {
+  const clean = stateObj && typeof stateObj === "object" ? stateObj : { active: false, pulseTs: Date.now() };
+  shopConfigData.liveShowState = clean;
+  updateAdminTakeoverStatusUI();
+  try {
+    if (isFirebaseConnected) {
+      const { doc, setDoc } = firestoreApi;
+      await setDoc(
+        doc(db, "nisse_meta", "shop_config"),
+        { liveShowState: clean, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+    } else {
+      localStorage.setItem(LOCAL_SHOP_CONFIG_KEY, JSON.stringify(shopConfigData));
+    }
+  } catch (e) {
+    console.warn("Kunne ikke udsende liveShowState:", e);
+  }
+}
+
+function spawnPhoneCheerBurst() {
+  const layer = document.getElementById("phoneTakeoverFloatLayer");
+  if (!layer) return;
+  const emojis = ["👏", "🎉", "🎅", "❄️", "✨", "🔥", "🎄", "🎁"];
+  for (let i = 0; i < 6; i++) {
+    const sp = document.createElement("span");
+    sp.className = "pt-float-emoji";
+    sp.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    sp.style.left = `${14 + Math.random() * 72}%`;
+    sp.style.animationDelay = `${i * 55}ms`;
+    layer.appendChild(sp);
+    setTimeout(() => sp.remove(), 1700);
+  }
+  playSound("pop");
+  try {
+    if (navigator.vibrate) navigator.vibrate(35);
+  } catch (_) {}
+}
+
+function applyStudentPhoneTakeover(liveState) {
+  const overlay = document.getElementById("phoneTakeoverOverlay");
+  const card = document.getElementById("phoneTakeoverCard");
+  if (!overlay || !card) return;
+
+  const shouldTakeOver = Boolean(
+    liveState &&
+      liveState.active === true &&
+      !liveState.isTest &&
+      currentUser &&
+      !isAdminControlMode &&
+      !isSantaTestMode
+  );
+
+  if (!shouldTakeOver) {
+    overlay.classList.add("hidden");
+    return;
+  }
+
+  const view = buildPhoneTakeoverView(liveState, {
+    viewerName: currentUser.name,
+    viewerDisplay: getDisplayName(currentUser.name),
+    viewerTargetName: currentUser.targetName || "",
+    isObserver: isCurrentUserObserver()
+  });
+
+  card.className = `phone-takeover-card ${view.themeCls} ${view.pulse ? "pt-pulse" : ""}`;
+  const badgeEl = document.getElementById("phoneTakeoverBadge");
+  const emojiEl = document.getElementById("phoneTakeoverEmoji");
+  const headEl = document.getElementById("phoneTakeoverHeadline");
+  const subEl = document.getElementById("phoneTakeoverSubline");
+  const cheerWrap = document.getElementById("phoneTakeoverCheerWrap");
+
+  if (badgeEl) badgeEl.textContent = view.badge || "🎬 LIVE";
+  if (emojiEl) emojiEl.textContent = view.emoji || "🎄";
+  if (headEl) headEl.textContent = view.headline || "Kig op på storskærmen!";
+  if (subEl) subEl.textContent = view.subline || "";
+  if (cheerWrap) cheerWrap.classList.toggle("hidden", !view.showCheer);
+
+  overlay.classList.remove("hidden");
+
+  const ts = Number(liveState.pulseTs) || 0;
+  if (ts && ts !== lastPhoneTakeoverPulseTs) {
+    lastPhoneTakeoverPulseTs = ts;
+    try {
+      if (view.vibrate && navigator.vibrate) navigator.vibrate(view.vibrate);
+    } catch (_) {}
+    if (view.confetti) {
+      triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.35);
+      playSound("win");
+    } else if (liveState.phase === "drumroll") {
+      playSound("suspect");
+    } else {
+      playSound("pop");
+    }
+  }
 }
 
 async function ensureDemoDataIfEmpty() {
@@ -1420,6 +1534,7 @@ async function enterAdminControlCenter(unlocked = false) {
   isSantaTestMode = false;
   setSimulatedDateOverride(null);
   document.getElementById("santaTestBanner")?.classList.add("hidden");
+  document.getElementById("phoneTakeoverOverlay")?.classList.add("hidden");
   closeBurgerDrawer();
   document.getElementById("loginView").classList.add("hidden");
   document.getElementById("appNavbar").classList.add("hidden");
@@ -1492,6 +1607,7 @@ function enterAuthenticatedApp() {
   subscribeToShopStock();
   subscribeToShopConfig();
   subscribeToChats();
+  applyStudentPhoneTakeover(shopConfigData.liveShowState);
   updateNotificationButtonUI();
   startPresenceHeartbeat();
   syncOpenedDoorRelics();
@@ -6562,9 +6678,9 @@ async function fetchActivityLogSnapshotForAdmin() {
   }
 }
 
-async function handleLaunchRevealShow() {
+async function handleLaunchRevealShow(isTestMode = false) {
   playSound("reveal");
-  const [allNotes, pairingsMap, activityEvents, classChatSnap] = await Promise.all([
+  const [allNotes, loadedPairingsMap, loadedActivityEvents, classChatSnap] = await Promise.all([
     fetchAllRevealNotesForAdmin(),
     resolveAdminPairingsMapForShow(),
     fetchActivityLogSnapshotForAdmin(),
@@ -6573,7 +6689,10 @@ async function handleLaunchRevealShow() {
   const byName = new Map(allNotes.map((e) => [e.studentName, e]));
   const orderMode = document.getElementById("adminRevealOrderSelect")?.value || "chain";
 
-  const activeStudents = classRoster
+  let pairingsMap = { ...(loadedPairingsMap || {}) };
+  let activityEvents = Array.isArray(loadedActivityEvents) ? [...loadedActivityEvents] : [];
+
+  let activeStudents = classRoster
     .filter((n) => !isPersonObserver(n))
     .map((name) => {
       const entry = byName.get(name) || {};
@@ -6595,10 +6714,103 @@ async function handleLaunchRevealShow() {
       };
     });
 
+  // 🧪 TEST-TILSTAND: Hydrér realistiske prøve-svar & fordeling, så Admin kan teste HELE showet + Easter Eggs + Telefon-Simulator uden at røre rigtige elever!
+  if (isTestMode) {
+    if (activeStudents.length < 3) {
+      activeStudents = DEMO_ROWS.slice(0, 5).map((r) => ({
+        name: r.name,
+        displayName: getDisplayName(r.name),
+        topGuess: "",
+        previousTopGuess: "",
+        finalGuess: "",
+        guessHistory: {},
+        finalSubmitted: false,
+        receivedGifts: "",
+        nisseWords: "",
+        guessedChristmasWish: "",
+        suspects: [],
+        excluded: [],
+        notes: {},
+        noteUpdatedAt: ""
+      }));
+    }
+
+    // Ensure every student has a pairing in test mode (simple cycle fallback if missing)
+    const missingPairings = activeStudents.filter((s) => !pairingsMap[s.name]);
+    if (missingPairings.length === activeStudents.length) {
+      for (let i = 0; i < activeStudents.length; i++) {
+        const santa = activeStudents[(i + 1) % activeStudents.length].name;
+        pairingsMap[activeStudents[i].name] = santa;
+      }
+    }
+
+    const sampleGifts = [
+      "Kinder Bueno, pebernødder og et hemmeligt nissebrev i tasken!",
+      "En juleskum-pose og verdens sjoveste gåde under bordet",
+      "Chokoladejulemand, 2 klementiner og en mystisk tegning",
+      "En lille gave indpakket i 7 lag gaffatape 😂",
+      "Varm kakao-brev og julesokker med julemænd på!"
+    ];
+    const sampleWords = [
+      "Sjov, Gavmild, Snedig, Overraskende",
+      "Mystisk, Kreativ, Sød, Hemmelighedsfuld",
+      "Fræk, Hurtig, Hyggelig, Legendarisk",
+      "Sød, Opmærksom, Sjov, Ninja",
+      "Kreativ, Gavmild, Klog, Sjov"
+    ];
+    const sampleWishes = [
+      "Nye sneakers eller AirPods",
+      "Et fedt spil og en hoodie",
+      "En ny parfume eller biografbilletter",
+      "En koncertbillet og masser af slik",
+      "En god bog og et nyt headset"
+    ];
+
+    activeStudents = activeStudents.map((st, idx) => {
+      const real = pairingsMap[st.name] || activeStudents[(idx + 1) % activeStudents.length].name;
+      const decoy = activeStudents[(idx + 2) % activeStudents.length].name;
+      const shouldGuessRight = idx % 2 === 0;
+      const chosenGuess = st.finalGuess || st.topGuess || (shouldGuessRight ? real : decoy);
+      const decDay = String(1 + (idx % 6)).padStart(2, "0");
+      const sampleHistory =
+        Object.keys(st.guessHistory || {}).length > 0
+          ? st.guessHistory
+          : { [chosenGuess]: `2026-12-${decDay}T09:15:00.000Z` };
+
+      return {
+        ...st,
+        finalSubmitted: true,
+        finalGuess: chosenGuess,
+        topGuess: st.topGuess || chosenGuess,
+        previousTopGuess: st.previousTopGuess || (idx === 2 ? decoy : ""),
+        guessHistory: sampleHistory,
+        receivedGifts: st.receivedGifts || sampleGifts[idx % sampleGifts.length],
+        nisseWords: st.nisseWords || sampleWords[idx % sampleWords.length],
+        guessedChristmasWish: st.guessedChristmasWish || sampleWishes[idx % sampleWishes.length],
+        notes:
+          Object.keys(st.notes || {}).length > 0
+            ? st.notes
+            : idx === 1
+            ? { [real]: "Jeg så dem snige sig hen til min taske i frikvarteret! 👀" }
+            : st.notes
+      };
+    });
+
+    if (activityEvents.length === 0 && activeStudents[0]) {
+      activityEvents = [
+        { ts: "2026-12-03T01:42:00.000Z", cat: "game", actor: activeStudents[0].name, text: "spillede 3D Slæde-Jagt om natten!" },
+        { ts: "2026-12-04T02:11:00.000Z", cat: "game", actor: activeStudents[0].name, text: "satte ny rekord i Jule-Surfers!" }
+      ];
+    }
+  }
+
   if (!activeStudents.length) {
     showAdminRevealToast("Ingen elever på klasselisten endnu!", true);
     return;
   }
+
+  const shouldBroadcastPhones =
+    !isTestMode && Boolean(document.getElementById("adminShowTakeoverCheckbox")?.checked !== false);
 
   launchWrappedRevealShow({
     students: activeStudents,
@@ -6608,7 +6820,14 @@ async function handleLaunchRevealShow() {
     getPersonProfile,
     getDisplayName,
     getBaubleInitials,
-    orderMode
+    orderMode,
+    isTestMode: Boolean(isTestMode),
+    onStateBroadcast: shouldBroadcastPhones ? (st) => publishLiveShowState(st) : null,
+    onClose: shouldBroadcastPhones
+      ? () => {
+          publishLiveShowState({ active: false, isTest: false, pulseTs: Date.now() });
+        }
+      : null
   });
 }
 
@@ -8491,7 +8710,22 @@ function attachEventListeners() {
     syncFgWordChipsVisual();
   });
   document.getElementById("adminToggleFinalGuessOpenBtn")?.addEventListener("click", handleToggleFinalGuessOpen);
-  document.getElementById("launchRevealShowBtn")?.addEventListener("click", handleLaunchRevealShow);
+  document.getElementById("launchRevealShowBtn")?.addEventListener("click", () => handleLaunchRevealShow(false));
+  document.getElementById("launchTestRevealShowBtn")?.addEventListener("click", () => handleLaunchRevealShow(true));
+  document.getElementById("releaseAllPhonesBtn")?.addEventListener("click", async () => {
+    playSound("pop");
+    await publishLiveShowState({ active: false, isTest: false, pulseTs: Date.now() });
+    showAdminRevealToast("🔓 Alle elevers telefoner er nu frigivet igen!");
+  });
+  document.getElementById("phoneTakeoverCheerBtn")?.addEventListener("click", spawnPhoneCheerBurst);
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === LOCAL_SHOP_CONFIG_KEY && ev.newValue) {
+      try {
+        applyLoadedShopConfigDoc(JSON.parse(ev.newValue));
+        applyStudentPhoneTakeover(shopConfigData.liveShowState);
+      } catch (_) {}
+    }
+  });
   document.getElementById("saveRevealPairingsBtn")?.addEventListener("click", handleSaveRevealPairings);
   document.getElementById("copyFromSheetsToRevealBtn")?.addEventListener("click", () => {
     const sheetVal = (document.getElementById("sheetPasteInput")?.value || "").trim();
