@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=39";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=39";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=40";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=40";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=39";
+} from "./sound.js?v=40";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=39";
+} from "./snowman.js?v=40";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 39;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v39";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v39";
+const APP_VERSION_NUMBER = 40;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v40";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v40";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
@@ -630,7 +630,17 @@ function addMyShowTokens(incoming) {
 
 function spawnPhoneIncomingTokenDrop(tok) {
   const layer = document.getElementById("phoneTokenDropLayer");
+  const overlay = document.getElementById("phoneTakeoverOverlay");
+  const topPortal = document.getElementById("phoneTopPortalFlash");
   if (!layer || !tok) return;
+
+  // 1) Top-bezel glowing portal flash + SWUM! as the coin drops straight down from the big screen into the phone!
+  if (topPortal) {
+    topPortal.className = `pt-top-portal-flash tone-${tok.tone || "gold"} is-flashing`;
+    setTimeout(() => topPortal.classList.remove("is-flashing"), 720);
+  }
+  playSound("swum");
+
   const el = document.createElement("div");
   el.className = `pt-incoming-token tone-${tok.tone || "gold"}`;
   el.innerHTML = `
@@ -644,21 +654,30 @@ function spawnPhoneIncomingTokenDrop(tok) {
   `;
   layer.appendChild(el);
 
-  // Instant KA-CHING! audio + crisp haptic buzz as the coin plunges into the phone from the top!
-  playSound("kaching");
-  try {
-    if (navigator.vibrate) navigator.vibrate([45, 35, 95, 30, 145]);
-  } catch (_) {}
-
-  // Bounce the trophy dock when the coin finishes plunging down into it!
+  // 2) At +205ms (EXACT IMPACT MOMENT!): SHAKE THE ENTIRE PHONE SCREEN + KA-CHING! + HEAVY HAPTIC BUZZ!
   setTimeout(() => {
+    playSound("kaching");
+    if (overlay) {
+      overlay.classList.remove("pt-impact-shake");
+      void overlay.offsetWidth;
+      overlay.classList.add("pt-impact-shake");
+      setTimeout(() => overlay.classList.remove("pt-impact-shake"), 540);
+    }
+    try {
+      if (navigator.vibrate) navigator.vibrate([90, 28, 55, 25, 165]);
+    } catch (_) {}
+  }, 205);
+
+  // 3) At +1520ms: Coin snaps into the trophy dock -> reveal & bounce dock!
+  setTimeout(() => {
+    renderPhoneTokenDock();
     const dock = document.getElementById("phoneTokenDock");
     if (dock) {
       dock.classList.remove("pt-dock-catch-bounce");
       void dock.offsetWidth;
       dock.classList.add("pt-dock-catch-bounce");
     }
-  }, 1480);
+  }, 1520);
 
   setTimeout(() => el.remove(), 2250);
 }
@@ -757,17 +776,22 @@ function applyStudentPhoneTakeover(liveState) {
     return;
   }
 
-  // Catch any new tokens dropped specifically for this student!
+  // Catch any new tokens dropped specifically for this student — synced to the EXACT moment the coin exits the big screen!
   const incomingForMe = extractTokensForViewer(liveState, currentUser.name);
   const newlyAdded = addMyShowTokens(incomingForMe);
   if (newlyAdded.length) {
     selectedPhoneTokenId = newlyAdded[newlyAdded.length - 1].id;
+    const netLagMs = Math.min(360, Math.max(0, Date.now() - (Number(liveState.pulseTs) || Date.now())));
     newlyAdded.forEach((tok, idx) => {
-      setTimeout(() => spawnPhoneIncomingTokenDrop(tok), idx * 450);
+      const rawTok = incomingForMe.find((r) => r.id === tok.id);
+      const targetDelay = Number(rawTok?.dropDelayMs) || 880;
+      const waitMs = Math.max(120, targetDelay - netLagMs) + idx * 420;
+      setTimeout(() => spawnPhoneIncomingTokenDrop(tok), waitMs);
     });
     renderHomeShowTokensStrip();
+  } else {
+    renderPhoneTokenDock();
   }
-  renderPhoneTokenDock();
 
   const view = buildPhoneTakeoverView(liveState, {
     viewerName: currentUser.name,

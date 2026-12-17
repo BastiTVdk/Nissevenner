@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=39";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=39";
+} from "./sound.js?v=40";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=40";
 
 function esc(str) {
   return String(str ?? "")
@@ -1400,7 +1400,22 @@ export function launchWrappedRevealShow({
   if (testPhoneDock) testPhoneDock.classList.toggle("hidden", !isTestMode);
   overlay.classList.toggle("has-test-phone", Boolean(isTestMode));
 
-  // 🪙 Pure iconic 3D medallion coin plunging DOWN off the bottom of the big screen (zero hand-holding text!)
+  // 🪙 Pure iconic 3D medallion coin plunging DOWN off the bottom of the big screen with SWUM + portal flash!
+  let navDir = 1; // +1 forward, -1 backward
+
+  function triggerStageTransitionFx() {
+    stage.classList.remove("dir-fwd", "dir-back");
+    void stage.offsetWidth;
+    stage.classList.add(navDir >= 0 ? "dir-fwd" : "dir-back");
+
+    const wipe = document.getElementById("revealTransitionWipe");
+    if (wipe) {
+      wipe.classList.remove("is-wiping");
+      void wipe.offsetWidth;
+      wipe.classList.add("is-wiping");
+    }
+  }
+
   function spawnBigScreenTokenDrop({ icon = "🪙", title = "", tone = "gold" }) {
     const layer = document.getElementById("revealTokenDropLayer") || overlay;
     if (!layer) return;
@@ -1414,8 +1429,28 @@ export function launchWrappedRevealShow({
       ${title ? `<span class="bs-token-badge">${esc(title)}</span>` : ""}
     `;
     layer.appendChild(node);
-    const tm = setTimeout(() => node.remove(), 1850);
-    wordTimers.push(tm);
+
+    // At 430ms: Coin accelerates downward with a deep gravity SWUM!
+    const swumTm = setTimeout(() => {
+      if (!active) return;
+      playSound("swum");
+    }, 430);
+
+    // At 780ms: Coin punches through the bottom edge of the projector -> glowing bottom portal flash + subtle stage recoil!
+    const portalTm = setTimeout(() => {
+      if (!active) return;
+      const portal = document.createElement("div");
+      portal.className = `bs-bottom-portal-flash tone-${tone || "gold"}`;
+      layer.appendChild(portal);
+      setTimeout(() => portal.remove(), 680);
+
+      stage.classList.remove("bs-stage-drop-recoil");
+      void stage.offsetWidth;
+      stage.classList.add("bs-stage-drop-recoil");
+    }, 780);
+
+    const cleanTm = setTimeout(() => node.remove(), 1450);
+    wordTimers.push(swumTm, portalTm, cleanTm);
   }
 
   function updateKineticBackdrop(word) {
@@ -1454,6 +1489,7 @@ export function launchWrappedRevealShow({
   function renderTestPhoneSimulator() {
     if (!isTestMode || !testPhoneDock || !lastEmittedState) return;
     const screenEl = document.getElementById("revealTestPhoneScreen");
+    const phoneFrame = testPhoneDock.querySelector(".test-phone-frame");
     if (!screenEl) return;
 
     const st = lastEmittedState;
@@ -1487,24 +1523,15 @@ export function launchWrappedRevealShow({
 
     const freshTokens = extractTokensForViewer(st, simCtx.viewerName);
     const collected = simTokensByRole[testSimRole] || [];
-    const dropCoinHtml = freshTokens[0]
-      ? `<div class="pt-mini-plunge-coin tone-${freshTokens[0].tone || "gold"}"><span>${freshTokens[0].icon}</span><strong>KA-CHING!</strong></div>`
-      : "";
     const trayHtml = collected.length
-      ? `<div class="pt-mini-token-tray ${freshTokens[0] ? "pt-dock-catch-bounce" : ""}">${collected
+      ? `<div id="simMiniTokenTray" class="pt-mini-token-tray">${collected
           .slice(-5)
           .map((t) => `<span class="pt-mini-coin tone-${t.tone || "gold"}" title="${esc(t.title)}: ${esc(t.sub)}">${t.icon}</span>`)
           .join("")}<span class="pt-mini-tray-cnt">🪙 ${collected.length}</span></div>`
       : "";
 
-    if (freshTokens[0] && st.pulseTs && st.pulseTs !== lastSimKachingPulse) {
-      lastSimKachingPulse = st.pulseTs;
-      setTimeout(() => playSound("kaching"), 240);
-    }
-
     screenEl.className = `test-phone-screen ${view.themeCls} ${view.pulse ? "pt-pulse" : ""}`;
     screenEl.innerHTML = `
-      ${dropCoinHtml}
       <div class="pt-mini-badge">${esc(view.badge)}</div>
       <div class="pt-mini-emoji">${view.emoji}</div>
       <div class="pt-mini-head">${esc(view.headline)}</div>
@@ -1513,6 +1540,41 @@ export function launchWrappedRevealShow({
       ${spoilerSafeHint}
       ${trayHtml}
     `;
+
+    // Timed handoff: wait until the big-screen coin finishes crossing the bottom edge -> SWUM -> SHAKE -> KA-CHING!
+    if (freshTokens[0] && st.pulseTs && st.pulseTs !== lastSimKachingPulse) {
+      lastSimKachingPulse = st.pulseTs;
+      const tok = freshTokens[0];
+      const handoffMs = Math.max(820, Number(tok.dropDelayMs) || 980);
+      const dropTm = setTimeout(() => {
+        if (!active) return;
+        const coinEl = document.createElement("div");
+        coinEl.className = `pt-mini-plunge-coin tone-${tok.tone || "gold"}`;
+        coinEl.innerHTML = `<span>${tok.icon}</span><strong>KA-CHING!</strong>`;
+        screenEl.appendChild(coinEl);
+        playSound("swum");
+
+        // Impact hit 190ms after plunging into top bezel: SHAKE phone + KA-CHING!
+        const hitTm = setTimeout(() => {
+          if (!active) return;
+          playSound("kaching");
+          if (phoneFrame) {
+            phoneFrame.classList.remove("pt-impact-shake");
+            void phoneFrame.offsetWidth;
+            phoneFrame.classList.add("pt-impact-shake");
+          }
+          const tray = document.getElementById("simMiniTokenTray");
+          if (tray) {
+            tray.classList.remove("pt-dock-catch-bounce");
+            void tray.offsetWidth;
+            tray.classList.add("pt-dock-catch-bounce");
+          }
+        }, 190);
+        const rmTm = setTimeout(() => coinEl.remove(), 1750);
+        wordTimers.push(hitTm, rmTm);
+      }, handoffMs);
+      wordTimers.push(dropTm);
+    }
 
     testPhoneDock.querySelectorAll("[data-sim-role]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-sim-role") === testSimRole);
@@ -1760,7 +1822,8 @@ export function launchWrappedRevealShow({
         title: egg.title || "Hemmelig Pris",
         sub: egg.detail || "",
         tone: egg.tone || "gold",
-        kind: "award"
+        kind: "award",
+        dropDelayMs: 900
       };
 
       emitShowState({
@@ -1857,6 +1920,7 @@ export function launchWrappedRevealShow({
   // ============================================================================
   function renderCurrentSlide() {
     clearScheduledTimers();
+    triggerStageTransitionFx();
     if (jumpSelect) jumpSelect.value = String(studentIdx);
 
     // 1) INTRO GALA SLIDE
@@ -2275,7 +2339,8 @@ export function launchWrappedRevealShow({
                 title: "Blev gættet på!",
                 sub: `${prof.displayName} gættede på at DU var deres nisse!`,
                 tone: "orange",
-                kind: "guessed"
+                kind: "guessed",
+                dropDelayMs: 940
               }
             ]
           : [];
@@ -2341,7 +2406,8 @@ export function launchWrappedRevealShow({
             ? `Du gættede rigtigt på ${realProf.displayName}!`
             : `Din hemmelige nisse var ${realProf.displayName}!`,
           tone: isCorrect ? "gold" : "pink",
-          kind: "reveal"
+          kind: "reveal",
+          dropDelayMs: 920
         });
         revealTokens.push({
           id: `rev_santa_${realNisse}_for_${st.name}`,
@@ -2352,7 +2418,8 @@ export function launchWrappedRevealShow({
             ? `${prof.displayName} gennemskuede dig!`
             : `Du narrede ${prof.displayName} hele december!`,
           tone: isCorrect ? "gold" : "purple",
-          kind: "reveal"
+          kind: "reveal",
+          dropDelayMs: 1360
         });
         if (finalGuess && finalGuess !== realNisse) {
           revealTokens.push({
@@ -2362,7 +2429,8 @@ export function launchWrappedRevealShow({
             title: "Frifundet!",
             sub: `${prof.displayName} gættede på dig — men det var ${realProf.displayName}!`,
             tone: "ice",
-            kind: "reveal"
+            kind: "reveal",
+            dropDelayMs: 1080
           });
         }
       }
@@ -2570,6 +2638,7 @@ export function launchWrappedRevealShow({
 
   function goNext() {
     if (!active) return;
+    navDir = 1;
     if (typeof pendingEggRevealFn === "function") {
       pendingEggRevealFn();
       return;
@@ -2601,6 +2670,7 @@ export function launchWrappedRevealShow({
 
   function goPrev() {
     if (!active) return;
+    navDir = -1;
     clearScheduledTimers();
     if (studentIdx < 0) return;
     if (studentIdx >= ordered.length) {

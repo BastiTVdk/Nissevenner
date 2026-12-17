@@ -325,12 +325,58 @@ export function toggleSoundMute() {
   return isMuted;
 }
 
+export function playSwumSound() {
+  if (isMuted) return;
+  try {
+    const ctx = getShowAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1) Airy downward gravity swoosh ("SWUUUM!")
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = createNoiseBuffer(ctx, 0.46);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1750, now);
+    bp.frequency.exponentialRampToValueAtTime(190, now + 0.42);
+    bp.Q.setValueAtTime(2.1, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.26, now + 0.09);
+    ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.44);
+    noiseSrc.connect(bp);
+    bp.connect(ng);
+    ng.connect(ctx.destination);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + 0.46);
+
+    // 2) Deep resonant bass pitch drop (gives real physical weight to the falling coin!)
+    playSynthTone(ctx, 275, now + 0.02, 0.38, {
+      type: "sine",
+      endFreq: 56,
+      vol: 0.24,
+      attack: 0.04
+    });
+
+    // 3) Subtle airy harmonic glide
+    playSynthTone(ctx, 880, now, 0.28, {
+      type: "triangle",
+      endFreq: 280,
+      vol: 0.055,
+      attack: 0.03
+    });
+  } catch (_) {}
+}
+
 export function playKachingSound() {
   if (isMuted) return;
   try {
     const ctx = getShowAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
+
+    // 0) Subtle heavy impact thud when the coin hits the phone screen!
+    playSynthTone(ctx, 135, now, 0.14, { type: "sine", endFreq: 42, vol: 0.22, attack: 0.004 });
 
     // 1) "KA-" — Crisp mechanical cash-register latch + metallic coin clink
     const noiseSrc = ctx.createBufferSource();
@@ -373,6 +419,10 @@ export function playKachingSound() {
 
 export function playSound(type) {
   if (isMuted) return;
+  if (type === "swum") {
+    playSwumSound();
+    return;
+  }
   if (type === "kaching") {
     playKachingSound();
     return;
