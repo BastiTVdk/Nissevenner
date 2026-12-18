@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=43";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=43";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=44";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=44";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=43";
+} from "./sound.js?v=44";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=43";
+} from "./snowman.js?v=44";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 43;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v43";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v43";
+const APP_VERSION_NUMBER = 44;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v44";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v44";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const LOCAL_LIVE_REACTIONS_KEY = "nisse_local_live_reactions_v1";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
@@ -6989,13 +6989,21 @@ async function openFinalGuessModal() {
   fgWizDir = 1;
   renderFgWizardStep();
 
+  document.body.classList.add("fg-lock-scroll");
+  document.getElementById("mobileBottomNav")?.classList.add("hidden");
   document.getElementById("finalGuessModal")?.classList.remove("hidden");
   pushOverlayHistoryGuard("finalGuessModal");
 }
 
 function closeFinalGuessModal() {
   document.getElementById("finalGuessModal")?.classList.add("hidden");
+  document.body.classList.remove("fg-lock-scroll");
+  if (currentUser && !isAdminControlMode) {
+    document.getElementById("mobileBottomNav")?.classList.remove("hidden");
+  }
 }
+
+let fgIsSubmitting = false;
 
 async function handleFinalGuessSubmit(e) {
   if (e && typeof e.preventDefault === "function") e.preventDefault();
@@ -7006,6 +7014,7 @@ async function handleFinalGuessSubmit(e) {
     goFgWizardNext();
     return;
   }
+  if (fgIsSubmitting) return;
 
   const finalGuess = (fgSelectedCandidate || document.getElementById("fgTargetSelect")?.value || "").trim();
   const receivedGifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
@@ -7013,72 +7022,98 @@ async function handleFinalGuessSubmit(e) {
   const guessedChristmasWish = (document.getElementById("fgChristmasWishInput")?.value || "").trim();
 
   if (!finalGuess || !receivedGifts || !nisseWords || !guessedChristmasWish) {
+    resetFgSlideToLock();
     showFgStepError("Hov! Et af trinene mangler et svar — gå lige tilbage og udfyld det!");
     return;
   }
 
-  const nowIso = new Date().toISOString();
-  const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
-  const excluded = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "excluded").map(([p]) => p);
-  const nonEmptyNotes = {};
-  Object.entries(currentUser.notes || {}).forEach(([p, n]) => {
-    if (n && n.trim()) nonEmptyNotes[p] = n.trim();
-  });
-
-  const prevHistory = (myRevealNoteEntry && typeof myRevealNoteEntry.guessHistory === "object" && myRevealNoteEntry.guessHistory) || {};
-  const nextHistory = { ...prevHistory };
-  if (finalGuess && !nextHistory[finalGuess]) {
-    nextHistory[finalGuess] = nowIso;
+  fgIsSubmitting = true;
+  const submitBtn = document.getElementById("fgSubmitBtn");
+  const prevBtnTxt = submitBtn ? submitBtn.textContent : "";
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "⏳ Gemmer dit gæt...";
   }
 
-  const revealPayload = {
-    studentName: currentUser.name,
-    previousTopGuess: currentUser.topGuess || "",
-    topGuess: finalGuess,
-    finalGuess,
-    guessHistory: nextHistory,
-    finalSubmitted: true,
-    finalSubmittedAt: nowIso,
-    receivedGifts: receivedGifts.slice(0, 240),
-    nisseWords: nisseWords.slice(0, 160),
-    guessedChristmasWish: guessedChristmasWish.slice(0, 180),
-    suspects,
-    excluded,
-    notes: nonEmptyNotes,
-    updatedAt: nowIso
-  };
+  try {
+    const nowIso = new Date().toISOString();
+    const suspects = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "suspect").map(([p]) => p);
+    const excluded = Object.entries(currentUser.statuses || {}).filter(([, st]) => st === "excluded").map(([p]) => p);
+    const nonEmptyNotes = {};
+    Object.entries(currentUser.notes || {}).forEach(([p, n]) => {
+      if (n && n.trim()) nonEmptyNotes[p] = n.trim();
+    });
 
-  currentUser.topGuess = finalGuess;
-  myRevealNoteEntry = { ...(myRevealNoteEntry || {}), ...revealPayload };
+    const prevHistory = (myRevealNoteEntry && typeof myRevealNoteEntry.guessHistory === "object" && myRevealNoteEntry.guessHistory) || {};
+    const nextHistory = { ...prevHistory };
+    if (finalGuess && !nextHistory[finalGuess]) {
+      nextHistory[finalGuess] = nowIso;
+    }
 
-  if (isFirebaseConnected && !isSantaTestMode) {
-    const { doc, setDoc } = firestoreApi;
-    await setDoc(doc(db, "nisse_reveal_notes", currentUser.name), revealPayload, { merge: true });
-    await saveCurrentUserDetectiveState();
-  } else {
-    const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    map[currentUser.name] = revealPayload;
-    localStorage.setItem(LOCAL_REVEAL_NOTES_KEY, JSON.stringify(map));
+    const revealPayload = {
+      studentName: currentUser.name,
+      previousTopGuess: currentUser.topGuess || "",
+      topGuess: finalGuess,
+      finalGuess,
+      guessHistory: nextHistory,
+      finalSubmitted: true,
+      finalSubmittedAt: nowIso,
+      receivedGifts: receivedGifts.slice(0, 240),
+      nisseWords: nisseWords.slice(0, 160),
+      guessedChristmasWish: guessedChristmasWish.slice(0, 180),
+      suspects,
+      excluded,
+      notes: nonEmptyNotes,
+      updatedAt: nowIso
+    };
+
+    currentUser.topGuess = finalGuess;
+    myRevealNoteEntry = { ...(myRevealNoteEntry || {}), ...revealPayload };
+
+    if (isFirebaseConnected && !isSantaTestMode) {
+      const { doc, setDoc } = firestoreApi;
+      await setDoc(doc(db, "nisse_reveal_notes", currentUser.name), revealPayload, { merge: true });
+      try {
+        await saveCurrentUserProgress();
+      } catch (eProg) {
+        console.warn("Sekundær gemning fejlede (endeligt gæt er gemt):", eProg);
+      }
+    } else {
+      const raw = localStorage.getItem(LOCAL_REVEAL_NOTES_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      map[currentUser.name] = revealPayload;
+      localStorage.setItem(LOCAL_REVEAL_NOTES_KEY, JSON.stringify(map));
+    }
+
+    const detSelect = document.getElementById("finalGuessSelect");
+    if (detSelect) detSelect.value = finalGuess;
+
+    logServerActivity("calendar", currentUser.name, `🎯 ${getDisplayName(currentUser.name)} indsendte sit endelige gæt & svar til Afslørings-Showet!`);
+    playSound("kaching");
+    triggerPhoneHaptic([60, 30, 110], true);
+    triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.36);
+    setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.25, window.innerHeight * 0.45), 240);
+    setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.75, window.innerHeight * 0.45), 420);
+    refreshFinalGuessStudentUI();
+
+    const doneLine = document.getElementById("fgDoneSummaryLine");
+    if (doneLine) {
+      doneLine.innerHTML = `Du har låst dit endelige gæt på <strong>${escapeHtml(getDisplayName(finalGuess))}</strong> — glæd dig til Klassens Store Afslørings-Show! 🎬🎄`;
+    }
+    fgWizDir = 1;
+    fgWizStep = 5;
+    renderFgWizardStep();
+  } catch (err) {
+    console.error("Kunne ikke låse endeligt gæt:", err);
+    resetFgSlideToLock();
+    showFgStepError("Kunne ikke gemme lige nu — tjek internetforbindelsen og prøv igen!");
+  } finally {
+    fgIsSubmitting = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevBtnTxt || "🔒 Eller tryk her for at låse!";
+    }
   }
-
-  const detSelect = document.getElementById("finalGuessSelect");
-  if (detSelect) detSelect.value = finalGuess;
-
-  logServerActivity("calendar", currentUser.name, `🎯 ${getDisplayName(currentUser.name)} indsendte sit endelige gæt & svar til Afslørings-Showet!`);
-  playSound("kaching");
-  triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.36);
-  setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.25, window.innerHeight * 0.45), 240);
-  setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.75, window.innerHeight * 0.45), 420);
-  refreshFinalGuessStudentUI();
-
-  const doneLine = document.getElementById("fgDoneSummaryLine");
-  if (doneLine) {
-    doneLine.innerHTML = `Du har låst dit endelige gæt på <strong>${escapeHtml(getDisplayName(finalGuess))}</strong> — glæd dig til Klassens Store Afslørings-Show! 🎬🎄`;
-  }
-  fgWizDir = 1;
-  fgWizStep = 5;
-  renderFgWizardStep();
 }
 
 // ============================================================================
@@ -9246,7 +9281,13 @@ function attachEventListeners() {
   document.getElementById("fgDoneCloseBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
   document.getElementById("fgCancelBtn")?.addEventListener("click", goFgWizardPrev);
   document.getElementById("fgWizNextBtn")?.addEventListener("click", goFgWizardNext);
+  document.getElementById("finalGuessModalForm")?.addEventListener("click", (e) => {
+    if (e.target?.closest?.("[data-fg-inline-next]")) {
+      goFgWizardNext();
+    }
+  });
   document.getElementById("finalGuessModalForm")?.addEventListener("submit", handleFinalGuessSubmit);
+  document.getElementById("fgSubmitBtn")?.addEventListener("click", handleFinalGuessSubmit);
 
   // Tappable Story Progress Bars at the top of Final Guess Wizard
   document.getElementById("fgProgressBars")?.addEventListener("click", (e) => {
@@ -9283,7 +9324,7 @@ function attachEventListeners() {
       (e) => {
         if (fgWizStep >= 5 || e.touches.length !== 1) return;
         const t = e.target;
-        if (t?.closest?.("#fgSlideToLockTrack") || t?.closest?.("input, textarea, button.fg-touch-btn")) return;
+        if (t?.closest?.("#fgSlideToLockTrack") || t?.closest?.("input, textarea, button.fg-touch-btn, button.fg-inline-next-btn, #fgSubmitBtn")) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         isSwiping = false;

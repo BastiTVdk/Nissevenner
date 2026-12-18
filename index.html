@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=44" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -2147,282 +2147,6 @@
     </div>
 
     <!-- ======================================================================
-         🎯 FULLSCREEN WRAPPED ENDELIGT GÆT WIZARD (1 TING AD GANGEN!)
-         ====================================================================== -->
-    <div id="finalGuessModal" class="fg-fullscreen-overlay hidden" role="dialog" aria-modal="true" aria-label="Dit Endelige Gæt til Afslørings-Showet">
-      <div class="wrapped-aurora-bg" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="wrapped-grain-overlay" aria-hidden="true"></div>
-
-      <!-- Top Story Progress Bars & Close -->
-      <div class="fg-wiz-topbar">
-        <div id="fgProgressBars" class="reveal-progress-bars fg-clickable-bars">
-          <button type="button" class="reveal-progress-seg active" data-fg-jump-step="0" aria-label="Trin 1"><span></span></button>
-          <button type="button" class="reveal-progress-seg" data-fg-jump-step="1" aria-label="Trin 2"><span></span></button>
-          <button type="button" class="reveal-progress-seg" data-fg-jump-step="2" aria-label="Trin 3"><span></span></button>
-          <button type="button" class="reveal-progress-seg" data-fg-jump-step="3" aria-label="Trin 4"><span></span></button>
-          <button type="button" class="reveal-progress-seg" data-fg-jump-step="4" aria-label="Trin 5"><span></span></button>
-        </div>
-        <div class="fg-wiz-topbar-row">
-          <span id="fgStepCounterPill" class="reveal-brand-pill">🎯 TRIN 1 AF 5 • ENDELIGT GÆT</span>
-          <button id="closeFinalGuessModalBtn" type="button" class="reveal-ctrl-btn exit">✕ Luk</button>
-        </div>
-      </div>
-
-      <!-- Live Swipe Edge Feedback Pill -->
-      <div id="fgSwipeEdgeHint" class="fg-swipe-edge-hint hidden" aria-hidden="true"></div>
-
-      <!-- Main Fullscreen Stage (1 Step Visible at a Time!) -->
-      <form id="finalGuessModalForm" class="fg-wiz-stage">
-        <select id="fgTargetSelect" class="hidden" aria-hidden="true"></select>
-        <div id="finalGuessModalAlert" class="alert hidden" style="max-width: 640px; width: 100%; margin: 0 auto 12px;"></div>
-
-        <!-- TRIN 1: HVEM ER DIT ENDELIGE GÆT? (Visuel elev-vælger med avatarer!) -->
-        <div id="fgStep0" class="fg-wiz-step">
-          <div class="wrapped-kicker">🎯 TRIN 1 AF 5 • DET STORE VALG</div>
-          <h1 class="fg-wiz-title">Hvem er din hemmelige nisse?</h1>
-          <p class="fg-wiz-sub">Vælg personen herunder — dit endelige gæt bliver afsløret på storskærmen!</p>
-
-          <div id="fgSelectedHeroPill" class="fg-selected-pill hidden"></div>
-
-          <input
-            id="fgSearchCandidateInput"
-            type="search"
-            class="text-input fg-search-input"
-            placeholder="🔍 Søg efter et navn..."
-            autocomplete="off"
-          />
-
-          <div id="fgCandidatesGrid" class="fg-candidates-grid"></div>
-        </div>
-
-        <!-- TRIN 2: HVAD HAR DU FÅET AF DIN NISSE? -->
-        <div id="fgStep1" class="fg-wiz-step hidden">
-          <div class="wrapped-kicker">🎁 TRIN 2 AF 5 • DECEMBER-HØSTEN</div>
-          <h1 class="fg-wiz-title">Hvad har du fået af din nisse?</h1>
-          <p class="fg-wiz-sub">Gaver, søde sager, drillerier eller sjove nissebreve — klik på forslag eller skriv selv!</p>
-
-          <div id="fgGiftChips" class="fg-big-chips-row">
-            <button type="button" class="fg-word-chip" data-fg-gift="Chokolade">🍫 Chokolade</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Pebernødder">🍪 Pebernødder</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Sjove nissebreve">💌 Sjove nissebreve</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Slik & juleskum">🍬 Slik & juleskum</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Små indpakkede pakker">🎁 Små pakker</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Frække drillerier">😂 Drillerier</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Sodavand / drikke">🥤 Sodavand</button>
-            <button type="button" class="fg-word-chip" data-fg-gift="Klementiner / frugt">🍊 Klementiner</button>
-          </div>
-
-          <textarea
-            id="fgReceivedGiftsInput"
-            class="textarea-input fg-hero-textarea"
-            rows="3"
-            maxlength="240"
-            placeholder="F.eks. Kinder Bueno, pebernødder, et sjovt nissebrev i tasken..."
-          ></textarea>
-        </div>
-
-        <!-- TRIN 3: HVILKE ORD BESKRIVER DIN NISSE? -->
-        <div id="fgStep2" class="fg-wiz-step hidden">
-          <div class="wrapped-kicker">✨ TRIN 3 AF 5 • NISSE-VIBEN</div>
-          <h1 class="fg-wiz-title">Beskriv din nisse med ord</h1>
-          <p class="fg-wiz-sub">Vælg de ord der passer bedst — de popper op som en ordsky på storskærmen!</p>
-
-          <div id="fgWordChips" class="fg-big-chips-row">
-            <button type="button" class="fg-word-chip" data-fg-word="Sjov">😂 Sjov</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Gavmild">🎁 Gavmild</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Snedig">🕵️ Snedig</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Sød">💛 Sød</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Mystisk">🌙 Mystisk</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Kreativ">🎨 Kreativ</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Hyggelig">🕯️ Hyggelig</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Fræk">😈 Fræk</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Overraskende">⚡ Overraskende</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Legendarisk">👑 Legendarisk</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Ninja">🥷 Ninja</button>
-            <button type="button" class="fg-word-chip" data-fg-word="Vild">🔥 Vild</button>
-          </div>
-
-          <input
-            id="fgNisseWordsInput"
-            type="text"
-            maxlength="160"
-            class="text-input fg-hero-input"
-            placeholder="Eller skriv dine egne ord her..."
-          />
-        </div>
-
-        <!-- TRIN 4: HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL? -->
-        <div id="fgStep3" class="fg-wiz-step hidden">
-          <div class="wrapped-kicker">🎄 TRIN 4 AF 5 • TANKELÆSNING</div>
-          <h1 class="fg-wiz-title">Hvad tror du din nisse ønsker sig til jul?</h1>
-          <p class="fg-wiz-sub">På storskærmen sammenligner vi dit gæt med hvad nissen <strong>faktisk</strong> har skrevet på sin ønskeliste!</p>
-
-          <div class="fg-wish-emoji-orb" aria-hidden="true">🎄✨</div>
-
-          <input
-            id="fgChristmasWishInput"
-            type="text"
-            maxlength="180"
-            class="text-input fg-hero-input"
-            placeholder="F.eks. Nye sneakers, AirPods, tøj, en god bog, penge..."
-          />
-        </div>
-
-        <!-- TRIN 5: OPSUMMERING & LÅS DIT ENDELIGE GÆT! -->
-        <div id="fgStep4" class="fg-wiz-step hidden">
-          <div class="wrapped-kicker">🔒 TRIN 5 AF 5 • KLAR TIL SHOWET!</div>
-          <h1 class="fg-wiz-title">Er du klar til at låse dit gæt?</h1>
-          <p class="fg-wiz-sub">Tjek dit Afslørings-kort herunder — du kan altid rette det igen så længe skemaet er åbent!</p>
-
-          <div id="fgSummaryPreview" class="fg-summary-card"></div>
-
-          <!-- Tactile Slide-to-Lock Bar (Swipe right all the way to lock in!) -->
-          <div id="fgSlideToLockTrack" class="fg-slide-lock-track" role="slider" aria-label="Træk for at låse dit endelige gæt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="fgSlideToLockFill" class="fg-slide-lock-fill"></div>
-            <span id="fgSlideToLockLabel" class="fg-slide-lock-label">Træk for at låse dit gæt →→</span>
-            <div id="fgSlideToLockThumb" class="fg-slide-lock-thumb">🔒</div>
-          </div>
-
-          <button id="fgSubmitBtn" type="submit" class="wrapped-mega-cta sm fg-lock-cta">
-            🔒 Eller tryk her for at låse!
-          </button>
-        </div>
-
-        <!-- FÆRDIG-SKÆRM (FEJRING!) -->
-        <div id="fgStepDone" class="fg-wiz-step hidden">
-          <div class="fg-done-trophy">🏆🎉</div>
-          <div class="wrapped-kicker">✨ 100% KLAR TIL STORSKÆRMEN</div>
-          <h1 class="fg-wiz-title">Dit Endelige Gæt er låst!</h1>
-          <p id="fgDoneSummaryLine" class="fg-wiz-sub">Vi ses i Klassens Store Afslørings-Show! 🎄</p>
-          <button id="fgDoneCloseBtn" type="button" class="wrapped-mega-cta sm">✓ Tilbage til Nissehuset</button>
-        </div>
-      </form>
-
-      <!-- Bottom Stepper Bar (Always pinned, large touch targets + swipe cue!) -->
-      <div id="fgWizBottomBar" class="fg-wiz-bottombar">
-        <button id="fgCancelBtn" type="button" class="reveal-nav-btn fg-touch-btn">← Tilbage</button>
-        <div id="fgWizHint" class="fg-swipe-cue-pill">👈 Swipe eller tryk</div>
-        <button id="fgWizNextBtn" type="button" class="reveal-nav-btn primary fg-touch-btn">Næste →</button>
-      </div>
-    </div>
-
-    <!-- ======================================================================
-         🎬 FULLSCREEN SPOTIFY WRAPPED AFSLØRINGS-SHOW OVERLAY!
-         ====================================================================== -->
-    <div id="revealShowOverlay" class="reveal-show-overlay hidden" role="dialog" aria-modal="true" aria-label="Klassens Store Afslørings-Show">
-      <div class="wrapped-aurora-bg" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="wrapped-beam-layer" aria-hidden="true"></div>
-      <div class="wrapped-grain-overlay" aria-hidden="true"></div>
-      <div id="revealKineticMarquee" class="wrapped-kinetic-marquee" aria-hidden="true"></div>
-      <div id="revealTransitionWipe" class="wrapped-transition-wipe" aria-hidden="true"></div>
-      <canvas id="revealShowFxCanvas" class="reveal-show-fx-canvas" aria-hidden="true"></canvas>
-      <div id="revealLiveReactionsLayer" class="reveal-live-reactions-layer" aria-hidden="true"></div>
-      <div id="revealTokenDropLayer" class="bigscreen-token-layer" aria-hidden="true"></div>
-
-      <!-- Top Wrapped Progress Bars & Show Controls -->
-      <div class="reveal-show-topbar">
-        <div id="revealProgressBars" class="reveal-progress-bars"></div>
-        <div class="reveal-topbar-controls">
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span class="reveal-brand-pill">
-              <span class="wrapped-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              NISSEVENNER WRAPPED 2026
-            </span>
-            <span id="revealTestModePill" class="reveal-test-pill hidden">🧪 TEST-TILSTAND (Påvirker IKKE elevernes telefoner)</span>
-            <span id="revealCounterPill" class="reveal-meta-pill">Introduktion</span>
-            <select id="revealJumpStudentSelect" class="reveal-jump-select" title="Hop direkte til en elev"></select>
-          </div>
-          <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-            <button id="revealMusicToggleBtn" type="button" class="reveal-ctrl-btn" title="Musik til/fra">🎶 Musik: Til</button>
-            <button id="revealNextTrackBtn" type="button" class="reveal-ctrl-btn" title="Skift julesang">⏭ Næste sang</button>
-            <button id="revealSfxMuteBtn" type="button" class="reveal-ctrl-btn" title="Lydeffekter til/fra">🔊 Lyd</button>
-            <button id="revealExitShowBtn" type="button" class="reveal-ctrl-btn exit" title="Afslut Afslørings-Show">✕ Luk Show</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Animated Stage + Built-in Live Phone Simulator (only visible in Test Mode!) -->
-      <div class="reveal-show-body">
-        <div id="revealShowStage" class="reveal-show-stage"></div>
-
-        <aside id="revealTestPhoneDock" class="reveal-test-phone-dock hidden" aria-label="Live Telefon-Simulator">
-          <div class="test-phone-dock-head">
-            <span class="test-phone-dock-kicker">📱 LIVE TELEFON-SIMULATOR</span>
-            <span class="test-phone-dock-sub">Se præcis hvad hver elev ser på sin mobil lige nu:</span>
-          </div>
-          <div class="test-phone-roles">
-            <button type="button" class="test-role-btn active" data-sim-role="subject">🌟 På skærmen</button>
-            <button type="button" class="test-role-btn" data-sim-role="secret_santa">🤫 Hemmelig Nisse</button>
-            <button type="button" class="test-role-btn" data-sim-role="accused">👀 Blev gættet på</button>
-            <button type="button" class="test-role-btn" data-sim-role="audience">👏 Tilskuer</button>
-          </div>
-          <div class="test-phone-frame">
-            <div class="test-phone-notch" aria-hidden="true"></div>
-            <div id="revealTestPhoneScreen" class="test-phone-screen pt-theme-intro"></div>
-          </div>
-          <div id="simTestReactionBar" class="sim-reaction-bar" aria-label="Test live publikums-reaktioner">
-            <button type="button" class="sim-react-btn" data-sim-react="clap" title="Send Jubel til storskærm">👏</button>
-            <button type="button" class="sim-react-btn" data-sim-react="confetti" title="Skyd Konfetti på storskærm">🎊</button>
-            <button type="button" class="sim-react-btn" data-sim-react="laugh" title="Send Grin">😂</button>
-            <button type="button" class="sim-react-btn" data-sim-react="cry" title="Send Tårer">😭</button>
-            <button type="button" class="sim-react-btn" data-sim-react="shock" title="Send Chok">😱</button>
-            <button type="button" class="sim-react-btn" data-sim-react="fire" title="Send Ild">🔥</button>
-            <button type="button" class="sim-react-btn" data-sim-react="heart" title="Send Hjerte">❤️</button>
-          </div>
-        </aside>
-      </div>
-
-      <!-- Bottom Keyboard & Navigation Bar -->
-      <div class="reveal-show-bottombar">
-        <button id="revealPrevBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
-        <div id="revealHintText" class="reveal-hint-text">Tryk <strong>Mellemrum</strong> eller <strong>→</strong> for næste slide</div>
-        <button id="revealNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
-      </div>
-    </div>
-
-    <!-- ======================================================================
-         📱 REAL-TIME STUDENT PHONE TAKEOVER OVERLAY (Synkroniseret med Storskærm!)
-         ====================================================================== -->
-    <div id="phoneTakeoverOverlay" class="phone-takeover-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Afslørings-Show på din telefon">
-      <div class="pt-aurora-bg" aria-hidden="true"><span></span><span></span></div>
-      <div class="wrapped-grain-overlay" aria-hidden="true"></div>
-      <div id="phoneTopPortalFlash" class="pt-top-portal-flash" aria-hidden="true"></div>
-      <div id="phoneTakeoverFloatLayer" class="pt-float-layer" aria-hidden="true"></div>
-      <div id="phoneTokenDropLayer" class="pt-token-drop-layer" aria-hidden="true"></div>
-      <div id="phoneTakeoverCard" class="phone-takeover-card pt-theme-intro">
-        <div class="pt-live-pill"><span class="pt-live-dot"></span> LIVE • STORSKÆRMS-SHOW</div>
-        <div id="phoneTakeoverBadge" class="pt-badge">🎬 LIVE AFSLØRINGS-SHOW</div>
-        <div id="phoneTakeoverEmoji" class="pt-emoji">🍿🎄</div>
-        <h1 id="phoneTakeoverHeadline" class="pt-headline">Kig op på storskærmen!</h1>
-        <p id="phoneTakeoverSubline" class="pt-subline">Klassens store Nissevenner-show kører lige nu!</p>
-
-        <div id="phoneTakeoverCheerWrap" class="pt-reaction-dock-wrap">
-          <div class="pt-reaction-dock-lbl">Send live reaktion op på storskærmen!</div>
-          <div id="phoneReactionBar" class="pt-reaction-bar" role="group" aria-label="Live reaktioner til storskærmen">
-            <button type="button" class="pt-react-btn" data-pt-react="clap" aria-label="Klap & Jubel">👏</button>
-            <button type="button" class="pt-react-btn" data-pt-react="confetti" aria-label="Konfetti">🎊</button>
-            <button type="button" class="pt-react-btn" data-pt-react="laugh" aria-label="Grin">😂</button>
-            <button type="button" class="pt-react-btn" data-pt-react="cry" aria-label="Tårer">😭</button>
-            <button type="button" class="pt-react-btn" data-pt-react="shock" aria-label="Chok">😱</button>
-            <button type="button" class="pt-react-btn" data-pt-react="fire" aria-label="Ild">🔥</button>
-            <button type="button" class="pt-react-btn" data-pt-react="heart" aria-label="Hjerte">❤️</button>
-          </div>
-        </div>
-
-        <!-- Hidden iOS Safari 17.4+/18+ Taptic Engine Switch Proxy -->
-        <label id="iosHapticProxyLabel" style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
-          <input id="iosHapticSwitch" type="checkbox" switch />
-        </label>
-
-        <!-- 🪙 LIVE TROFÆ-HYLDEN PÅ ELEVENS TELEFON (Fanger priser & "Blev gættet på!"-tokens!) -->
-        <div id="phoneTokenDetailBar" class="pt-token-detail-bar hidden"></div>
-        <div id="phoneTokenDock" class="pt-token-dock hidden" aria-label="Dine fangede show-tokens"></div>
-
-        <div class="pt-footer-note">🎄 Din telefon synkroniseres automatisk med storskærmen</div>
-      </div>
-    </div>
-
-    <!-- ======================================================================
          ✏️ ADMIN: RET ELEVS NAVN (FORNAVN, EFTERNAVN & KALDENAVN!)
          ====================================================================== -->
     <div id="adminRenameModal" class="modal-backdrop hidden">
@@ -2843,7 +2567,7 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 43 (v43)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 44 (v44)</span>
     </footer>
   </main>
 
@@ -2871,6 +2595,286 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=43"></script>
+  <!-- ======================================================================
+       🎯 FULLSCREEN WRAPPED ENDELIGT GÆT WIZARD (TOP-LEVEL UNDER BODY — ALDRIG BAG NAVBAR!)
+       ====================================================================== -->
+  <div id="finalGuessModal" class="fg-fullscreen-overlay hidden" role="dialog" aria-modal="true" aria-label="Dit Endelige Gæt til Afslørings-Showet">
+    <div class="wrapped-aurora-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="wrapped-grain-overlay" aria-hidden="true"></div>
+
+    <!-- Top Story Progress Bars & Close -->
+    <div class="fg-wiz-topbar">
+      <div id="fgProgressBars" class="reveal-progress-bars fg-clickable-bars">
+        <button type="button" class="reveal-progress-seg active" data-fg-jump-step="0" aria-label="Trin 1"><span></span></button>
+        <button type="button" class="reveal-progress-seg" data-fg-jump-step="1" aria-label="Trin 2"><span></span></button>
+        <button type="button" class="reveal-progress-seg" data-fg-jump-step="2" aria-label="Trin 3"><span></span></button>
+        <button type="button" class="reveal-progress-seg" data-fg-jump-step="3" aria-label="Trin 4"><span></span></button>
+        <button type="button" class="reveal-progress-seg" data-fg-jump-step="4" aria-label="Trin 5"><span></span></button>
+      </div>
+      <div class="fg-wiz-topbar-row">
+        <span id="fgStepCounterPill" class="reveal-brand-pill">🎯 TRIN 1 AF 5 • ENDELIGT GÆT</span>
+        <button id="closeFinalGuessModalBtn" type="button" class="reveal-ctrl-btn exit">✕ Luk</button>
+      </div>
+    </div>
+
+    <!-- Live Swipe Edge Feedback Pill -->
+    <div id="fgSwipeEdgeHint" class="fg-swipe-edge-hint hidden" aria-hidden="true"></div>
+
+    <!-- Main Fullscreen Stage (1 Step Visible at a Time!) -->
+    <form id="finalGuessModalForm" class="fg-wiz-stage" novalidate>
+      <select id="fgTargetSelect" class="hidden" aria-hidden="true"></select>
+      <div id="finalGuessModalAlert" class="alert hidden" style="max-width: 640px; width: 100%; margin: 0 auto 12px;"></div>
+
+      <!-- TRIN 1: HVEM ER DIT ENDELIGE GÆT? -->
+      <div id="fgStep0" class="fg-wiz-step">
+        <div class="wrapped-kicker">🎯 TRIN 1 AF 5 • DET STORE VALG</div>
+        <h1 class="fg-wiz-title">Hvem er din hemmelige nisse?</h1>
+        <p class="fg-wiz-sub">Vælg personen herunder — dit endelige gæt bliver afsløret på storskærmen!</p>
+
+        <div id="fgSelectedHeroPill" class="fg-selected-pill hidden"></div>
+
+        <input
+          id="fgSearchCandidateInput"
+          type="search"
+          class="text-input fg-search-input"
+          placeholder="🔍 Søg efter et navn..."
+          autocomplete="off"
+        />
+
+        <div id="fgCandidatesGrid" class="fg-candidates-grid"></div>
+        <button type="button" class="fg-inline-next-btn" data-fg-inline-next="1">Næste: Dine gaver →</button>
+      </div>
+
+      <!-- TRIN 2: HVAD HAR DU FÅET AF DIN NISSE? -->
+      <div id="fgStep1" class="fg-wiz-step hidden">
+        <div class="wrapped-kicker">🎁 TRIN 2 AF 5 • DECEMBER-HØSTEN</div>
+        <h1 class="fg-wiz-title">Hvad har du fået af din nisse?</h1>
+        <p class="fg-wiz-sub">Gaver, søde sager, drillerier eller sjove nissebreve — klik på forslag eller skriv selv!</p>
+
+        <div id="fgGiftChips" class="fg-big-chips-row">
+          <button type="button" class="fg-word-chip" data-fg-gift="Chokolade">🍫 Chokolade</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Pebernødder">🍪 Pebernødder</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Sjove nissebreve">💌 Sjove nissebreve</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Slik & juleskum">🍬 Slik & juleskum</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Små indpakkede pakker">🎁 Små pakker</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Frække drillerier">😂 Drillerier</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Sodavand / drikke">🥤 Sodavand</button>
+          <button type="button" class="fg-word-chip" data-fg-gift="Klementiner / frugt">🍊 Klementiner</button>
+        </div>
+
+        <textarea
+          id="fgReceivedGiftsInput"
+          class="textarea-input fg-hero-textarea"
+          rows="3"
+          maxlength="240"
+          placeholder="F.eks. Kinder Bueno, pebernødder, et sjovt nissebrev i tasken..."
+        ></textarea>
+        <button type="button" class="fg-inline-next-btn" data-fg-inline-next="1">Næste: Beskriv nissen →</button>
+      </div>
+
+      <!-- TRIN 3: HVILKE ORD BESKRIVER DIN NISSE? -->
+      <div id="fgStep2" class="fg-wiz-step hidden">
+        <div class="wrapped-kicker">✨ TRIN 3 AF 5 • NISSE-VIBEN</div>
+        <h1 class="fg-wiz-title">Beskriv din nisse med ord</h1>
+        <p class="fg-wiz-sub">Vælg de ord der passer bedst — de popper op som en ordsky på storskærmen!</p>
+
+        <div id="fgWordChips" class="fg-big-chips-row">
+          <button type="button" class="fg-word-chip" data-fg-word="Sjov">😂 Sjov</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Gavmild">🎁 Gavmild</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Snedig">🕵️ Snedig</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Sød">💛 Sød</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Mystisk">🌙 Mystisk</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Kreativ">🎨 Kreativ</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Hyggelig">🕯️ Hyggelig</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Fræk">😈 Fræk</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Overraskende">⚡ Overraskende</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Legendarisk">👑 Legendarisk</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Ninja">🥷 Ninja</button>
+          <button type="button" class="fg-word-chip" data-fg-word="Vild">🔥 Vild</button>
+        </div>
+
+        <input
+          id="fgNisseWordsInput"
+          type="text"
+          maxlength="160"
+          class="text-input fg-hero-input"
+          placeholder="Eller skriv dine egne ord her..."
+        />
+        <button type="button" class="fg-inline-next-btn" data-fg-inline-next="1">Næste: Juleønske-gæt →</button>
+      </div>
+
+      <!-- TRIN 4: HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL? -->
+      <div id="fgStep3" class="fg-wiz-step hidden">
+        <div class="wrapped-kicker">🎄 TRIN 4 AF 5 • TANKELÆSNING</div>
+        <h1 class="fg-wiz-title">Hvad tror du din nisse ønsker sig til jul?</h1>
+        <p class="fg-wiz-sub">På storskærmen sammenligner vi dit gæt med hvad nissen <strong>faktisk</strong> har skrevet på sin ønskeliste!</p>
+
+        <div class="fg-wish-emoji-orb" aria-hidden="true">🎄✨</div>
+
+        <input
+          id="fgChristmasWishInput"
+          type="text"
+          maxlength="180"
+          class="text-input fg-hero-input"
+          placeholder="F.eks. Nye sneakers, AirPods, tøj, en god bog, penge..."
+        />
+        <button type="button" class="fg-inline-next-btn" data-fg-inline-next="1">Se opsummering →</button>
+      </div>
+
+      <!-- TRIN 5: OPSUMMERING & LÅS DIT ENDELIGE GÆT! -->
+      <div id="fgStep4" class="fg-wiz-step hidden">
+        <div class="wrapped-kicker">🔒 TRIN 5 AF 5 • KLAR TIL SHOWET!</div>
+        <h1 class="fg-wiz-title">Er du klar til at låse dit gæt?</h1>
+        <p class="fg-wiz-sub">Tjek dit Afslørings-kort herunder — du kan altid rette det igen så længe skemaet er åbent!</p>
+
+        <div id="fgSummaryPreview" class="fg-summary-card"></div>
+
+        <!-- Tactile Slide-to-Lock Bar -->
+        <div id="fgSlideToLockTrack" class="fg-slide-lock-track" role="slider" aria-label="Træk for at låse dit endelige gæt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="fgSlideToLockFill" class="fg-slide-lock-fill"></div>
+          <span id="fgSlideToLockLabel" class="fg-slide-lock-label">Træk for at låse dit gæt →→</span>
+          <div id="fgSlideToLockThumb" class="fg-slide-lock-thumb">🔒</div>
+        </div>
+
+        <button id="fgSubmitBtn" type="button" class="wrapped-mega-cta sm fg-lock-cta">
+          🔒 Eller tryk her for at låse!
+        </button>
+      </div>
+
+      <!-- FÆRDIG-SKÆRM (FEJRING!) -->
+      <div id="fgStepDone" class="fg-wiz-step hidden">
+        <div class="fg-done-trophy">🏆🎉</div>
+        <div class="wrapped-kicker">✨ 100% KLAR TIL STORSKÆRMEN</div>
+        <h1 class="fg-wiz-title">Dit Endelige Gæt er låst!</h1>
+        <p id="fgDoneSummaryLine" class="fg-wiz-sub">Vi ses i Klassens Store Afslørings-Show! 🎄</p>
+        <button id="fgDoneCloseBtn" type="button" class="wrapped-mega-cta sm">✓ Tilbage til Nissehuset</button>
+      </div>
+    </form>
+
+    <!-- Bottom Stepper Bar -->
+    <div id="fgWizBottomBar" class="fg-wiz-bottombar">
+      <button id="fgCancelBtn" type="button" class="reveal-nav-btn fg-touch-btn">← Tilbage</button>
+      <div id="fgWizHint" class="fg-swipe-cue-pill">👈 Swipe eller tryk</div>
+      <button id="fgWizNextBtn" type="button" class="reveal-nav-btn primary fg-touch-btn">Næste →</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       🎬 FULLSCREEN SPOTIFY WRAPPED AFSLØRINGS-SHOW OVERLAY! (TOP-LEVEL!)
+       ====================================================================== -->
+  <div id="revealShowOverlay" class="reveal-show-overlay hidden" role="dialog" aria-modal="true" aria-label="Klassens Store Afslørings-Show">
+    <div class="wrapped-aurora-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="wrapped-beam-layer" aria-hidden="true"></div>
+    <div class="wrapped-grain-overlay" aria-hidden="true"></div>
+    <div id="revealKineticMarquee" class="wrapped-kinetic-marquee" aria-hidden="true"></div>
+    <div id="revealTransitionWipe" class="wrapped-transition-wipe" aria-hidden="true"></div>
+    <canvas id="revealShowFxCanvas" class="reveal-show-fx-canvas" aria-hidden="true"></canvas>
+    <div id="revealLiveReactionsLayer" class="reveal-live-reactions-layer" aria-hidden="true"></div>
+    <div id="revealTokenDropLayer" class="bigscreen-token-layer" aria-hidden="true"></div>
+
+    <!-- Top Wrapped Progress Bars & Show Controls -->
+    <div class="reveal-show-topbar">
+      <div id="revealProgressBars" class="reveal-progress-bars"></div>
+      <div class="reveal-topbar-controls">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span class="reveal-brand-pill">
+            <span class="wrapped-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            NISSEVENNER WRAPPED 2026
+          </span>
+          <span id="revealTestModePill" class="reveal-test-pill hidden">🧪 TEST-TILSTAND (Påvirker IKKE elevernes telefoner)</span>
+          <span id="revealCounterPill" class="reveal-meta-pill">Introduktion</span>
+          <select id="revealJumpStudentSelect" class="reveal-jump-select" title="Hop direkte til en elev"></select>
+        </div>
+        <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+          <button id="revealMusicToggleBtn" type="button" class="reveal-ctrl-btn" title="Musik til/fra">🎶 Musik: Til</button>
+          <button id="revealNextTrackBtn" type="button" class="reveal-ctrl-btn" title="Skift julesang">⏭ Næste sang</button>
+          <button id="revealSfxMuteBtn" type="button" class="reveal-ctrl-btn" title="Lydeffekter til/fra">🔊 Lyd</button>
+          <button id="revealExitShowBtn" type="button" class="reveal-ctrl-btn exit" title="Afslut Afslørings-Show">✕ Luk Show</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animated Stage + Built-in Live Phone Simulator -->
+    <div class="reveal-show-body">
+      <div id="revealShowStage" class="reveal-show-stage"></div>
+
+      <aside id="revealTestPhoneDock" class="reveal-test-phone-dock hidden" aria-label="Live Telefon-Simulator">
+        <div class="test-phone-dock-head">
+          <span class="test-phone-dock-kicker">📱 LIVE TELEFON-SIMULATOR</span>
+          <span class="test-phone-dock-sub">Se præcis hvad hver elev ser på sin mobil lige nu:</span>
+        </div>
+        <div class="test-phone-roles">
+          <button type="button" class="test-role-btn active" data-sim-role="subject">🌟 På skærmen</button>
+          <button type="button" class="test-role-btn" data-sim-role="secret_santa">🤫 Hemmelig Nisse</button>
+          <button type="button" class="test-role-btn" data-sim-role="accused">👀 Blev gættet på</button>
+          <button type="button" class="test-role-btn" data-sim-role="audience">👏 Tilskuer</button>
+        </div>
+        <div class="test-phone-frame">
+          <div class="test-phone-notch" aria-hidden="true"></div>
+          <div id="revealTestPhoneScreen" class="test-phone-screen pt-theme-intro"></div>
+        </div>
+        <div id="simTestReactionBar" class="sim-reaction-bar" aria-label="Test live publikums-reaktioner">
+          <button type="button" class="sim-react-btn" data-sim-react="clap" title="Send Jubel til storskærm">👏</button>
+          <button type="button" class="sim-react-btn" data-sim-react="confetti" title="Skyd Konfetti på storskærm">🎊</button>
+          <button type="button" class="sim-react-btn" data-sim-react="laugh" title="Send Grin">😂</button>
+          <button type="button" class="sim-react-btn" data-sim-react="cry" title="Send Tårer">😭</button>
+          <button type="button" class="sim-react-btn" data-sim-react="shock" title="Send Chok">😱</button>
+          <button type="button" class="sim-react-btn" data-sim-react="fire" title="Send Ild">🔥</button>
+          <button type="button" class="sim-react-btn" data-sim-react="heart" title="Send Hjerte">❤️</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Keyboard & Navigation Bar -->
+    <div class="reveal-show-bottombar">
+      <button id="revealPrevBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
+      <div id="revealHintText" class="reveal-hint-text">Tryk <strong>Mellemrum</strong> eller <strong>→</strong> for næste slide</div>
+      <button id="revealNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       📱 REAL-TIME STUDENT PHONE TAKEOVER OVERLAY (TOP-LEVEL UNDER BODY!)
+       ====================================================================== -->
+  <div id="phoneTakeoverOverlay" class="phone-takeover-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Afslørings-Show på din telefon">
+    <div class="pt-aurora-bg" aria-hidden="true"><span></span><span></span></div>
+    <div class="wrapped-grain-overlay" aria-hidden="true"></div>
+    <div id="phoneTopPortalFlash" class="pt-top-portal-flash" aria-hidden="true"></div>
+    <div id="phoneTakeoverFloatLayer" class="pt-float-layer" aria-hidden="true"></div>
+    <div id="phoneTokenDropLayer" class="pt-token-drop-layer" aria-hidden="true"></div>
+    <div id="phoneTakeoverCard" class="phone-takeover-card pt-theme-intro">
+      <div class="pt-live-pill"><span class="pt-live-dot"></span> LIVE • STORSKÆRMS-SHOW</div>
+      <div id="phoneTakeoverBadge" class="pt-badge">🎬 LIVE AFSLØRINGS-SHOW</div>
+      <div id="phoneTakeoverEmoji" class="pt-emoji">🍿🎄</div>
+      <h1 id="phoneTakeoverHeadline" class="pt-headline">Kig op på storskærmen!</h1>
+      <p id="phoneTakeoverSubline" class="pt-subline">Klassens store Nissevenner-show kører lige nu!</p>
+
+      <div id="phoneTakeoverCheerWrap" class="pt-reaction-dock-wrap">
+        <div class="pt-reaction-dock-lbl">Send live reaktion op på storskærmen!</div>
+        <div id="phoneReactionBar" class="pt-reaction-bar" role="group" aria-label="Live reaktioner til storskærmen">
+          <button type="button" class="pt-react-btn" data-pt-react="clap" aria-label="Klap & Jubel">👏</button>
+          <button type="button" class="pt-react-btn" data-pt-react="confetti" aria-label="Konfetti">🎊</button>
+          <button type="button" class="pt-react-btn" data-pt-react="laugh" aria-label="Grin">😂</button>
+          <button type="button" class="pt-react-btn" data-pt-react="cry" aria-label="Tårer">😭</button>
+          <button type="button" class="pt-react-btn" data-pt-react="shock" aria-label="Chok">😱</button>
+          <button type="button" class="pt-react-btn" data-pt-react="fire" aria-label="Ild">🔥</button>
+          <button type="button" class="pt-react-btn" data-pt-react="heart" aria-label="Hjerte">❤️</button>
+        </div>
+      </div>
+
+      <!-- Hidden iOS Safari 17.4+/18+ Taptic Engine Switch Proxy -->
+      <label id="iosHapticProxyLabel" style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
+        <input id="iosHapticSwitch" type="checkbox" switch />
+      </label>
+
+      <!-- 🪙 LIVE TROFÆ-HYLDEN PÅ ELEVENS TELEFON -->
+      <div id="phoneTokenDetailBar" class="pt-token-detail-bar hidden"></div>
+      <div id="phoneTokenDock" class="pt-token-dock hidden" aria-label="Dine fangede show-tokens"></div>
+
+      <div class="pt-footer-note">🎄 Din telefon synkroniseres automatisk med storskærmen</div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=44"></script>
 </body>
 </html>
