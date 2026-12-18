@@ -7971,3 +7971,217 @@ h1, h2 {
     font-size: 0.86rem !important;
   }
 }
+
+/* ============================================================================
+   🎉 v43: LIVE AUDIENCE REACTIONS ON BIG SCREEN + 7-EMOJI PHONE DOCK + PRO WRAPPED MOTION!
+   ============================================================================ */
+
+/* 1) Big-Screen Live Reactions Floating Layer */
+.reveal-live-reactions-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.live-react-bubble {
+  position: absolute;
+  bottom: 72px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translate3d(0, 0, 0);
+  animation: liveReactRise 2.6s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+.live-react-emoji {
+  font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+  line-height: 1;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+}
+.live-react-sender {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(8, 12, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+}
+.live-react-mini {
+  position: absolute;
+  bottom: 64px;
+  font-size: 1.7rem;
+  opacity: 0;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+  animation: liveReactMiniRise 2.25s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+
+.live-react-bubble.react-cry {
+  animation-name: liveReactCryDrift;
+}
+.live-react-bubble.react-shock {
+  animation-name: liveReactShockPop;
+}
+.live-react-bubble.react-fire {
+  animation-name: liveReactFireRise;
+}
+
+@keyframes liveReactRise {
+  0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.35) rotate(-10deg); }
+  14% { opacity: 1; transform: translate3d(calc(var(--drift-x, 0px) * 0.25), -14vh, 0) scale(1.18) rotate(6deg); }
+  45% { opacity: 1; transform: translate3d(calc(var(--drift-x, 0px) * 0.65), -44vh, 0) scale(1) rotate(-4deg); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x, 0px), -82vh, 0) scale(0.78) rotate(8deg); }
+}
+@keyframes liveReactMiniRise {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.4); }
+  18% { opacity: 0.95; transform: translate3d(calc(var(--drift-x, 0px) * 0.3), -16vh, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x, 0px), -74vh, 0) scale(0.5); }
+}
+@keyframes liveReactCryDrift {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.4); }
+  16% { opacity: 1; transform: translate3d(12px, -18vh, 0) scale(1.15) rotate(-6deg); }
+  50% { opacity: 1; transform: translate3d(-14px, -46vh, 0) scale(1.04) rotate(6deg); }
+  100% { opacity: 0; transform: translate3d(16px, -78vh, 0) scale(0.85) rotate(-4deg); }
+}
+@keyframes liveReactShockPop {
+  0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.2); }
+  14% { opacity: 1; transform: translate3d(0, -24vh, 0) scale(1.42); }
+  26% { opacity: 1; transform: translate3d(0, -28vh, 0) scale(1.12); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x, 0px), -76vh, 0) scale(0.82); }
+}
+@keyframes liveReactFireRise {
+  0% { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.5); }
+  15% { opacity: 1; transform: translate3d(-8px, -18vh, 0) scale(1.26); }
+  55% { opacity: 1; transform: translate3d(10px, -50vh, 0) scale(1.12); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x, 0px), -86vh, 0) scale(0.65); }
+}
+
+/* 2) Frosted 7-Emoji Live Reaction Bar on Student Phones */
+.pt-reaction-dock-wrap {
+  width: 100%;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pt-reaction-dock-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.72);
+}
+.pt-reaction-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(8, 12, 26, 0.52);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  flex-wrap: wrap;
+}
+.pt-react-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 1.38rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.3, 1), background 0.14s ease;
+}
+.pt-react-btn:hover {
+  transform: translateY(-3px) scale(1.12);
+  background: rgba(255, 255, 255, 0.2);
+}
+.pt-react-btn:active,
+.pt-react-btn.is-popped {
+  animation: ptReactPop 0.36s cubic-bezier(0.2, 1.45, 0.3, 1);
+  background: rgba(250, 204, 21, 0.32);
+  border-color: #fde047;
+}
+@keyframes ptReactPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.36) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Mini Test Simulator Reaction Bar */
+.sim-reaction-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.sim-react-btn {
+  flex: 1;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.2, 1.4, 0.3, 1), background 0.15s ease;
+}
+.sim-react-btn:hover {
+  transform: scale(1.14);
+  background: rgba(250, 204, 21, 0.28);
+}
+
+/* 3) Richer, More Alive Spotify Wrapped Living-Card Animations! */
+.egg-hero-card,
+.wrapped-quote-box,
+.wrapped-guess-spotlight {
+  animation-fill-mode: both;
+}
+.egg-hero-icon {
+  animation: wrHeroIconPulse 2.6s ease-in-out infinite;
+}
+@keyframes wrHeroIconPulse {
+  0%, 100% { transform: scale(1) rotate(-3deg); }
+  50% { transform: scale(1.12) rotate(4deg); }
+}
+
+.wrapped-verdict-stamp {
+  animation: wrVerdictSlamGlow 0.72s cubic-bezier(0.16, 1.24, 0.3, 1) both !important;
+}
+@keyframes wrVerdictSlamGlow {
+  0% { opacity: 0; transform: scale(2.1) rotate(-8deg); filter: blur(8px); }
+  58% { opacity: 1; transform: scale(0.94) rotate(2deg); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.wrapped-stat-chip {
+  animation: wrappedWordPop 0.56s cubic-bezier(0.18, 1.2, 0.32, 1) both;
+}
+.wrapped-stat-chip:nth-child(1) { animation-delay: 140ms; }
+.wrapped-stat-chip:nth-child(2) { animation-delay: 240ms; }
+.wrapped-stat-chip:nth-child(3) { animation-delay: 340ms; }
+
+.wrapped-person-stats {
+  animation: wrappedWordPop 0.56s cubic-bezier(0.18, 1.15, 0.3, 1) 200ms both;
+}
+.wrapped-lead-line {
+  animation: wrappedKickerGlide 0.6s cubic-bezier(0.2, 1, 0.3, 1) 260ms both;
+}
+.wrapped-wish-compare {
+  animation: wrappedQuoteTiltIn 0.66s cubic-bezier(0.16, 1.1, 0.3, 1) 280ms both;
+}

@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=42";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=42";
+} from "./sound.js?v=43";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=43";
 
 function esc(str) {
   return String(str ?? "")
@@ -1353,6 +1353,7 @@ export function launchWrappedRevealShow({
   orderMode = "chain",
   isTestMode = false,
   onStateBroadcast = null,
+  subscribeLiveReactions = null,
   onClose
 }) {
   const overlay = document.getElementById("revealShowOverlay");
@@ -1627,11 +1628,13 @@ export function launchWrappedRevealShow({
   }
 
   // ============================================================================
-  // CANVAS PARTICLE & CONFETTI CANNON ENGINE
+  // CANVAS PARTICLE, 3D FOIL CONFETTI, BOKEH ORBS & LIGHT SHOCKWAVE ENGINE!
   // ============================================================================
   const ctx = fxCanvas ? fxCanvas.getContext("2d") : null;
   let particles = [];
+  let shockwaves = [];
   let snowDots = [];
+  let bokehOrbs = [];
   let rafId = null;
 
   function resizeFxCanvas() {
@@ -1641,17 +1644,38 @@ export function launchWrappedRevealShow({
   }
 
   function initAmbientSnow() {
-    snowDots = Array.from({ length: 58 }, () => ({
+    snowDots = Array.from({ length: 54 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
-      r: 1.2 + Math.random() * 2.8,
-      vy: 0.35 + Math.random() * 0.9,
-      vx: (Math.random() - 0.5) * 0.45,
+      r: 1.1 + Math.random() * 2.5,
+      vy: 0.35 + Math.random() * 0.85,
+      vx: (Math.random() - 0.5) * 0.42,
       a: 0.16 + Math.random() * 0.42
+    }));
+    const orbColors = ["rgba(253,224,71,", "rgba(244,114,182,", "rgba(56,189,248,", "rgba(167,139,250,"];
+    bokehOrbs = Array.from({ length: 14 }, (_, idx) => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 22 + Math.random() * 44,
+      vx: (Math.random() - 0.5) * 0.32,
+      vy: -0.15 - Math.random() * 0.35,
+      color: orbColors[idx % orbColors.length],
+      phase: Math.random() * Math.PI * 2
     }));
   }
 
-  function fireShowConfetti(palette = "gold", count = 135) {
+  function fireCanvasShockwave(color = "rgba(254, 240, 138, 0.85)") {
+    shockwaves.push({
+      x: window.innerWidth * 0.5,
+      y: window.innerHeight * 0.48,
+      r: 28,
+      maxR: Math.max(window.innerWidth, window.innerHeight) * 0.62,
+      color,
+      life: 1
+    });
+  }
+
+  function fireShowConfetti(palette = "gold", count = 135, originXNorm = null) {
     const colors =
       palette === "gold"
         ? ["#fde047", "#f59e0b", "#34d399", "#ffffff", "#fbbf24", "#6ee7b7"]
@@ -1663,27 +1687,100 @@ export function launchWrappedRevealShow({
     const h = window.innerHeight;
     for (let i = 0; i < count; i++) {
       const fromLeft = i % 2 === 0;
-      const startX = i < count * 0.35 ? w * 0.5 : fromLeft ? w * 0.12 : w * 0.88;
-      const startY = i < count * 0.35 ? h * 0.42 : h * 0.78;
+      const startX =
+        originXNorm !== null
+          ? w * originXNorm
+          : i < count * 0.35
+          ? w * 0.5
+          : fromLeft
+          ? w * 0.1
+          : w * 0.9;
+      const startY =
+        originXNorm !== null
+          ? h * 0.88
+          : i < count * 0.35
+          ? h * 0.44
+          : h * 0.82;
       const angle =
-        i < count * 0.35
+        originXNorm !== null
+          ? -Math.PI * 0.5 + (Math.random() - 0.5) * 0.95
+          : i < count * 0.35
           ? Math.random() * Math.PI * 2
           : fromLeft
           ? -Math.PI * 0.25 - Math.random() * 0.65
           : -Math.PI * 0.75 + Math.random() * 0.65;
-      const speed = 5 + Math.random() * 11;
+      const speed = 5.5 + Math.random() * 12;
       particles.push({
         x: startX,
         y: startY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - (i < count * 0.35 ? 3 : 5),
-        size: 6 + Math.random() * 7,
+        size: 6 + Math.random() * 8,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.24,
+        vrot: (Math.random() - 0.5) * 0.26,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.12 + Math.random() * 0.16,
+        shape: i % 5 === 0 ? "circle" : i % 7 === 0 ? "ribbon" : "foil",
         color: colors[Math.floor(Math.random() * colors.length)],
         life: 1,
-        decay: 0.0065 + Math.random() * 0.006
+        decay: 0.006 + Math.random() * 0.0055
       });
+    }
+  }
+
+  // 🎉 LIVE AUDIENCE REACTIONS FLYING UP ON THE BIG PROJECTOR SCREEN!
+  const REACTION_VISUALS = {
+    clap: { emojis: ["👏", "🙌", "✨"], cls: "react-clap" },
+    confetti: { emojis: ["🎊", "🎉", "✨"], cls: "react-confetti" },
+    laugh: { emojis: ["😂", "🤣", "😆"], cls: "react-laugh" },
+    cry: { emojis: ["😭", "💧", "🥹"], cls: "react-cry" },
+    shock: { emojis: ["😱", "🤯", "👀"], cls: "react-shock" },
+    fire: { emojis: ["🔥", "⚡", "💥"], cls: "react-fire" },
+    heart: { emojis: ["❤️", "💖", "🎄"], cls: "react-heart" }
+  };
+
+  function spawnBigScreenReaction({ kind = "clap", emoji = "", sender = "" }) {
+    if (!active) return;
+    const layer = document.getElementById("revealLiveReactionsLayer");
+    const cfg = REACTION_VISUALS[kind] || REACTION_VISUALS.clap;
+    const mainEmoji = emoji || cfg.emojis[0];
+
+    // Pick left or right edge lanes so reactions NEVER block the central card text!
+    const onLeft = Math.random() < 0.5;
+    const xPct = onLeft ? 4 + Math.random() * 18 : 78 + Math.random() * 17;
+
+    if (kind === "confetti") {
+      fireShowConfetti("rainbow", 44, xPct / 100);
+      playSound("pop");
+    }
+
+    if (!layer) return;
+    // Cap simultaneous DOM nodes for buttery 60fps even if 25 students spam at once!
+    while (layer.children.length > 36) {
+      layer.firstChild?.remove();
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = `live-react-bubble ${cfg.cls}`;
+    wrap.style.left = `${xPct}%`;
+    wrap.style.setProperty("--drift-x", `${(Math.random() - 0.5) * 64}px`);
+    wrap.innerHTML = `
+      <span class="live-react-emoji">${mainEmoji}</span>
+      ${sender ? `<span class="live-react-sender">${esc(String(sender).split(" ")[0])}</span>` : ""}
+    `;
+    layer.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 2700);
+
+    // Spawn 2 smaller companion burst emojis (e.g. extra droplets for tears, sparks for fire/confetti)
+    for (let i = 0; i < 2; i++) {
+      const mini = document.createElement("div");
+      mini.className = `live-react-mini ${cfg.cls}`;
+      mini.style.left = `${Math.max(2, Math.min(96, xPct + (Math.random() - 0.5) * 10))}%`;
+      mini.style.animationDelay = `${70 + i * 110}ms`;
+      mini.style.setProperty("--drift-x", `${(Math.random() - 0.5) * 80}px`);
+      mini.textContent = cfg.emojis[(i + 1) % cfg.emojis.length];
+      layer.appendChild(mini);
+      setTimeout(() => mini.remove(), 2400);
     }
   }
 
@@ -1694,7 +1791,28 @@ export function launchWrappedRevealShow({
       const h = fxCanvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Ambient drifting snow/bokeh
+      // Soft luminous bokeh orbs drifting gently
+      for (const b of bokehOrbs) {
+        b.x += b.vx;
+        b.y += b.vy;
+        b.phase += 0.018;
+        if (b.y < -b.r * 2) {
+          b.y = h + b.r * 2;
+          b.x = Math.random() * w;
+        }
+        if (b.x < -b.r * 2) b.x = w + b.r * 2;
+        if (b.x > w + b.r * 2) b.x = -b.r * 2;
+        const alpha = 0.055 + Math.sin(b.phase) * 0.03;
+        const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        grad.addColorStop(0, `${b.color}${alpha.toFixed(3)})`);
+        grad.addColorStop(1, `${b.color}0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ambient drifting snow
       for (const s of snowDots) {
         s.y += s.vy;
         s.x += s.vx + Math.sin(s.y * 0.01) * 0.25;
@@ -1710,25 +1828,55 @@ export function launchWrappedRevealShow({
         ctx.fill();
       }
 
-      // Confetti burst pieces
+      // Expanding radial light shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.095 + 10;
+        sw.life -= 0.028;
+        if (sw.life <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life * 0.65);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.5, sw.life * 8);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3D tumbling foil confetti pieces
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.22;
-        p.vx *= 0.99;
+        p.vy += 0.2;
+        p.vx *= 0.988;
         p.rot += p.vrot;
+        p.tilt += p.vtilt;
         p.life -= p.decay;
         if (p.life <= 0 || p.y > h + 30) {
           particles.splice(i, 1);
           continue;
         }
+        const scaleY = Math.max(0.18, Math.abs(Math.cos(p.tilt)));
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
+        ctx.scale(1, scaleY);
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.65);
+        if (p.shape === "circle") {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === "ribbon") {
+          ctx.fillRect(-p.size * 0.75, -p.size * 0.22, p.size * 1.5, p.size * 0.44);
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size * 0.36, p.size, p.size * 0.72);
+        }
         ctx.restore();
       }
     }
@@ -1821,6 +1969,7 @@ export function launchWrappedRevealShow({
       setOverlayTheme("theme-egg-reveal");
       playShowSfx("easter_egg");
       fireShowConfetti("gold", 95);
+      fireCanvasShockwave("rgba(254, 240, 138, 0.9)");
       if (nextBtn) nextBtn.textContent = nextLabel;
       if (hintEl) {
         hintEl.innerHTML = `Trin ${stepNum} af ${totalSteps} • 🥚 Pris til <strong>${esc(studentFirstName)}</strong>!`;
@@ -2507,10 +2656,12 @@ export function launchWrappedRevealShow({
           setOverlayTheme("theme-correct");
           playShowSfx("reveal_correct");
           fireShowConfetti("gold", 160);
+          fireCanvasShockwave("rgba(110, 231, 183, 0.92)");
         } else {
           setOverlayTheme("theme-twist");
           playShowSfx("reveal_wrong");
           fireShowConfetti("twist", 105);
+          fireCanvasShockwave("rgba(244, 114, 182, 0.92)");
         }
       } else {
         setOverlayTheme("theme-spotlight");
@@ -2754,6 +2905,13 @@ export function launchWrappedRevealShow({
   }
 
   function onTestRoleClick(e) {
+    const reactBtn = e.target?.closest?.("[data-sim-react]");
+    if (reactBtn) {
+      const kind = reactBtn.getAttribute("data-sim-react") || "clap";
+      playSound("pop");
+      spawnBigScreenReaction({ kind, emoji: reactBtn.textContent.trim(), sender: "Test-Elev" });
+      return;
+    }
     const btn = e.target?.closest?.("[data-sim-role]");
     if (!btn) return;
     const role = btn.getAttribute("data-sim-role");
@@ -2763,12 +2921,18 @@ export function launchWrappedRevealShow({
     renderTestPhoneSimulator();
   }
 
+  let unsubLiveReactions = null;
+
   function closeShow() {
     if (!active) return;
     active = false;
     clearScheduledTimers();
     stopRevealShowAudio();
     if (rafId) cancelAnimationFrame(rafId);
+    if (typeof unsubLiveReactions === "function") {
+      try { unsubLiveReactions(); } catch (_) {}
+      unsubLiveReactions = null;
+    }
 
     if (typeof onStateBroadcast === "function") {
       try {
@@ -2815,10 +2979,16 @@ export function launchWrappedRevealShow({
   testPhoneDock?.addEventListener("click", onTestRoleClick);
 
   overlay.classList.remove("hidden");
+  if (typeof subscribeLiveReactions === "function") {
+    try {
+      unsubLiveReactions = subscribeLiveReactions((evt) => spawnBigScreenReaction(evt));
+    } catch (_) {}
+  }
   startRevealShowMusic();
   updateAudioButtons();
   playShowSfx("intro_gala");
   fireShowConfetti("rainbow", 95);
+  fireCanvasShockwave("rgba(254, 240, 138, 0.85)");
   tickFx();
   renderCurrentSlide();
 

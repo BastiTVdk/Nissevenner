@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=42" />
+  <link rel="stylesheet" href="./styles.css?v=43" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -2316,6 +2316,7 @@
       <div id="revealKineticMarquee" class="wrapped-kinetic-marquee" aria-hidden="true"></div>
       <div id="revealTransitionWipe" class="wrapped-transition-wipe" aria-hidden="true"></div>
       <canvas id="revealShowFxCanvas" class="reveal-show-fx-canvas" aria-hidden="true"></canvas>
+      <div id="revealLiveReactionsLayer" class="reveal-live-reactions-layer" aria-hidden="true"></div>
       <div id="revealTokenDropLayer" class="bigscreen-token-layer" aria-hidden="true"></div>
 
       <!-- Top Wrapped Progress Bars & Show Controls -->
@@ -2359,6 +2360,15 @@
             <div class="test-phone-notch" aria-hidden="true"></div>
             <div id="revealTestPhoneScreen" class="test-phone-screen pt-theme-intro"></div>
           </div>
+          <div id="simTestReactionBar" class="sim-reaction-bar" aria-label="Test live publikums-reaktioner">
+            <button type="button" class="sim-react-btn" data-sim-react="clap" title="Send Jubel til storskærm">👏</button>
+            <button type="button" class="sim-react-btn" data-sim-react="confetti" title="Skyd Konfetti på storskærm">🎊</button>
+            <button type="button" class="sim-react-btn" data-sim-react="laugh" title="Send Grin">😂</button>
+            <button type="button" class="sim-react-btn" data-sim-react="cry" title="Send Tårer">😭</button>
+            <button type="button" class="sim-react-btn" data-sim-react="shock" title="Send Chok">😱</button>
+            <button type="button" class="sim-react-btn" data-sim-react="fire" title="Send Ild">🔥</button>
+            <button type="button" class="sim-react-btn" data-sim-react="heart" title="Send Hjerte">❤️</button>
+          </div>
         </aside>
       </div>
 
@@ -2386,9 +2396,23 @@
         <h1 id="phoneTakeoverHeadline" class="pt-headline">Kig op på storskærmen!</h1>
         <p id="phoneTakeoverSubline" class="pt-subline">Klassens store Nissevenner-show kører lige nu!</p>
 
-        <div id="phoneTakeoverCheerWrap" class="pt-cheer-wrap">
-          <button id="phoneTakeoverCheerBtn" type="button" class="pt-cheer-btn">👏 Send Jubel! 🎉</button>
+        <div id="phoneTakeoverCheerWrap" class="pt-reaction-dock-wrap">
+          <div class="pt-reaction-dock-lbl">Send live reaktion op på storskærmen!</div>
+          <div id="phoneReactionBar" class="pt-reaction-bar" role="group" aria-label="Live reaktioner til storskærmen">
+            <button type="button" class="pt-react-btn" data-pt-react="clap" aria-label="Klap & Jubel">👏</button>
+            <button type="button" class="pt-react-btn" data-pt-react="confetti" aria-label="Konfetti">🎊</button>
+            <button type="button" class="pt-react-btn" data-pt-react="laugh" aria-label="Grin">😂</button>
+            <button type="button" class="pt-react-btn" data-pt-react="cry" aria-label="Tårer">😭</button>
+            <button type="button" class="pt-react-btn" data-pt-react="shock" aria-label="Chok">😱</button>
+            <button type="button" class="pt-react-btn" data-pt-react="fire" aria-label="Ild">🔥</button>
+            <button type="button" class="pt-react-btn" data-pt-react="heart" aria-label="Hjerte">❤️</button>
+          </div>
         </div>
+
+        <!-- Hidden iOS Safari 17.4+/18+ Taptic Engine Switch Proxy -->
+        <label id="iosHapticProxyLabel" style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
+          <input id="iosHapticSwitch" type="checkbox" switch />
+        </label>
 
         <!-- 🪙 LIVE TROFÆ-HYLDEN PÅ ELEVENS TELEFON (Fanger priser & "Blev gættet på!"-tokens!) -->
         <div id="phoneTokenDetailBar" class="pt-token-detail-bar hidden"></div>
@@ -2819,7 +2843,7 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 42 (v42)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 43 (v43)</span>
     </footer>
   </main>
 
@@ -2847,6 +2871,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=42"></script>
+  <script type="module" src="./app.js?v=43"></script>
 </body>
 </html>

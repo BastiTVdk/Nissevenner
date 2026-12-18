@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=42";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=42";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=43";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=43";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=42";
+} from "./sound.js?v=43";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=42";
+} from "./snowman.js?v=43";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,10 +68,11 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 42;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v42";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v42";
+const APP_VERSION_NUMBER = 43;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v43";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v43";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
+const LOCAL_LIVE_REACTIONS_KEY = "nisse_local_live_reactions_v1";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
 const SANTA_CLASS_SENDER = "__SANTA__";
@@ -565,23 +566,121 @@ async function publishLiveShowState(stateObj) {
   }
 }
 
-function spawnPhoneCheerBurst() {
+// Unified Haptic Feedback: Android navigator.vibrate + iOS Safari 17.4+/18+ Taptic Switch Engine!
+function triggerPhoneHaptic(pattern = [35], fromUserTap = false) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern);
+    }
+  } catch (_) {}
+  if (fromUserTap) {
+    try {
+      const lbl = document.getElementById("iosHapticProxyLabel");
+      if (lbl) lbl.click();
+    } catch (_) {}
+  }
+}
+
+let lastReactionNetSentMs = 0;
+
+function spawnPhoneReactionBurst(kind = "clap", emoji = "👏") {
   const layer = document.getElementById("phoneTakeoverFloatLayer");
-  if (!layer) return;
-  const emojis = ["👏", "🎉", "🎅", "❄️", "✨", "🔥", "🎄", "🎁"];
-  for (let i = 0; i < 6; i++) {
-    const sp = document.createElement("span");
-    sp.className = "pt-float-emoji";
-    sp.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-    sp.style.left = `${14 + Math.random() * 72}%`;
-    sp.style.animationDelay = `${i * 55}ms`;
-    layer.appendChild(sp);
-    setTimeout(() => sp.remove(), 1700);
+  const extrasMap = {
+    clap: ["👏", "🙌", "✨"],
+    confetti: ["🎊", "🎉", "✨"],
+    laugh: ["😂", "🤣", "😆"],
+    cry: ["😭", "💧", "🥹"],
+    shock: ["😱", "🤯", "👀"],
+    fire: ["🔥", "⚡", "💥"],
+    heart: ["❤️", "💖", "🎄"]
+  };
+  const pool = extrasMap[kind] || [emoji || "👏", "✨", "🎉"];
+  if (layer) {
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement("span");
+      sp.className = "pt-float-emoji";
+      sp.textContent = i === 0 ? emoji || pool[0] : pool[i % pool.length];
+      sp.style.left = `${12 + Math.random() * 76}%`;
+      sp.style.animationDelay = `${i * 52}ms`;
+      layer.appendChild(sp);
+      setTimeout(() => sp.remove(), 1700);
+    }
+  }
+  if (kind === "confetti") {
+    triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.65);
   }
   playSound("pop");
-  try {
-    if (navigator.vibrate) navigator.vibrate(35);
-  } catch (_) {}
+  triggerPhoneHaptic(kind === "confetti" || kind === "fire" ? [45, 25, 65] : [35], true);
+
+  // Send live up to the Big Projector Screen via Firestore (zero new rules needed — reuses nisse_meta!)
+  const now = Date.now();
+  if (now - lastReactionNetSentMs < 220) return;
+  lastReactionNetSentMs = now;
+
+  const senderKey = (currentUser?.name || "elev").replace(/[.~*/[\]]/g, "_");
+  const senderDisplay = currentUser?.name ? getDisplayName(currentUser.name) : "Elev";
+  const evt = {
+    id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
+    kind,
+    emoji: emoji || pool[0],
+    sender: senderDisplay,
+    ts: now
+  };
+
+  if (isFirebaseConnected) {
+    try {
+      const { doc, setDoc } = firestoreApi;
+      setDoc(
+        doc(db, "nisse_meta", "live_reactions"),
+        { feed: { [senderKey]: evt }, updatedAt: new Date(now).toISOString() },
+        { merge: true }
+      ).catch(() => {});
+    } catch (_) {}
+  } else {
+    try {
+      localStorage.setItem(LOCAL_LIVE_REACTIONS_KEY, JSON.stringify(evt));
+    } catch (_) {}
+  }
+}
+
+function subscribeToLiveShowReactions(onReaction) {
+  const seenIds = new Set();
+  const startedAt = Date.now() - 1500;
+
+  if (isFirebaseConnected) {
+    try {
+      const { doc, onSnapshot } = firestoreApi;
+      const unsub = onSnapshot(doc(db, "nisse_meta", "live_reactions"), (snap) => {
+        if (!snap.exists()) return;
+        const feed = snap.data()?.feed || {};
+        Object.values(feed).forEach((evt) => {
+          if (!evt || !evt.id || seenIds.has(evt.id)) return;
+          if ((Number(evt.ts) || 0) < startedAt) {
+            seenIds.add(evt.id);
+            return;
+          }
+          seenIds.add(evt.id);
+          onReaction(evt);
+        });
+      });
+      return unsub;
+    } catch (_) {
+      return () => {};
+    }
+  }
+
+  const onStorage = (ev) => {
+    if (ev.key !== LOCAL_LIVE_REACTIONS_KEY || !ev.newValue) return;
+    try {
+      const evt = JSON.parse(ev.newValue);
+      if (evt && evt.id && !seenIds.has(evt.id)) {
+        seenIds.add(evt.id);
+        onReaction(evt);
+      }
+    } catch (_) {}
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
 }
 
 function getMyShowTokensStorageKey() {
@@ -663,9 +762,7 @@ function spawnPhoneIncomingTokenDrop(tok) {
       overlay.classList.add("pt-impact-shake");
       setTimeout(() => overlay.classList.remove("pt-impact-shake"), 540);
     }
-    try {
-      if (navigator.vibrate) navigator.vibrate([90, 28, 55, 25, 165]);
-    } catch (_) {}
+    triggerPhoneHaptic([95, 28, 60, 25, 175], false);
   }, 205);
 
   // 3) At +1520ms: Coin snaps into the trophy dock -> reveal & bounce dock!
@@ -811,7 +908,7 @@ function applyStudentPhoneTakeover(liveState) {
   if (emojiEl) emojiEl.textContent = view.emoji || "🎄";
   if (headEl) headEl.textContent = view.headline || "Kig op på storskærmen!";
   if (subEl) subEl.textContent = view.subline || "";
-  if (cheerWrap) cheerWrap.classList.toggle("hidden", !view.showCheer);
+  if (cheerWrap) cheerWrap.classList.remove("hidden");
 
   overlay.classList.remove("hidden");
 
@@ -835,9 +932,7 @@ function applyStudentPhoneTakeover(liveState) {
     card.classList.remove("pt-phase-enter", "pt-anim-zoom", "pt-anim-unbox", "pt-anim-tilt", "pt-anim-float", "pt-anim-lockon", "pt-anim-explode", "pt-anim-bounce");
     void card.offsetWidth;
     card.classList.add(chosenAnim);
-    try {
-      if (view.vibrate && navigator.vibrate) navigator.vibrate(view.vibrate);
-    } catch (_) {}
+    if (view.vibrate) triggerPhoneHaptic(view.vibrate, false);
     if (view.confetti) {
       triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.35);
       playSound("win");
@@ -7319,6 +7414,7 @@ async function handleLaunchRevealShow(isTestMode = false) {
     orderMode,
     isTestMode: Boolean(isTestMode),
     onStateBroadcast: shouldBroadcastPhones ? (st) => publishLiveShowState(st) : null,
+    subscribeLiveReactions: shouldBroadcastPhones ? subscribeToLiveShowReactions : null,
     onClose: shouldBroadcastPhones
       ? () => {
           publishLiveShowState({ active: false, isTest: false, pulseTs: Date.now() });
@@ -9405,7 +9501,16 @@ function attachEventListeners() {
     await publishLiveShowState({ active: false, isTest: false, pulseTs: Date.now() });
     showAdminRevealToast("🔓 Alle elevers telefoner er nu frigivet igen!");
   });
-  document.getElementById("phoneTakeoverCheerBtn")?.addEventListener("click", spawnPhoneCheerBurst);
+  document.getElementById("phoneReactionBar")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-pt-react]");
+    if (!btn) return;
+    const kind = btn.getAttribute("data-pt-react") || "clap";
+    const emoji = btn.textContent.trim() || "👏";
+    btn.classList.remove("is-popped");
+    void btn.offsetWidth;
+    btn.classList.add("is-popped");
+    spawnPhoneReactionBurst(kind, emoji);
+  });
   document.getElementById("phoneTokenDock")?.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-show-token-id]");
     if (!btn) return;
