@@ -14,8 +14,8 @@ import {
   nextChristmasTrack,
   toggleSoundMute,
   isSoundMuted
-} from "./sound.js?v=40";
-import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=40";
+} from "./sound.js?v=41";
+import { renderSnowmanSvg, getXpLevelInfo, getSantaMarketCatalogItems, SNOWMAN_CATALOG } from "./snowman.js?v=41";
 
 function esc(str) {
   return String(str ?? "")
@@ -1403,10 +1403,22 @@ export function launchWrappedRevealShow({
   // 🪙 Pure iconic 3D medallion coin plunging DOWN off the bottom of the big screen with SWUM + portal flash!
   let navDir = 1; // +1 forward, -1 backward
 
-  function triggerStageTransitionFx() {
-    stage.classList.remove("dir-fwd", "dir-back");
+  const ALL_STAGE_ANIMS = [
+    "anim-intro-boom",
+    "anim-spotlight-zoom",
+    "anim-egg-surprise",
+    "anim-gifts-unbox",
+    "anim-words-scatter",
+    "anim-wish-float",
+    "anim-guess-lockon",
+    "anim-reveal-explode",
+    "anim-finale-curtain"
+  ];
+
+  function triggerStageTransitionFx(animCls = "anim-spotlight-zoom") {
+    stage.classList.remove("dir-fwd", "dir-back", ...ALL_STAGE_ANIMS);
     void stage.offsetWidth;
-    stage.classList.add(navDir >= 0 ? "dir-fwd" : "dir-back");
+    stage.classList.add(navDir >= 0 ? "dir-fwd" : "dir-back", animCls);
 
     const wipe = document.getElementById("revealTransitionWipe");
     if (wipe) {
@@ -1920,11 +1932,11 @@ export function launchWrappedRevealShow({
   // ============================================================================
   function renderCurrentSlide() {
     clearScheduledTimers();
-    triggerStageTransitionFx();
     if (jumpSelect) jumpSelect.value = String(studentIdx);
 
     // 1) INTRO GALA SLIDE
     if (studentIdx < 0) {
+      triggerStageTransitionFx("anim-intro-boom");
       setOverlayTheme("theme-intro");
       updateKineticBackdrop("WRAPPED 2026");
       renderProgressSegments(1, 0);
@@ -1978,6 +1990,7 @@ export function launchWrappedRevealShow({
 
     // 2) GRAND FINALE: KLASSENS WRAPPED OPSUMMERING
     if (studentIdx >= ordered.length) {
+      triggerStageTransitionFx("anim-finale-curtain");
       setOverlayTheme("theme-finale");
       updateKineticBackdrop("GRAND FINALE");
       renderProgressSegments(1, 0);
@@ -2134,6 +2147,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: SPOTLIGHT — NÆSTE PERSON PÅ SCENEN!
     if (slideType === "spotlight") {
+      triggerStageTransitionFx("anim-spotlight-zoom");
       setOverlayTheme("theme-spotlight");
       updateKineticBackdrop(prof.firstName || prof.displayName);
       playShowSfx("spotlight");
@@ -2169,6 +2183,7 @@ export function launchWrappedRevealShow({
 
     // SURPRISE INTERRUPTION SLIDE 1 (POPPER OP ÉN EFTER ÉN — KUN "HOV..." FØRSTE GANG PR. ELEV!)
     if (slideType.startsWith("egg_spotlight:")) {
+      triggerStageTransitionFx("anim-egg-surprise");
       const spotEggs = spotlightEggsByName.get(st.name) || [];
       const eggIdx = Number(slideType.split(":")[1]) || 0;
       const egg = spotEggs[eggIdx];
@@ -2193,6 +2208,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: 🎁 HVAD HAR DU FÅET AF DIN NISSE?
     if (slideType === "gifts") {
+      triggerStageTransitionFx("anim-gifts-unbox");
       setOverlayTheme("theme-gifts");
       updateKineticBackdrop("GAVER & SPOR");
       playShowSfx("whoosh");
@@ -2226,6 +2242,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: ✨ ORD DER BESKRIVER NISSEN + DETEKTIV-NOTER
     if (slideType === "words") {
+      triggerStageTransitionFx("anim-words-scatter");
       setOverlayTheme("theme-words");
       updateKineticBackdrop("ORD OM NISSEN");
       playShowSfx("whoosh");
@@ -2286,6 +2303,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: 🎄 HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL?
     if (slideType === "wish") {
+      triggerStageTransitionFx("anim-wish-float");
       setOverlayTheme("theme-wish");
       updateKineticBackdrop("JULEØNSKET");
       playShowSfx("whoosh");
@@ -2322,6 +2340,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: 🎯 MIT ENDELIGE GÆT ER... (+ LIVE TROMMEHVIRVEL!)
     if (slideType === "guess") {
+      triggerStageTransitionFx("anim-guess-lockon");
       setOverlayTheme("theme-guess");
       updateKineticBackdrop("ENDELIGT GÆT");
       playShowSfx("suspense_hit");
@@ -2392,6 +2411,7 @@ export function launchWrappedRevealShow({
 
     // SLIDE: 🎉 DEN STORE AFSLØRING! (RIGTIGT GÆTTET ELLER PLOT TWIST?!)
     if (slideType === "reveal") {
+      triggerStageTransitionFx("anim-reveal-explode");
       const realProf = realNisse ? getPersonProfile(realNisse) : null;
       const nextPerson = ordered[studentIdx + 1];
       const hasPostEgg = String(slides[slideIdx + 1] || "").startsWith("egg_reveal:");
@@ -2570,6 +2590,7 @@ export function launchWrappedRevealShow({
 
     // SURPRISE INTERRUPTION SLIDE 2 (POPPER OP ÉN EFTER ÉN — INGEN GENTAGET "HOV..." FOR SAMME PERSON!)
     if (slideType.startsWith("egg_reveal:")) {
+      triggerStageTransitionFx("anim-egg-surprise");
       const revEggs = revealEggsByName.get(st.name) || [];
       const eggIdx = Number(slideType.split(":")[1]) || 0;
       const egg = revEggs[eggIdx];

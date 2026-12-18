@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=40" />
+  <link rel="stylesheet" href="./styles.css?v=41" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -260,21 +260,6 @@
          AUTHENTICATED MAIN APP SHELL
          ====================================================================== -->
     <div id="appShell" class="hidden">
-
-      <!-- ✨ NY OPDATERING BANNER (Vises ved ny version & kan lukkes!) -->
-      <div id="updateVersionBanner" class="update-version-banner hidden" role="status">
-        <div class="update-banner-left">
-          <span class="update-version-pill">NYT • v40</span>
-          <div class="update-banner-text">
-            <strong>Ny opdatering i Nissehuset!</strong>
-            <span>🪙 Perfekt timet SWUM! + rystende skærm når tokens falder fra storskærmen ned i mobilen, samt ultra-flydende Spotify Wrapped-overgange & design!</span>
-          </div>
-        </div>
-        <div class="update-banner-actions">
-          <button type="button" id="updateBannerDetailsBtn" class="btn btn-gold btn-sm">Se alle nyheder</button>
-          <button type="button" id="dismissUpdateBannerBtn" class="update-banner-close" aria-label="Luk banner" title="Luk banner">✕</button>
-        </div>
-      </div>
 
       <!-- ====================================================================
            PAGE 1: 🏠 FORSIDE (NISSEVENNER I CENTRUM • OVERSKUELIG & SKARP!)
@@ -2162,64 +2147,152 @@
     </div>
 
     <!-- ======================================================================
-         🎯 ENDELIGT GÆT & AFSLØRINGS-SKEMA MODAL (Åbnes af Nissechefen!)
+         🎯 FULLSCREEN WRAPPED ENDELIGT GÆT WIZARD (1 TING AD GANGEN!)
          ====================================================================== -->
-    <div id="finalGuessModal" class="modal-backdrop hidden">
-      <div class="modal-card final-guess-modal-card">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
-          <div>
-            <span class="kicker-label" style="color: #fde047; margin-bottom: 2px;">🎬 Klassens Store Afslørings-Show</span>
-            <h3 style="font-size: 1.4rem; color: #fff;">Dit Endelige Gæt & Svar</h3>
-          </div>
-          <button id="closeFinalGuessModalBtn" type="button" class="btn btn-outline btn-sm">✕</button>
+    <div id="finalGuessModal" class="fg-fullscreen-overlay hidden" role="dialog" aria-modal="true" aria-label="Dit Endelige Gæt til Afslørings-Showet">
+      <div class="wrapped-aurora-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="wrapped-grain-overlay" aria-hidden="true"></div>
+
+      <!-- Top Story Progress Bars & Close -->
+      <div class="fg-wiz-topbar">
+        <div id="fgProgressBars" class="reveal-progress-bars">
+          <div class="reveal-progress-seg active"><span></span></div>
+          <div class="reveal-progress-seg"><span></span></div>
+          <div class="reveal-progress-seg"><span></span></div>
+          <div class="reveal-progress-seg"><span></span></div>
+          <div class="reveal-progress-seg"><span></span></div>
+        </div>
+        <div class="fg-wiz-topbar-row">
+          <span id="fgStepCounterPill" class="reveal-brand-pill">🎯 TRIN 1 AF 5 • ENDELIGT GÆT</span>
+          <button id="closeFinalGuessModalBtn" type="button" class="reveal-ctrl-btn exit">✕ Luk</button>
+        </div>
+      </div>
+
+      <!-- Main Fullscreen Stage (1 Step Visible at a Time!) -->
+      <form id="finalGuessModalForm" class="fg-wiz-stage">
+        <select id="fgTargetSelect" class="hidden" aria-hidden="true"></select>
+        <div id="finalGuessModalAlert" class="alert hidden" style="max-width: 640px; width: 100%; margin: 0 auto 12px;"></div>
+
+        <!-- TRIN 1: HVEM ER DIT ENDELIGE GÆT? (Visuel elev-vælger med avatarer!) -->
+        <div id="fgStep0" class="fg-wiz-step">
+          <div class="wrapped-kicker">🎯 TRIN 1 AF 5 • DET STORE VALG</div>
+          <h1 class="fg-wiz-title">Hvem er din hemmelige nisse?</h1>
+          <p class="fg-wiz-sub">Vælg personen herunder — dit endelige gæt bliver afsløret på storskærmen!</p>
+
+          <div id="fgSelectedHeroPill" class="fg-selected-pill hidden"></div>
+
+          <input
+            id="fgSearchCandidateInput"
+            type="search"
+            class="text-input fg-search-input"
+            placeholder="🔍 Søg efter et navn..."
+            autocomplete="off"
+          />
+
+          <div id="fgCandidatesGrid" class="fg-candidates-grid"></div>
         </div>
 
-        <p style="font-size: 0.83rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
-          Dine svar bliver vist på storskærmen i klassens store <strong>Afslørings-Show</strong> — lige inden din hemmelige nisse bliver afsløret!
-        </p>
+        <!-- TRIN 2: HVAD HAR DU FÅET AF DIN NISSE? -->
+        <div id="fgStep1" class="fg-wiz-step hidden">
+          <div class="wrapped-kicker">🎁 TRIN 2 AF 5 • DECEMBER-HØSTEN</div>
+          <h1 class="fg-wiz-title">Hvad har du fået af din nisse?</h1>
+          <p class="fg-wiz-sub">Gaver, søde sager, drillerier eller sjove nissebreve — klik på forslag eller skriv selv!</p>
 
-        <div id="finalGuessModalAlert" class="alert hidden"></div>
-
-        <form id="finalGuessModalForm">
-          <div class="form-group">
-            <label class="form-label" for="fgTargetSelect">🎯 1. Hvem er dit ENDELIGE gæt på din nisse? (Bekræft eller vælg)</label>
-            <select id="fgTargetSelect" class="select-input" style="font-weight: 700; border-color: rgba(250, 228, 168, 0.45);" required>
-              <option value="">-- Vælg hvem du gætter på --</option>
-            </select>
+          <div id="fgGiftChips" class="fg-big-chips-row">
+            <button type="button" class="fg-word-chip" data-fg-gift="Chokolade">🍫 Chokolade</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Pebernødder">🍪 Pebernødder</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Sjove nissebreve">💌 Sjove nissebreve</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Slik & juleskum">🍬 Slik & juleskum</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Små indpakkede pakker">🎁 Små pakker</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Frække drillerier">😂 Drillerier</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Sodavand / drikke">🥤 Sodavand</button>
+            <button type="button" class="fg-word-chip" data-fg-gift="Klementiner / frugt">🍊 Klementiner</button>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="fgReceivedGiftsInput">🎁 2. Hvad har du fået af din nisse i december?</label>
-            <textarea id="fgReceivedGiftsInput" class="textarea-input" rows="2" maxlength="240" placeholder="F.eks. Kinder Bueno, pebernødder, et sjovt nissebrev i tasken..." required></textarea>
+          <textarea
+            id="fgReceivedGiftsInput"
+            class="textarea-input fg-hero-textarea"
+            rows="3"
+            maxlength="240"
+            placeholder="F.eks. Kinder Bueno, pebernødder, et sjovt nissebrev i tasken..."
+          ></textarea>
+        </div>
+
+        <!-- TRIN 3: HVILKE ORD BESKRIVER DIN NISSE? -->
+        <div id="fgStep2" class="fg-wiz-step hidden">
+          <div class="wrapped-kicker">✨ TRIN 3 AF 5 • NISSE-VIBEN</div>
+          <h1 class="fg-wiz-title">Beskriv din nisse med ord</h1>
+          <p class="fg-wiz-sub">Vælg de ord der passer bedst — de popper op som en ordsky på storskærmen!</p>
+
+          <div id="fgWordChips" class="fg-big-chips-row">
+            <button type="button" class="fg-word-chip" data-fg-word="Sjov">😂 Sjov</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Gavmild">🎁 Gavmild</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Snedig">🕵️ Snedig</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Sød">💛 Sød</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Mystisk">🌙 Mystisk</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Kreativ">🎨 Kreativ</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Hyggelig">🕯️ Hyggelig</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Fræk">😈 Fræk</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Overraskende">⚡ Overraskende</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Legendarisk">👑 Legendarisk</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Ninja">🥷 Ninja</button>
+            <button type="button" class="fg-word-chip" data-fg-word="Vild">🔥 Vild</button>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="fgNisseWordsInput">✨ 3. Hvilke ord vil du beskrive din nisse med?</label>
-            <div id="fgWordChips" class="fg-word-chips-row">
-              <button type="button" class="fg-word-chip" data-fg-word="Sjov">😂 Sjov</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Gavmild">🎁 Gavmild</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Snedig">🕵️ Snedig</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Sød">💛 Sød</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Mystisk">🌙 Mystisk</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Kreativ">🎨 Kreativ</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Hyggelig">🕯️ Hyggelig</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Fræk">😈 Fræk</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Overraskende">⚡ Overraskende</button>
-              <button type="button" class="fg-word-chip" data-fg-word="Legendarisk">👑 Legendarisk</button>
-            </div>
-            <input id="fgNisseWordsInput" type="text" maxlength="160" class="text-input" placeholder="F.eks. Sjov, gavmild, snedig, lidt hemmelighedsfuld..." required />
-          </div>
+          <input
+            id="fgNisseWordsInput"
+            type="text"
+            maxlength="160"
+            class="text-input fg-hero-input"
+            placeholder="Eller skriv dine egne ord her..."
+          />
+        </div>
 
-          <div class="form-group" style="margin-bottom: 18px;">
-            <label class="form-label" for="fgChristmasWishInput">🎄 4. Hvad tror du din nisse ønsker sig til jul?</label>
-            <input id="fgChristmasWishInput" type="text" maxlength="180" class="text-input" placeholder="F.eks. Nye sneakers, AirPods, tøj, en god bog..." required />
-          </div>
+        <!-- TRIN 4: HVAD TROR DU DIN NISSE ØNSKER SIG TIL JUL? -->
+        <div id="fgStep3" class="fg-wiz-step hidden">
+          <div class="wrapped-kicker">🎄 TRIN 4 AF 5 • TANKELÆSNING</div>
+          <h1 class="fg-wiz-title">Hvad tror du din nisse ønsker sig til jul?</h1>
+          <p class="fg-wiz-sub">På storskærmen sammenligner vi dit gæt med hvad nissen <strong>faktisk</strong> har skrevet på sin ønskeliste!</p>
 
-          <div style="display: flex; gap: 10px;">
-            <button id="fgCancelBtn" type="button" class="btn btn-outline" style="flex: 0.8;">Annuller</button>
-            <button id="fgSubmitBtn" type="submit" class="btn btn-gold" style="flex: 1.5;">🔒 Bekræft & Gem til Afsløringen!</button>
-          </div>
-        </form>
+          <div class="fg-wish-emoji-orb" aria-hidden="true">🎄✨</div>
+
+          <input
+            id="fgChristmasWishInput"
+            type="text"
+            maxlength="180"
+            class="text-input fg-hero-input"
+            placeholder="F.eks. Nye sneakers, AirPods, tøj, en god bog, penge..."
+          />
+        </div>
+
+        <!-- TRIN 5: OPSUMMERING & LÅS DIT ENDELIGE GÆT! -->
+        <div id="fgStep4" class="fg-wiz-step hidden">
+          <div class="wrapped-kicker">🔒 TRIN 5 AF 5 • KLAR TIL SHOWET!</div>
+          <h1 class="fg-wiz-title">Er du klar til at låse dit gæt?</h1>
+          <p class="fg-wiz-sub">Tjek dit Afslørings-kort herunder — du kan altid rette det igen så længe skemaet er åbent!</p>
+
+          <div id="fgSummaryPreview" class="fg-summary-card"></div>
+
+          <button id="fgSubmitBtn" type="submit" class="wrapped-mega-cta fg-lock-cta">
+            🔒 LÅS MIT ENDELIGE GÆT!
+          </button>
+        </div>
+
+        <!-- FÆRDIG-SKÆRM (FEJRING!) -->
+        <div id="fgStepDone" class="fg-wiz-step hidden">
+          <div class="fg-done-trophy">🏆🎉</div>
+          <div class="wrapped-kicker">✨ 100% KLAR TIL STORSKÆRMEN</div>
+          <h1 class="fg-wiz-title">Dit Endelige Gæt er låst!</h1>
+          <p id="fgDoneSummaryLine" class="fg-wiz-sub">Vi ses i Klassens Store Afslørings-Show! 🎄</p>
+          <button id="fgDoneCloseBtn" type="button" class="wrapped-mega-cta sm">✓ Tilbage til Nissehuset</button>
+        </div>
+      </form>
+
+      <!-- Bottom Stepper Bar -->
+      <div id="fgWizBottomBar" class="fg-wiz-bottombar">
+        <button id="fgCancelBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
+        <div id="fgWizHint" class="reveal-hint-text">Vælg din mistænkte for at gå videre</div>
+        <button id="fgWizNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
       </div>
     </div>
 
@@ -2736,9 +2809,7 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 40 (v40)</span>
-      <span class="footer-dot">•</span>
-      <button type="button" id="footerOpenWhatsNewBtn" class="footer-link-btn">✨ Nyheder i v40</button>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 41 (v41)</span>
     </footer>
   </main>
 
@@ -2766,6 +2837,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=40"></script>
+  <script type="module" src="./app.js?v=41"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=40";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=40";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=41";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=41";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=40";
+} from "./sound.js?v=41";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=40";
+} from "./snowman.js?v=41";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 40;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v40";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v40";
+const APP_VERSION_NUMBER = 41;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v41";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v41";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
@@ -818,9 +818,23 @@ function applyStudentPhoneTakeover(liveState) {
   const ts = Number(liveState.pulseTs) || 0;
   if (ts && ts !== lastPhoneTakeoverPulseTs) {
     lastPhoneTakeoverPulseTs = ts;
-    card.classList.remove("pt-phase-enter");
+    const phaseAnimMap = {
+      intro: "pt-anim-zoom",
+      spotlight: "pt-anim-zoom",
+      gifts: "pt-anim-unbox",
+      words: "pt-anim-tilt",
+      wish: "pt-anim-float",
+      guess: "pt-anim-lockon",
+      drumroll: "pt-anim-lockon",
+      reveal: "pt-anim-explode",
+      egg_spotlight: "pt-anim-bounce",
+      egg_reveal: "pt-anim-bounce",
+      finale: "pt-anim-explode"
+    };
+    const chosenAnim = phaseAnimMap[liveState.phase] || "pt-phase-enter";
+    card.classList.remove("pt-phase-enter", "pt-anim-zoom", "pt-anim-unbox", "pt-anim-tilt", "pt-anim-float", "pt-anim-lockon", "pt-anim-explode", "pt-anim-bounce");
     void card.offsetWidth;
-    card.classList.add("pt-phase-enter");
+    card.classList.add(chosenAnim);
     try {
       if (view.vibrate && navigator.vibrate) navigator.vibrate(view.vibrate);
     } catch (_) {}
@@ -1717,7 +1731,6 @@ function handleLogout() {
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("onboardingModal").classList.add("hidden");
   document.getElementById("whatsNewModal")?.classList.add("hidden");
-  document.getElementById("updateVersionBanner")?.classList.add("hidden");
   document.getElementById("dailyLimitedModal")?.classList.add("hidden");
   document.getElementById("liveNotifyToast")?.classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -6518,8 +6531,13 @@ function showAdminRevealToast(msg, isErr = false) {
 }
 
 // ============================================================================
-// 🎯 ELEVENS ENDELIGE GÆT & AFSLØRINGS-SKEMA (ÅBNES AF NISSECHEFEN!)
+// 🎯 FULLSCREEN STEP-BY-STEP WRAPPED ENDELIGT GÆT WIZARD (1 TING AD GANGEN!)
 // ============================================================================
+let fgWizStep = 0; // 0..4 = 5 steps, 5 = celebration done screen
+let fgWizDir = 1;
+let fgSelectedCandidate = "";
+let fgCandidateSearchQuery = "";
+
 function refreshFinalGuessStudentUI() {
   const homeBanner = document.getElementById("homeFinalGuessBanner");
   const homeStatus = document.getElementById("homeFinalGuessStatusText");
@@ -6562,6 +6580,269 @@ function syncFgWordChipsVisual() {
   });
 }
 
+function syncFgGiftChipsVisual() {
+  const inp = document.getElementById("fgReceivedGiftsInput");
+  if (!inp) return;
+  const low = inp.value.toLowerCase();
+  document.querySelectorAll("#fgGiftChips .fg-word-chip").forEach((chip) => {
+    const g = (chip.getAttribute("data-fg-gift") || "").toLowerCase();
+    chip.classList.toggle("active", Boolean(g && low.includes(g)));
+  });
+}
+
+function renderFgCandidatesGrid() {
+  const grid = document.getElementById("fgCandidatesGrid");
+  const heroPill = document.getElementById("fgSelectedHeroPill");
+  const sel = document.getElementById("fgTargetSelect");
+  if (!grid || !currentUser) return;
+
+  const q = fgCandidateSearchQuery.trim().toLowerCase();
+  const candidates = classRoster
+    .filter((n) => n !== currentUser.name && !isPersonObserver(n))
+    .sort((a, b) => {
+      // Float current topGuess & suspects to the top so they're instant to find!
+      const score = (name) => {
+        if (name === fgSelectedCandidate) return 3;
+        if (name === currentUser.topGuess) return 2;
+        if (currentUser.statuses?.[name] === "suspect") return 1;
+        return 0;
+      };
+      const diff = score(b) - score(a);
+      return diff !== 0 ? diff : getDisplayName(a).localeCompare(getDisplayName(b), "da");
+    });
+
+  if (sel) {
+    sel.innerHTML =
+      `<option value="">-- Vælg --</option>` +
+      candidates.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(getDisplayName(n))}</option>`).join("");
+    if (fgSelectedCandidate && candidates.includes(fgSelectedCandidate)) {
+      sel.value = fgSelectedCandidate;
+    }
+  }
+
+  if (heroPill) {
+    if (fgSelectedCandidate) {
+      heroPill.innerHTML = `🎯 Valgt som dit Endelige Gæt: <strong>${escapeHtml(getDisplayName(fgSelectedCandidate))}</strong>`;
+      heroPill.classList.remove("hidden");
+    } else {
+      heroPill.classList.add("hidden");
+    }
+  }
+
+  const filtered = candidates.filter((n) => {
+    if (!q) return true;
+    const p = getPersonProfile(n);
+    return (
+      getDisplayName(n).toLowerCase().includes(q) ||
+      String(p.nickname || "").toLowerCase().includes(q)
+    );
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:22px; opacity:0.75;">Ingen klassekammerater matcher "${escapeHtml(fgCandidateSearchQuery)}".</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((n) => {
+      const prof = getPersonProfile(n);
+      const isSelected = n === fgSelectedCandidate;
+      const isSuspect = currentUser.statuses?.[n] === "suspect";
+      const isExcluded = currentUser.statuses?.[n] === "excluded";
+      const badge = isSelected
+        ? `<span class="fg-cand-tag picked">✓ VALGT</span>`
+        : n === currentUser.topGuess
+        ? `<span class="fg-cand-tag top">🎯 Hovedgæt</span>`
+        : isSuspect
+        ? `<span class="fg-cand-tag suspect">⭐ Mistænkt</span>`
+        : isExcluded
+        ? `<span class="fg-cand-tag excl">❄️ Udelukket</span>`
+        : "";
+      return `
+        <button type="button" class="fg-candidate-card ${isSelected ? "selected" : ""} ${isExcluded ? "muted" : ""}" data-fg-candidate="${escapeHtml(n)}">
+          ${badge}
+          <div class="fg-cand-avatar">${renderSnowmanSvg(prof.snowman, 72, { initials: getBaubleInitials(prof.displayName) })}</div>
+          <div class="fg-cand-name">${escapeHtml(prof.displayName)}</div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function renderFgSummaryPreview() {
+  const box = document.getElementById("fgSummaryPreview");
+  if (!box) return;
+  const guess = fgSelectedCandidate || (document.getElementById("fgTargetSelect")?.value || "").trim();
+  const gifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
+  const wordsRaw = (document.getElementById("fgNisseWordsInput")?.value || "").trim();
+  const wish = (document.getElementById("fgChristmasWishInput")?.value || "").trim();
+  const prof = guess ? getPersonProfile(guess) : null;
+  const wordPills = wordsRaw
+    .split(/[,;\n]+/)
+    .map((w) => w.trim())
+    .filter(Boolean);
+
+  box.innerHTML = `
+    <div class="fg-sum-hero">
+      <div class="fg-sum-avatar">
+        ${prof ? renderSnowmanSvg(prof.snowman, 108, { initials: getBaubleInitials(prof.displayName) }) : "🎯"}
+      </div>
+      <div class="fg-sum-who">
+        <div class="fg-sum-kicker">🎯 MIT ENDELIGE GÆT</div>
+        <div class="fg-sum-name">${prof ? escapeHtml(prof.displayName) : "Ikke valgt"}</div>
+      </div>
+    </div>
+    <div class="fg-sum-rows">
+      <div class="fg-sum-row">
+        <span class="fg-sum-lbl">🎁 Det fik jeg</span>
+        <div class="fg-sum-val">"${escapeHtml(gifts || "-")}"</div>
+      </div>
+      <div class="fg-sum-row">
+        <span class="fg-sum-lbl">✨ Ord om min nisse</span>
+        <div class="fg-sum-pills">
+          ${wordPills.map((w) => `<span class="fg-sum-pill">${escapeHtml(w)}</span>`).join("") || "<em>-</em>"}
+        </div>
+      </div>
+      <div class="fg-sum-row">
+        <span class="fg-sum-lbl">🎄 Tror nissen ønsker sig</span>
+        <div class="fg-sum-val">"${escapeHtml(wish || "-")}"</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFgWizardStep() {
+  const modal = document.getElementById("finalGuessModal");
+  const counterPill = document.getElementById("fgStepCounterPill");
+  const bars = document.querySelectorAll("#fgProgressBars .reveal-progress-seg");
+  const prevBtn = document.getElementById("fgCancelBtn");
+  const nextBtn = document.getElementById("fgWizNextBtn");
+  const hintEl = document.getElementById("fgWizHint");
+  const bottomBar = document.getElementById("fgWizBottomBar");
+  const alertEl = document.getElementById("finalGuessModalAlert");
+  if (alertEl) alertEl.classList.add("hidden");
+
+  const stepIds = ["fgStep0", "fgStep1", "fgStep2", "fgStep3", "fgStep4", "fgStepDone"];
+  stepIds.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isNow = idx === fgWizStep;
+    el.classList.toggle("hidden", !isNow);
+    if (isNow) {
+      el.classList.remove("fg-enter-fwd", "fg-enter-back");
+      void el.offsetWidth;
+      el.classList.add(fgWizDir >= 0 ? "fg-enter-fwd" : "fg-enter-back");
+    }
+  });
+
+  if (modal) {
+    modal.classList.remove("fg-theme-0", "fg-theme-1", "fg-theme-2", "fg-theme-3", "fg-theme-4", "fg-theme-done");
+    modal.classList.add(fgWizStep >= 5 ? "fg-theme-done" : `fg-theme-${fgWizStep}`);
+  }
+
+  bars.forEach((seg, idx) => {
+    seg.classList.toggle("done", idx < fgWizStep);
+    seg.classList.toggle("active", idx === fgWizStep);
+  });
+
+  const titles = [
+    "🎯 TRIN 1 AF 5 • ENDELIGT GÆT",
+    "🎁 TRIN 2 AF 5 • DINE GAVER",
+    "✨ TRIN 3 AF 5 • BESKRIV NISSEN",
+    "🎄 TRIN 4 AF 5 • JULEØNSKE-GÆT",
+    "🔒 TRIN 5 AF 5 • BEKRÆFT & LÅS",
+    "🏆 LÅST & KLAR!"
+  ];
+  if (counterPill) counterPill.textContent = titles[Math.min(fgWizStep, titles.length - 1)];
+
+  if (bottomBar) bottomBar.classList.toggle("hidden", fgWizStep >= 5);
+  if (prevBtn) prevBtn.textContent = fgWizStep === 0 ? "✕ Annuller" : "← Tilbage";
+
+  if (nextBtn) {
+    if (fgWizStep >= 4) {
+      nextBtn.classList.add("hidden");
+    } else {
+      nextBtn.classList.remove("hidden");
+      const nextLabels = ["Næste: Dine gaver →", "Næste: Ord om nissen →", "Næste: Juleønske →", "Se opsummering →"];
+      nextBtn.textContent = nextLabels[fgWizStep] || "Næste →";
+    }
+  }
+
+  if (hintEl) {
+    const hints = [
+      fgSelectedCandidate
+        ? `Valgt: <strong>${escapeHtml(getDisplayName(fgSelectedCandidate))}</strong> — tryk Næste!`
+        : "Tryk på en klassekammerat herover",
+      "Skriv kort hvad du fik i december (eller klik på forslagene!)",
+      "Vælg 2–4 ord der passer på din hemmelige nisse",
+      "Gæt hvad din hemmelige nisse ønsker sig til jul!",
+      "Alt ser skarpt ud — klik den gyldne knap for at låse dit gæt!"
+    ];
+    hintEl.innerHTML = hints[fgWizStep] || "";
+  }
+
+  if (fgWizStep === 0) renderFgCandidatesGrid();
+  if (fgWizStep === 1) syncFgGiftChipsVisual();
+  if (fgWizStep === 2) syncFgWordChipsVisual();
+  if (fgWizStep === 4) renderFgSummaryPreview();
+}
+
+function showFgStepError(msg) {
+  const alertEl = document.getElementById("finalGuessModalAlert");
+  if (alertEl) {
+    alertEl.className = "alert alert-error";
+    alertEl.textContent = msg;
+    alertEl.classList.remove("hidden");
+  }
+  playSound("quiz_wrong");
+}
+
+function goFgWizardNext() {
+  if (fgWizStep === 0) {
+    if (!fgSelectedCandidate) {
+      showFgStepError("Vælg først hvem du gætter på som din hemmelige nisse! 🎯");
+      return;
+    }
+  } else if (fgWizStep === 1) {
+    const gifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
+    if (!gifts) {
+      showFgStepError("Skriv lige kort hvad du har fået af din nisse (eller klik på en af knapperne)! 🎁");
+      return;
+    }
+  } else if (fgWizStep === 2) {
+    const words = (document.getElementById("fgNisseWordsInput")?.value || "").trim();
+    if (!words) {
+      showFgStepError("Vælg mindst ét ord der beskriver din nisse! ✨");
+      return;
+    }
+  } else if (fgWizStep === 3) {
+    const wish = (document.getElementById("fgChristmasWishInput")?.value || "").trim();
+    if (!wish) {
+      showFgStepError("Skriv dit gæt på hvad din nisse ønsker sig til jul! 🎄");
+      return;
+    }
+  }
+
+  if (fgWizStep < 4) {
+    fgWizDir = 1;
+    fgWizStep++;
+    playSound("slide");
+    renderFgWizardStep();
+  }
+}
+
+function goFgWizardPrev() {
+  if (fgWizStep <= 0) {
+    playSound("pop");
+    closeFinalGuessModal();
+    return;
+  }
+  fgWizDir = -1;
+  fgWizStep--;
+  playSound("pop");
+  renderFgWizardStep();
+}
+
 async function openFinalGuessModal() {
   if (!currentUser || isCurrentUserObserver()) return;
   if (!shopConfigData.revealSettings?.finalGuessOpen && !isSantaTestMode) {
@@ -6569,32 +6850,24 @@ async function openFinalGuessModal() {
   }
   await loadMyRevealNoteEntry();
 
-  const sel = document.getElementById("fgTargetSelect");
   const giftsInp = document.getElementById("fgReceivedGiftsInput");
   const wordsInp = document.getElementById("fgNisseWordsInput");
   const wishInp = document.getElementById("fgChristmasWishInput");
-  const alertEl = document.getElementById("finalGuessModalAlert");
-  if (alertEl) alertEl.classList.add("hidden");
+  const searchInp = document.getElementById("fgSearchCandidateInput");
 
-  if (sel) {
-    const candidates = classRoster.filter((n) => n !== currentUser.name && !isPersonObserver(n));
-    const currentGuess = myRevealNoteEntry?.finalGuess || currentUser.topGuess || "";
-    sel.innerHTML =
-      `<option value="">-- Vælg hvem du gætter på som din nisse --</option>` +
-      candidates
-        .map(
-          (n) =>
-            `<option value="${escapeHtml(n)}">${escapeHtml(getDisplayName(n))}${n === currentUser.topGuess ? " (Dit nuværende hovedgæt)" : ""}</option>`
-        )
-        .join("");
-    if (currentGuess && candidates.includes(currentGuess)) {
-      sel.value = currentGuess;
-    }
-  }
+  const candidates = classRoster.filter((n) => n !== currentUser.name && !isPersonObserver(n));
+  const currentGuess = myRevealNoteEntry?.finalGuess || currentUser.topGuess || "";
+  fgSelectedCandidate = currentGuess && candidates.includes(currentGuess) ? currentGuess : "";
+  fgCandidateSearchQuery = "";
+  if (searchInp) searchInp.value = "";
+
   if (giftsInp) giftsInp.value = myRevealNoteEntry?.receivedGifts || "";
   if (wordsInp) wordsInp.value = myRevealNoteEntry?.nisseWords || "";
   if (wishInp) wishInp.value = myRevealNoteEntry?.guessedChristmasWish || "";
-  syncFgWordChipsVisual();
+
+  fgWizStep = 0;
+  fgWizDir = 1;
+  renderFgWizardStep();
 
   document.getElementById("finalGuessModal")?.classList.remove("hidden");
   pushOverlayHistoryGuard("finalGuessModal");
@@ -6608,19 +6881,13 @@ async function handleFinalGuessSubmit(e) {
   e.preventDefault();
   if (!currentUser) return;
 
-  const finalGuess = (document.getElementById("fgTargetSelect")?.value || "").trim();
+  const finalGuess = (fgSelectedCandidate || document.getElementById("fgTargetSelect")?.value || "").trim();
   const receivedGifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
   const nisseWords = (document.getElementById("fgNisseWordsInput")?.value || "").trim();
   const guessedChristmasWish = (document.getElementById("fgChristmasWishInput")?.value || "").trim();
-  const alertEl = document.getElementById("finalGuessModalAlert");
 
   if (!finalGuess || !receivedGifts || !nisseWords || !guessedChristmasWish) {
-    if (alertEl) {
-      alertEl.className = "alert alert-error";
-      alertEl.textContent = "Udfyld venligst alle 4 felter, så du er 100% klar til Afslørings-Showet!";
-      alertEl.classList.remove("hidden");
-    }
-    playSound("quiz_wrong");
+    showFgStepError("Hov! Et af trinene mangler et svar — gå lige tilbage og udfyld det!");
     return;
   }
 
@@ -6673,16 +6940,19 @@ async function handleFinalGuessSubmit(e) {
   if (detSelect) detSelect.value = finalGuess;
 
   logServerActivity("calendar", currentUser.name, `🎯 ${getDisplayName(currentUser.name)} indsendte sit endelige gæt & svar til Afslørings-Showet!`);
-  playSound("win");
-  triggerConfettiBurst();
+  playSound("kaching");
+  triggerConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.36);
+  setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.25, window.innerHeight * 0.45), 240);
+  setTimeout(() => triggerConfettiBurst(window.innerWidth * 0.75, window.innerHeight * 0.45), 420);
   refreshFinalGuessStudentUI();
 
-  if (alertEl) {
-    alertEl.className = "alert alert-success";
-    alertEl.textContent = `🎉 Sådan! Dit endelige gæt (${getDisplayName(finalGuess)}) og alle dine svar er gemt til Afslørings-Showet!`;
-    alertEl.classList.remove("hidden");
+  const doneLine = document.getElementById("fgDoneSummaryLine");
+  if (doneLine) {
+    doneLine.innerHTML = `Du har låst dit endelige gæt på <strong>${escapeHtml(getDisplayName(finalGuess))}</strong> — glæd dig til Klassens Store Afslørings-Show! 🎬🎄`;
   }
-  setTimeout(() => closeFinalGuessModal(), 1500);
+  fgWizDir = 1;
+  fgWizStep = 5;
+  renderFgWizardStep();
 }
 
 // ============================================================================
@@ -7613,38 +7883,14 @@ async function handleChatSendSubmit(e) {
 }
 
 // ============================================================================
-// ✨ NY OPDATERING BANNER (v30)
+// DAGLIG LIMITED EDITION POPUP (Ingen "Ny opdatering"-banner eller "Nye ting"-popup!)
 // ============================================================================
 function refreshUpdateVersionBanner() {
-  const banner = document.getElementById("updateVersionBanner");
-  if (!banner) return;
-  let dismissed = false;
-  try {
-    dismissed = localStorage.getItem(UPDATE_BANNER_DISMISSED_KEY) === "true";
-  } catch (_) {}
-  banner.classList.toggle("hidden", dismissed || isAdminControlMode);
+  // Removed per user request
 }
 
-function dismissUpdateVersionBanner() {
-  playSound("pop");
-  try {
-    localStorage.setItem(UPDATE_BANNER_DISMISSED_KEY, "true");
-  } catch (_) {}
-  document.getElementById("updateVersionBanner")?.classList.add("hidden");
-}
-
-// ============================================================================
-// ENGANGS "NYE FUNKTIONER" POPUP + DAGLIG LIMITED EDITION POPUP
-// ============================================================================
 function triggerWelcomePopupsSequence() {
   if (!currentUser) return;
-  try {
-    if (localStorage.getItem(WHATS_NEW_SEEN_KEY) !== "true") {
-      document.getElementById("whatsNewModal")?.classList.remove("hidden");
-      pushOverlayHistoryGuard("whatsNewModal");
-      return;
-    }
-  } catch (_) {}
   maybeShowDailyLimitedPopup();
 }
 
@@ -7654,7 +7900,6 @@ function closeWhatsNewAndContinue() {
     localStorage.setItem(WHATS_NEW_SEEN_KEY, "true");
   } catch (_) {}
   document.getElementById("whatsNewModal")?.classList.add("hidden");
-  document.getElementById("updateVersionBanner")?.classList.add("hidden");
   setTimeout(() => maybeShowDailyLimitedPopup(), 260);
 }
 
@@ -8797,16 +9042,6 @@ function attachEventListeners() {
   document.getElementById("adminTabSheetsBtn").addEventListener("click", () => switchAdminTab("sheets"));
   document.getElementById("adminTabGamesBtn")?.addEventListener("click", () => switchAdminTab("games"));
 
-  // Update Banner & Bottom Version Footer Listeners
-  document.getElementById("dismissUpdateBannerBtn")?.addEventListener("click", dismissUpdateVersionBanner);
-  const openWhatsNewManually = () => {
-    playSound("pop");
-    document.getElementById("whatsNewModal")?.classList.remove("hidden");
-    pushOverlayHistoryGuard("whatsNewModal");
-  };
-  document.getElementById("updateBannerDetailsBtn")?.addEventListener("click", openWhatsNewManually);
-  document.getElementById("footerOpenWhatsNewBtn")?.addEventListener("click", openWhatsNewManually);
-
   // Julemandens Bod, Post & Direkte Handel Listeners
   document.getElementById("refreshSantaHubBtn")?.addEventListener("click", async () => {
     playSound("pop");
@@ -8877,12 +9112,48 @@ function attachEventListeners() {
     }
   });
 
-  // Final Guess & Wrapped Reveal Show Listeners
+  // Final Guess Fullscreen Wizard & Wrapped Reveal Show Listeners
   document.getElementById("homeOpenFinalGuessBtn")?.addEventListener("click", () => { playSound("pop"); openFinalGuessModal(); });
   document.getElementById("detectiveOpenFinalGuessBtn")?.addEventListener("click", () => { playSound("pop"); openFinalGuessModal(); });
   document.getElementById("closeFinalGuessModalBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
-  document.getElementById("fgCancelBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
+  document.getElementById("fgDoneCloseBtn")?.addEventListener("click", () => { playSound("pop"); closeFinalGuessModal(); });
+  document.getElementById("fgCancelBtn")?.addEventListener("click", goFgWizardPrev);
+  document.getElementById("fgWizNextBtn")?.addEventListener("click", goFgWizardNext);
   document.getElementById("finalGuessModalForm")?.addEventListener("submit", handleFinalGuessSubmit);
+  document.getElementById("fgSearchCandidateInput")?.addEventListener("input", (e) => {
+    fgCandidateSearchQuery = e.target.value || "";
+    renderFgCandidatesGrid();
+  });
+  document.getElementById("fgCandidatesGrid")?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-fg-candidate]");
+    if (!card) return;
+    const chosen = card.getAttribute("data-fg-candidate") || "";
+    if (!chosen) return;
+    fgSelectedCandidate = chosen;
+    playSound("suspect");
+    renderFgCandidatesGrid();
+    const hintEl = document.getElementById("fgWizHint");
+    if (hintEl) hintEl.innerHTML = `Valgt: <strong>${escapeHtml(getDisplayName(fgSelectedCandidate))}</strong> — tryk Næste!`;
+    document.getElementById("finalGuessModalAlert")?.classList.add("hidden");
+  });
+  document.getElementById("fgReceivedGiftsInput")?.addEventListener("input", syncFgGiftChipsVisual);
+  document.getElementById("fgGiftChips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-fg-gift]");
+    if (!chip) return;
+    playSound("pop");
+    const gift = chip.getAttribute("data-fg-gift");
+    const inp = document.getElementById("fgReceivedGiftsInput");
+    if (!inp || !gift) return;
+    const parts = inp.value
+      .split(/[,;\n]+/)
+      .map((w) => w.trim())
+      .filter(Boolean);
+    const idx = parts.findIndex((p) => p.toLowerCase() === gift.toLowerCase());
+    if (idx >= 0) parts.splice(idx, 1);
+    else parts.push(gift);
+    inp.value = parts.join(", ");
+    syncFgGiftChipsVisual();
+  });
   document.getElementById("fgNisseWordsInput")?.addEventListener("input", syncFgWordChipsVisual);
   document.getElementById("fgWordChips")?.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-fg-word]");
