@@ -1,6 +1,6 @@
 import * as fbConfigModule from "./firebase-config.js?v=7";
-import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=41";
-import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=41";
+import { initArcadeSystem, refreshArcadeData, openChallengeForPerson } from "./minigames.js?v=42";
+import { launchWrappedRevealShow, buildPhoneTakeoverView, extractTokensForViewer } from "./revealShow.js?v=42";
 import {
   playSound,
   isSoundMuted,
@@ -13,7 +13,7 @@ import {
   toggleChristmasMusic,
   nextChristmasTrack,
   onMusicStateChange
-} from "./sound.js?v=41";
+} from "./sound.js?v=42";
 import {
   AVATAR_SWITCH_COST,
   AVATAR_TYPES,
@@ -41,7 +41,7 @@ import {
   getSimulatedDateOverride,
   getTodaysQuizQuestions,
   renderSnowmanSvg
-} from "./snowman.js?v=41";
+} from "./snowman.js?v=42";
 
 const fileFirebaseConfig = fbConfigModule.firebaseConfig;
 const ADMIN_CODE_HASH =
@@ -68,9 +68,9 @@ const LOCAL_SHOP_CONFIG_KEY = "nisse_local_shop_config_v1";
 const LOCAL_MESSAGES_KEY = "nisse_local_messages_v1";
 const LOCAL_CLASS_CHAT_KEY = "nisse_local_class_chat_v1";
 const LOCAL_ACTIVITY_LOG_KEY = "nisse_local_activity_log_v1";
-const APP_VERSION_NUMBER = 41;
-const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v41";
-const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v41";
+const APP_VERSION_NUMBER = 42;
+const WHATS_NEW_SEEN_KEY = "nisse_seen_changelog_v42";
+const UPDATE_BANNER_DISMISSED_KEY = "nisse_dismissed_banner_v42";
 const SHOW_TOKENS_STORAGE_PREFIX = "nisse_show_tokens_v1_";
 const DAILY_LIMITED_SEEN_PREFIX = "nisse_seen_daily_lim_";
 const CHAT_READ_PREFIX = "nisse_chat_read_";
@@ -6711,6 +6711,23 @@ function renderFgSummaryPreview() {
   `;
 }
 
+function resetFgSlideToLock() {
+  const fill = document.getElementById("fgSlideToLockFill");
+  const thumb = document.getElementById("fgSlideToLockThumb");
+  const lbl = document.getElementById("fgSlideToLockLabel");
+  const track = document.getElementById("fgSlideToLockTrack");
+  if (fill) fill.style.width = "0px";
+  if (thumb) {
+    thumb.style.transform = "translateX(0px)";
+    thumb.textContent = "🔒";
+  }
+  if (lbl) lbl.textContent = "Træk for at låse dit gæt →→";
+  if (track) {
+    track.classList.remove("is-locked");
+    track.setAttribute("aria-valuenow", "0");
+  }
+}
+
 function renderFgWizardStep() {
   const modal = document.getElementById("finalGuessModal");
   const counterPill = document.getElementById("fgStepCounterPill");
@@ -6720,7 +6737,16 @@ function renderFgWizardStep() {
   const hintEl = document.getElementById("fgWizHint");
   const bottomBar = document.getElementById("fgWizBottomBar");
   const alertEl = document.getElementById("finalGuessModalAlert");
+  const stageForm = document.getElementById("finalGuessModalForm");
   if (alertEl) alertEl.classList.add("hidden");
+
+  // Dismiss mobile soft keyboard cleanly when switching steps & scroll stage to top!
+  try {
+    if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+      document.activeElement.blur();
+    }
+  } catch (_) {}
+  if (stageForm) stageForm.scrollTop = 0;
 
   const stepIds = ["fgStep0", "fgStep1", "fgStep2", "fgStep3", "fgStep4", "fgStepDone"];
   stepIds.forEach((id, idx) => {
@@ -6728,6 +6754,8 @@ function renderFgWizardStep() {
     if (!el) return;
     const isNow = idx === fgWizStep;
     el.classList.toggle("hidden", !isNow);
+    el.style.transform = "";
+    el.style.opacity = "";
     if (isNow) {
       el.classList.remove("fg-enter-fwd", "fg-enter-back");
       void el.offsetWidth;
@@ -6756,35 +6784,32 @@ function renderFgWizardStep() {
   if (counterPill) counterPill.textContent = titles[Math.min(fgWizStep, titles.length - 1)];
 
   if (bottomBar) bottomBar.classList.toggle("hidden", fgWizStep >= 5);
-  if (prevBtn) prevBtn.textContent = fgWizStep === 0 ? "✕ Annuller" : "← Tilbage";
+  if (prevBtn) prevBtn.textContent = fgWizStep === 0 ? "✕ Luk" : "← Tilbage";
 
   if (nextBtn) {
     if (fgWizStep >= 4) {
       nextBtn.classList.add("hidden");
     } else {
       nextBtn.classList.remove("hidden");
-      const nextLabels = ["Næste: Dine gaver →", "Næste: Ord om nissen →", "Næste: Juleønske →", "Se opsummering →"];
+      const nextLabels = ["Næste →", "Næste →", "Næste →", "Tjek svar →"];
       nextBtn.textContent = nextLabels[fgWizStep] || "Næste →";
     }
   }
 
   if (hintEl) {
-    const hints = [
-      fgSelectedCandidate
-        ? `Valgt: <strong>${escapeHtml(getDisplayName(fgSelectedCandidate))}</strong> — tryk Næste!`
-        : "Tryk på en klassekammerat herover",
-      "Skriv kort hvad du fik i december (eller klik på forslagene!)",
-      "Vælg 2–4 ord der passer på din hemmelige nisse",
-      "Gæt hvad din hemmelige nisse ønsker sig til jul!",
-      "Alt ser skarpt ud — klik den gyldne knap for at låse dit gæt!"
-    ];
-    hintEl.innerHTML = hints[fgWizStep] || "";
+    hintEl.innerHTML =
+      fgWizStep === 4
+        ? "Træk i skyderen overfor 🔒"
+        : "👈 Swipe eller tryk";
   }
 
   if (fgWizStep === 0) renderFgCandidatesGrid();
   if (fgWizStep === 1) syncFgGiftChipsVisual();
   if (fgWizStep === 2) syncFgWordChipsVisual();
-  if (fgWizStep === 4) renderFgSummaryPreview();
+  if (fgWizStep === 4) {
+    renderFgSummaryPreview();
+    resetFgSlideToLock();
+  }
 }
 
 function showFgStepError(msg) {
@@ -6878,8 +6903,14 @@ function closeFinalGuessModal() {
 }
 
 async function handleFinalGuessSubmit(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
   if (!currentUser) return;
+
+  // If user pressed Enter / "Go" on mobile keyboard before Step 5, advance to next step cleanly!
+  if (fgWizStep < 4) {
+    goFgWizardNext();
+    return;
+  }
 
   const finalGuess = (fgSelectedCandidate || document.getElementById("fgTargetSelect")?.value || "").trim();
   const receivedGifts = (document.getElementById("fgReceivedGiftsInput")?.value || "").trim();
@@ -9120,6 +9151,197 @@ function attachEventListeners() {
   document.getElementById("fgCancelBtn")?.addEventListener("click", goFgWizardPrev);
   document.getElementById("fgWizNextBtn")?.addEventListener("click", goFgWizardNext);
   document.getElementById("finalGuessModalForm")?.addEventListener("submit", handleFinalGuessSubmit);
+
+  // Tappable Story Progress Bars at the top of Final Guess Wizard
+  document.getElementById("fgProgressBars")?.addEventListener("click", (e) => {
+    const seg = e.target?.closest?.("[data-fg-jump-step]");
+    if (!seg || fgWizStep >= 5) return;
+    const targetStep = Number(seg.getAttribute("data-fg-jump-step"));
+    if (Number.isNaN(targetStep) || targetStep === fgWizStep) return;
+    if (targetStep < fgWizStep) {
+      fgWizDir = -1;
+      fgWizStep = targetStep;
+      playSound("pop");
+      renderFgWizardStep();
+    } else if (targetStep === fgWizStep + 1) {
+      goFgWizardNext();
+    }
+  });
+
+  // 🔥 Live Interactive Horizontal SWIPE (Left = Næste →, Right = ← Tilbage) on Phone & Touchscreens!
+  (() => {
+    const fgModal = document.getElementById("finalGuessModal");
+    const edgeHint = document.getElementById("fgSwipeEdgeHint");
+    if (!fgModal) return;
+    let startX = 0;
+    let startY = 0;
+    let isSwiping = false;
+    let swipeLocked = false;
+    let lastDx = 0;
+    let crossedThreshold = false;
+
+    const getActiveStepEl = () => document.getElementById(`fgStep${fgWizStep}`);
+
+    fgModal.addEventListener(
+      "touchstart",
+      (e) => {
+        if (fgWizStep >= 5 || e.touches.length !== 1) return;
+        const t = e.target;
+        if (t?.closest?.("#fgSlideToLockTrack") || t?.closest?.("input, textarea, button.fg-touch-btn")) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        isSwiping = false;
+        swipeLocked = false;
+        lastDx = 0;
+        crossedThreshold = false;
+      },
+      { passive: true }
+    );
+
+    fgModal.addEventListener(
+      "touchmove",
+      (e) => {
+        if (fgWizStep >= 5 || e.touches.length !== 1 || !startX) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (!swipeLocked) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+            startX = 0; // Vertical scroll — do not hijack!
+            return;
+          }
+          if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            isSwiping = true;
+            swipeLocked = true;
+          }
+        }
+        if (!isSwiping) return;
+        lastDx = dx;
+        const clamped = Math.max(-130, Math.min(130, dx * 0.65));
+        const activeEl = getActiveStepEl();
+        if (activeEl) {
+          activeEl.style.transition = "none";
+          activeEl.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${clamped * 0.02}deg)`;
+          activeEl.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 300));
+        }
+
+        const past = Math.abs(dx) >= 62;
+        if (past && !crossedThreshold) {
+          crossedThreshold = true;
+          try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {}
+        } else if (!past) {
+          crossedThreshold = false;
+        }
+
+        if (edgeHint) {
+          if (dx < -28 && fgWizStep < 4) {
+            edgeHint.textContent = past ? "👉 Slip for Næste →" : "← Bliv ved med at swipe";
+            edgeHint.className = `fg-swipe-edge-hint right ${past ? "ready" : ""}`;
+          } else if (dx > 28 && fgWizStep > 0) {
+            edgeHint.textContent = past ? "← Slip for Tilbage 👈" : "Bliv ved med at swipe →";
+            edgeHint.className = `fg-swipe-edge-hint left ${past ? "ready" : ""}`;
+          } else {
+            edgeHint.className = "fg-swipe-edge-hint hidden";
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    const endSwipe = () => {
+      if (!isSwiping) {
+        startX = 0;
+        return;
+      }
+      const dx = lastDx;
+      isSwiping = false;
+      startX = 0;
+      if (edgeHint) edgeHint.className = "fg-swipe-edge-hint hidden";
+
+      const activeEl = getActiveStepEl();
+      if (activeEl) {
+        activeEl.style.transition = "transform 0.28s cubic-bezier(0.2, 1.1, 0.3, 1), opacity 0.25s ease";
+        activeEl.style.transform = "";
+        activeEl.style.opacity = "";
+      }
+
+      if (dx <= -62 && fgWizStep < 4) {
+        goFgWizardNext();
+      } else if (dx >= 62 && fgWizStep > 0) {
+        goFgWizardPrev();
+      }
+    };
+
+    fgModal.addEventListener("touchend", endSwipe, { passive: true });
+    fgModal.addEventListener("touchcancel", endSwipe, { passive: true });
+  })();
+
+  // 🔒 Tactile Slide-to-Lock Bar on Step 5 (Drag right all the way to lock your final guess!)
+  (() => {
+    const track = document.getElementById("fgSlideToLockTrack");
+    const fill = document.getElementById("fgSlideToLockFill");
+    const thumb = document.getElementById("fgSlideToLockThumb");
+    const lbl = document.getElementById("fgSlideToLockLabel");
+    if (!track || !fill || !thumb) return;
+
+    let dragging = false;
+    let startClientX = 0;
+    let maxTravel = 1;
+    let halfBuzzed = false;
+
+    const getClientX = (ev) => (ev.touches ? ev.touches[0].clientX : ev.clientX);
+
+    const startDrag = (ev) => {
+      if (track.classList.contains("is-locked")) return;
+      dragging = true;
+      halfBuzzed = false;
+      const rect = track.getBoundingClientRect();
+      maxTravel = Math.max(40, rect.width - 64);
+      startClientX = getClientX(ev);
+      thumb.style.transition = "none";
+      fill.style.transition = "none";
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+    };
+
+    const moveDrag = (ev) => {
+      if (!dragging) return;
+      if (ev.cancelable) ev.preventDefault();
+      const dx = Math.max(0, Math.min(maxTravel, getClientX(ev) - startClientX));
+      const pct = dx / maxTravel;
+      thumb.style.transform = `translateX(${dx}px)`;
+      fill.style.width = `${dx + 58}px`;
+      track.setAttribute("aria-valuenow", String(Math.round(pct * 100)));
+      if (pct >= 0.5 && !halfBuzzed) {
+        halfBuzzed = true;
+        try { if (navigator.vibrate) navigator.vibrate(20); } catch (_) {}
+      }
+      if (lbl) lbl.textContent = pct >= 0.85 ? "🔓 Slip for at LÅSE!" : "Træk for at låse dit gæt →→";
+      if (pct >= 0.88) {
+        dragging = false;
+        track.classList.add("is-locked");
+        thumb.style.transform = `translateX(${maxTravel}px)`;
+        fill.style.width = "100%";
+        thumb.textContent = "✓";
+        if (lbl) lbl.textContent = "🔒 LÅSER...";
+        handleFinalGuessSubmit();
+      }
+    };
+
+    const stopDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      thumb.style.transition = "transform 0.32s cubic-bezier(0.2, 1.2, 0.3, 1)";
+      fill.style.transition = "width 0.32s cubic-bezier(0.2, 1.2, 0.3, 1)";
+      resetFgSlideToLock();
+    };
+
+    track.addEventListener("mousedown", startDrag);
+    window.addEventListener("mousemove", moveDrag);
+    window.addEventListener("mouseup", stopDrag);
+    track.addEventListener("touchstart", startDrag, { passive: true });
+    window.addEventListener("touchmove", moveDrag, { passive: false });
+    window.addEventListener("touchend", stopDrag, { passive: true });
+    window.addEventListener("touchcancel", stopDrag, { passive: true });
+  })();
   document.getElementById("fgSearchCandidateInput")?.addEventListener("input", (e) => {
     fgCandidateSearchQuery = e.target.value || "";
     renderFgCandidatesGrid();
@@ -9513,9 +9735,8 @@ function attachEventListeners() {
     }
   });
 
-  // Klik udenfor en hvilken som helst modal-boks lukker den!
+  // Klik udenfor en hvilken som helst modal-boks lukker den! (finalGuessModal er fuldskærms-guide og lukkes kun på ✕)
   const backdropCloseMap = [
-    ["finalGuessModal", closeFinalGuessModal],
     ["adminRenameModal", closeAdminRenameModal],
     ["giftTargetModal", closeGiftTargetModal],
     ["calendarReaderModal", closeCalendarReaderModal],

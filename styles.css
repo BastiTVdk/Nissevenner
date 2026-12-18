@@ -7788,3 +7788,186 @@ h1, h2 {
     display: none;
   }
 }
+
+/* ============================================================================
+   📱 v42: BULLETPROOF MOBILE FULLSCREEN FINAL GUESS + LIVE SWIPE + SLIDE-TO-LOCK!
+   ============================================================================ */
+.fg-fullscreen-overlay {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  z-index: 10050 !important;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.fg-fullscreen-overlay.hidden {
+  display: none !important;
+}
+
+.fg-wiz-topbar {
+  flex-shrink: 0;
+  z-index: 20 !important;
+}
+
+.fg-clickable-bars .reveal-progress-seg {
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.fg-wiz-stage {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.fg-wiz-bottombar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 25 !important;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  background: rgba(8, 12, 26, 0.92) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+}
+
+.fg-touch-btn {
+  min-height: 46px;
+  min-width: 112px;
+  padding: 11px 20px !important;
+  font-size: 0.94rem !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.fg-swipe-cue-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.72);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+}
+
+/* Live Translucent Swipe Feedback Pill */
+.fg-swipe-edge-hint {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(10, 15, 30, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 900;
+  pointer-events: none;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.fg-swipe-edge-hint.right { right: 16px; }
+.fg-swipe-edge-hint.left { left: 16px; }
+.fg-swipe-edge-hint.ready {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  border-color: #fef9c3;
+  color: #1c1008;
+  transform: translateY(-50%) scale(1.06);
+}
+
+/* 🔒 Tactile Slide-to-Lock Bar on Step 5 */
+.fg-slide-lock-track {
+  position: relative;
+  width: min(360px, 100%);
+  height: 60px;
+  border-radius: 999px;
+  background: rgba(8, 12, 26, 0.74);
+  border: 2px solid rgba(254, 240, 138, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 2px 10px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.fg-slide-lock-track:active {
+  cursor: grabbing;
+}
+.fg-slide-lock-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.42), rgba(16, 185, 129, 0.75));
+  pointer-events: none;
+}
+.fg-slide-lock-label {
+  position: relative;
+  z-index: 2;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #fef08a;
+  pointer-events: none;
+  padding-left: 34px;
+  animation: fgSlideShimmer 2.2s ease-in-out infinite;
+}
+@keyframes fgSlideShimmer {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+.fg-slide-lock-thumb {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  z-index: 3;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  border: 2px solid #fff;
+  color: #1c1008;
+  font-size: 1.35rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.6);
+  pointer-events: none;
+}
+.fg-slide-lock-track.is-locked {
+  border-color: #6ee7b7;
+  box-shadow: 0 0 34px rgba(52, 211, 153, 0.7);
+}
+
+@media (max-width: 520px) {
+  .fg-wiz-title {
+    font-size: clamp(1.55rem, 6.4vw, 2.2rem);
+  }
+  .fg-wiz-sub {
+    font-size: 0.88rem;
+  }
+  .fg-candidates-grid {
+    max-height: 40dvh;
+  }
+  .fg-swipe-cue-pill {
+    font-size: 0.68rem;
+    padding: 4px 8px;
+  }
+  .fg-touch-btn {
+    min-width: 96px;
+    padding: 10px 14px !important;
+    font-size: 0.86rem !important;
+  }
+}

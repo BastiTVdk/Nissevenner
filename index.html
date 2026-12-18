@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=41" />
+  <link rel="stylesheet" href="./styles.css?v=42" />
 </head>
 <body>
   <!-- Snow & Confetti Particle Canvas -->
@@ -2155,18 +2155,21 @@
 
       <!-- Top Story Progress Bars & Close -->
       <div class="fg-wiz-topbar">
-        <div id="fgProgressBars" class="reveal-progress-bars">
-          <div class="reveal-progress-seg active"><span></span></div>
-          <div class="reveal-progress-seg"><span></span></div>
-          <div class="reveal-progress-seg"><span></span></div>
-          <div class="reveal-progress-seg"><span></span></div>
-          <div class="reveal-progress-seg"><span></span></div>
+        <div id="fgProgressBars" class="reveal-progress-bars fg-clickable-bars">
+          <button type="button" class="reveal-progress-seg active" data-fg-jump-step="0" aria-label="Trin 1"><span></span></button>
+          <button type="button" class="reveal-progress-seg" data-fg-jump-step="1" aria-label="Trin 2"><span></span></button>
+          <button type="button" class="reveal-progress-seg" data-fg-jump-step="2" aria-label="Trin 3"><span></span></button>
+          <button type="button" class="reveal-progress-seg" data-fg-jump-step="3" aria-label="Trin 4"><span></span></button>
+          <button type="button" class="reveal-progress-seg" data-fg-jump-step="4" aria-label="Trin 5"><span></span></button>
         </div>
         <div class="fg-wiz-topbar-row">
           <span id="fgStepCounterPill" class="reveal-brand-pill">🎯 TRIN 1 AF 5 • ENDELIGT GÆT</span>
           <button id="closeFinalGuessModalBtn" type="button" class="reveal-ctrl-btn exit">✕ Luk</button>
         </div>
       </div>
+
+      <!-- Live Swipe Edge Feedback Pill -->
+      <div id="fgSwipeEdgeHint" class="fg-swipe-edge-hint hidden" aria-hidden="true"></div>
 
       <!-- Main Fullscreen Stage (1 Step Visible at a Time!) -->
       <form id="finalGuessModalForm" class="fg-wiz-stage">
@@ -2273,8 +2276,15 @@
 
           <div id="fgSummaryPreview" class="fg-summary-card"></div>
 
-          <button id="fgSubmitBtn" type="submit" class="wrapped-mega-cta fg-lock-cta">
-            🔒 LÅS MIT ENDELIGE GÆT!
+          <!-- Tactile Slide-to-Lock Bar (Swipe right all the way to lock in!) -->
+          <div id="fgSlideToLockTrack" class="fg-slide-lock-track" role="slider" aria-label="Træk for at låse dit endelige gæt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="fgSlideToLockFill" class="fg-slide-lock-fill"></div>
+            <span id="fgSlideToLockLabel" class="fg-slide-lock-label">Træk for at låse dit gæt →→</span>
+            <div id="fgSlideToLockThumb" class="fg-slide-lock-thumb">🔒</div>
+          </div>
+
+          <button id="fgSubmitBtn" type="submit" class="wrapped-mega-cta sm fg-lock-cta">
+            🔒 Eller tryk her for at låse!
           </button>
         </div>
 
@@ -2288,11 +2298,11 @@
         </div>
       </form>
 
-      <!-- Bottom Stepper Bar -->
+      <!-- Bottom Stepper Bar (Always pinned, large touch targets + swipe cue!) -->
       <div id="fgWizBottomBar" class="fg-wiz-bottombar">
-        <button id="fgCancelBtn" type="button" class="reveal-nav-btn">← Tilbage</button>
-        <div id="fgWizHint" class="reveal-hint-text">Vælg din mistænkte for at gå videre</div>
-        <button id="fgWizNextBtn" type="button" class="reveal-nav-btn primary">Næste →</button>
+        <button id="fgCancelBtn" type="button" class="reveal-nav-btn fg-touch-btn">← Tilbage</button>
+        <div id="fgWizHint" class="fg-swipe-cue-pill">👈 Swipe eller tryk</div>
+        <button id="fgWizNextBtn" type="button" class="reveal-nav-btn primary fg-touch-btn">Næste →</button>
       </div>
     </div>
 
@@ -2809,7 +2819,7 @@
     <footer class="app-version-footer" aria-label="Versionsinfo">
       <span>🎄 Klassens Nissevenner</span>
       <span class="footer-dot">•</span>
-      <span id="appVersionFooterLabel" class="footer-version-pill">Version 41 (v41)</span>
+      <span id="appVersionFooterLabel" class="footer-version-pill">Version 42 (v42)</span>
     </footer>
   </main>
 
@@ -2837,6 +2847,6 @@
     </button>
   </nav>
 
-  <script type="module" src="./app.js?v=41"></script>
+  <script type="module" src="./app.js?v=42"></script>
 </body>
 </html>
